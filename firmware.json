@@ -1,0 +1,35 @@
+{
+ "version": "0.1.0",
+ "parts": [
+  {
+   "path": "bootloader.bin",
+   "offset": 0,
+   "md5": "845897a63e1e6d55faba587cf6b28312",
+   "sha256": "eed78575b3c38ac29cf5791fff6886a7b93c7a1085edb8763732f209347ded71"
+  },
+  {
+   "path": "partition-table.bin",
+   "offset": 32768,
+   "md5": "d6483d787c65973680f07552b8f16345",
+   "sha256": "2b29fadde68c5fed545ad6937fef5429c93d289f7d2a00a29290a05a2a5ae8da"
+  },
+  {
+   "path": "ota_data_initial.bin",
+   "offset": 53248,
+   "md5": "84d04c9d6cc8ef35bf825d51a5277699",
+   "sha256": "7d2c7ac4888bfd75cd5f56e8d61f69595121183afc81556c876732fd3782c62f"
+  },
+  {
+   "path": "TonexController.bin",
+   "offset": 65536,
+   "md5": "904e78ddc72a07fb4db477ab28e55231",
+   "sha256": "2843ecb2c34e902017113cd74d19a10691ac8e3dda2dd7863e8998dba0dd44b3"
+  },
+  {
+   "path": "skins.bin",
+   "offset": 8454144,
+   "md5": "4b0f3ef57796bea2b03c0b75a9bbf716",
+   "sha256": "884094fbefcadb5e0756a35bd4deb73da7fe94c8e0c7f43678d5e825b186ffcd"
+  }
+ ]
+}
