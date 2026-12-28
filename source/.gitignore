@@ -1,0 +1,8 @@
+build*/
+managed_components/
+.vscode/
+.clangd
+dependencies.lock
+.component_hash
+sdkconfig
+sdkconfig.old

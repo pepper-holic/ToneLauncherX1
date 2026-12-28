@@ -1,0 +1,121 @@
+/*
+ Extra buttons for the 800x480 touch UI.
+ Built at runtime from the objects of screens.c.
+*/
+
+#include "sdkconfig.h"
+
+
+#include "esp_err.h"
+#include "lvgl.h"
+#include "screens.h"
+#include "usb_comms.h"
+#include "display_knobs.h"
+#include "display_device.h"
+#include "display_dialog.h"
+#include "display_help.h"
+#include "display_korean.h"
+#include "display_language.h"
+#include "display_main.h"
+#include "display_menu.h"
+#include "display_reset.h"
+#include "display_save.h"
+#include "display_tone_sync.h"
+#include "display_tool.h"
+#include "display_widgets.h"
+#include "ui_language.h"
+
+#define RESET_WIDTH             140
+#define UNDO_WIDTH              160
+#define SAVE_WIDTH              120
+#define HELP_WIDTH              130
+#define GLOBAL_TAB              (HELP_GLOBAL - HELP_FIRST_TAB)
+
+static lv_obj_t* reset;
+static lv_obj_t* device;
+static lv_obj_t* save;
+
+static uint32_t get_tab(void)
+{
+    return lv_tabview_get_tab_act(objects.ui_settings_tab_view);
+}
+
+static void reset_clicked(lv_event_t* e)
+{
+    display_reset_open((tToneEffect)get_tab());
+}
+
+static void undo_confirmed(void)
+{
+    if (display_dialog_check_preset())
+    {
+        usb_request_tone_restore();
+    }
+}
+
+static void undo_clicked(lv_event_t* e)
+{
+    display_confirm("Undo tone changes?", "Returns this preset to the tone it had when it was selected.",
+        "Undo", CONFIRM_NORMAL, undo_confirmed);
+}
+
+static void save_clicked(lv_event_t* e)
+{
+    display_save_open();
+}
+
+// of the page that is open
+static void help_clicked(lv_event_t* e)
+{
+    display_help_open(HELP_FIRST_TAB + get_tab());
+}
+
+static void device_clicked(lv_event_t* e)
+{
+    display_device_open();
+}
+
+// Global has no tone, but the settings of the device
+static void tab_changed(lv_event_t* e)
+{
+    bool is_global = get_tab() == GLOBAL_TAB;
+
+    display_set_hidden(device, !is_global);
+    display_set_hidden(reset, is_global);
+    display_set_hidden(save, is_global);
+}
+
+static void close_clicked(lv_event_t* e)
+{
+    // the tick of screens.c does the work
+    lv_event_send(objects.ui_closeimage, LV_EVENT_PRESSED, NULL);
+}
+
+void display_menu_init(void)
+{
+    display_korean_init();
+    display_knobs_init();
+
+    display_main_init();
+    display_tone_sync_init();
+
+    lv_obj_t* bar = display_create_bar(objects.settings, LV_VER_RES - BAR_HEIGHT, BAR_HEIGHT, false);
+    reset = display_create_tool(bar, LV_SYMBOL_TRASH, "Reset", 0, RESET_WIDTH, BAR_HEIGHT, reset_clicked);
+    device = display_create_tool(bar, LV_SYMBOL_SETTINGS, "Device", 0, RESET_WIDTH, BAR_HEIGHT, device_clicked);
+    display_tool_add_line(display_create_tool(bar, LV_SYMBOL_REFRESH, "Undo", RESET_WIDTH, UNDO_WIDTH, BAR_HEIGHT, undo_clicked));
+    save = display_create_tool(bar, LV_SYMBOL_SAVE, "Save", RESET_WIDTH + UNDO_WIDTH, SAVE_WIDTH, BAR_HEIGHT, save_clicked);
+    display_tool_add_line(save);
+    lv_obj_add_event_cb(objects.ui_settings_tab_view, tab_changed, LV_EVENT_VALUE_CHANGED, NULL);
+    tab_changed(NULL);
+    display_tool_add_line(display_create_tool(bar, "?", "Help", LV_HOR_RES - HEADER_CLOSE_WIDTH - HELP_WIDTH, HELP_WIDTH, BAR_HEIGHT, help_clicked));
+    display_tool_add_line(display_create_tool(bar, LV_SYMBOL_CLOSE, "Close", LV_HOR_RES - HEADER_CLOSE_WIDTH, HEADER_CLOSE_WIDTH, BAR_HEIGHT, close_clicked));
+    lv_obj_add_flag(objects.ui_closeimage, LV_OBJ_FLAG_HIDDEN);
+
+    // value entry dialog must stay on top of the new buttons
+    lv_obj_move_foreground(objects.ui_settings_dialog);
+
+    if (ui_language_get() == LANGUAGE_NONE)
+    {
+        display_language_open();
+    }
+}

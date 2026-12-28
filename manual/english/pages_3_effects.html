@@ -1,0 +1,162 @@
+<section class="page" data-part="Effects" data-title="Gate" style="--tone:#35d85e">
+<h2><small>Less noise</small>Gate</h2>
+<p class="lead">Reduces the noise you hear while you don't play. The gate closes when the sound is quieter than the Threshold.</p>
+<div class="two"><figure><img src="images/gate.png" alt="Gate knobs"><figcaption>Knobs</figcaption></figure><figure><img src="images/gate_graph.png" alt="Gate graph"><figcaption>Tap the small graph below the knobs to enlarge it</figcaption></figure></div>
+<table><tr><th style="width:30mm">Name</th><th style="width:34mm">Range</th><th>Description</th></tr>
+<tr><td>Threshold</td><td class="num">-100 to 0 dB</td><td>Level at which the gate closes. Higher values also close it for louder sounds.</td></tr>
+<tr><td>Release</td><td class="num">5 to 500 ms</td><td>Time it takes to close. A long one lets notes end naturally.</td></tr>
+<tr><td>Depth</td><td class="num">-100 to -20 dB</td><td>How much quieter it is when closed. At -100 you hear next to nothing.</td></tr>
+<tr><td>Position</td><td class="num">Pre / Post</td><td>Pre is in front of the Amp, Post behind it.</td></tr></table>
+<h3>Reading the graph</h3>
+<ul><li>Sideways is the level going in, upwards the level coming out.</li>
+<li>Drag the <b>green point</b> sideways for Threshold, and the <b>blue point</b> up and down for Depth.</li>
+<li>For Release, tap its field below to open the knob.</li></ul>
+<h3>Try this</h3>
+<ol><li>Turn up the guitar and mute the strings with your hand.</li><li>Raise the Threshold slowly until the noise is gone.</li><li>Play a long note. If its end is cut off, lower the Threshold a little or make the Release longer.</li></ol>
+</section>
+
+<section class="page" data-title="Comp" style="--tone:#46a0ff">
+<h2><small>An even level</small>Comp</h2>
+<p class="lead">Holds down loud sounds to make the level more even. Good for clean arpeggios and funky strumming.</p>
+<div class="two"><figure><img src="images/comp.png" alt="Comp knobs"></figure><figure><img src="images/comp_graph.png" alt="Comp graph"></figure></div>
+<table><tr><th style="width:30mm">Name</th><th style="width:34mm">Range</th><th>Description</th></tr>
+<tr><td>Threshold</td><td class="num">-40 to 0 dB</td><td>Sounds above this are held down. Lower it for a stronger effect.</td></tr>
+<tr><td>Attack</td><td class="num">1 to 51 ms</td><td>Time before it reacts. A long one keeps the attack of the pick.</td></tr>
+<tr><td>Gain</td><td class="num">-30 to 10 dB</td><td>Level afterwards</td></tr>
+<tr><td>Position</td><td class="num">Pre / Post</td><td>Pre is in front of the Amp, Post behind it.</td></tr></table>
+<h3>Reading the graph</h3>
+<ul><li>The line bends at the Threshold. Drag the <b>green point</b> sideways to move it.</li>
+<li>Drag the <b>blue point</b> up and down for Gain, which moves the whole line.</li>
+<li><b>The dashed line is an estimate.</b> The ToneX One has no knob for the ratio, and its value isn't published, so 4:1 is assumed.</li></ul>
+<h3>Try this</h3>
+<ol><li>Set Gain to 0 dB.</li><li>Lower the Threshold until only your hard strokes are held down.</li><li>Switch the Comp on and off, and set Gain so that both are equally loud.</li></ol>
+</section>
+
+<section class="page" data-title="EQ" style="--tone:#8fa9c4">
+<h2><small>Shaping the sound</small>EQ</h2>
+<p class="lead">Changes the level of the low, middle and high notes. It is always on, and 5 is the value that changes nothing.</p>
+<div class="two"><figure><img src="images/eq.png" alt="EQ knobs"></figure><figure><img src="images/eq_graph.png" alt="EQ graph"></figure></div>
+<table><tr><th style="width:30mm">Name</th><th style="width:36mm">Range</th><th style="width:22mm">Default</th><th>Description</th></tr>
+<tr><td>Bass</td><td class="num">0 to 10</td><td>5</td><td>Level of the low notes (shelf)</td></tr>
+<tr><td>Bass Freq</td><td class="num">75 to 600 Hz</td><td>300 Hz</td><td>Changes what is below this</td></tr>
+<tr><td>Mid</td><td class="num">0 to 10</td><td>5</td><td>Level of the middle notes (bell)</td></tr>
+<tr><td>Mid Freq</td><td class="num">150 to 5000 Hz</td><td>750 Hz</td><td>Center of the middle notes</td></tr>
+<tr><td>Mid Q</td><td class="num">0.2 to 3.0</td><td>0.7</td><td>Width. Higher is narrower</td></tr>
+<tr><td>Treble</td><td class="num">0 to 10</td><td>5</td><td>Level of the high notes (shelf)</td></tr>
+<tr><td>Treble Freq</td><td class="num">1000 to 4000 Hz</td><td>1900 Hz</td><td>Changes what is above this</td></tr>
+<tr><td>Position</td><td class="num">Pre / Post</td><td>Pre</td><td>In front of the Amp, or behind it</td></tr></table>
+<h3>Using the graph</h3>
+<ul><li>Drag a point <b>up and down</b> for its level, and <b>sideways</b> for its Freq. The scale is logarithmic, like our hearing.</li>
+<li>For exact numbers, tap a field below, turn the large knob, then tap Close. <b>Freq is only on this screen.</b></li>
+<li>The dB scale is an estimate. The real change isn't published, so 12 dB at most is assumed.</li></ul>
+<p class="note"><b>Pre and Post.</b> In front of the amp (Pre) the EQ changes the character of the distortion. Behind it (Post) it shapes the finished sound. If your solo gets lost, use Post and raise Mid a little.</p>
+</section>
+
+<section class="page" data-title="Amp" style="--tone:#e0a81d">
+<h2><small>Amp and cabinet</small>Amp</h2>
+<p class="lead">Adjusts the amp of the tone model in the preset.</p>
+<figure style="width:150mm"><img src="images/amp.png" alt="Amp screen"></figure>
+<table><tr><th style="width:30mm">Name</th><th style="width:28mm">Range</th><th>Description</th></tr>
+<tr><td>Gain</td><td class="num">0 to 10</td><td>Amount of distortion</td></tr>
+<tr><td>Volume</td><td class="num">0 to 10</td><td>Level of the amp. Use it to make your presets equally loud.</td></tr>
+<tr><td>Presence</td><td class="num">0 to 10</td><td>Clarity of the very high notes</td></tr>
+<tr><td>Depth</td><td class="num">0 to 10</td><td>Weight of the very low notes</td></tr>
+<tr><td>Enable</td><td class="num">Off / on</td><td>Switches the amp on and off.</td></tr>
+<tr><td>Cab</td><td class="num">Three kinds</td><td>See the table below.</td></tr></table>
+<h3>Choosing the Cab</h3>
+<table><tr><th style="width:30mm">Choice</th><th>When to use it</th></tr>
+<tr><td>Tone Model</td><td>Uses the cabinet that was captured with the tone model.</td></tr>
+<tr><td>VIR</td><td>Uses a virtual speaker and two mics. Place them with Mics.</td></tr>
+<tr><td>Disabled</td><td>No cabinet. For the power amp and cabinet of a real guitar amp.</td></tr></table>
+<p class="note">The <b>Mix</b> of the tone model (balance with the dry sound, 0 to 100%) isn't on the screen. Change it with MIDI CC 104 or in ToneX Editor.</p>
+</section>
+
+<section class="page" data-title="Cabinet Mics" style="--tone:#e0a81d">
+<h2><small>Mics in front of the speaker</small>Cabinet Mics</h2>
+<p class="lead">Tap Mics on the Amp screen. Then drag the two mics in front of the speaker with your finger.</p>
+<figure><img src="images/mics.png" alt="Mics screen"></figure>
+<table><tr><th style="width:30mm">Name</th><th style="width:46mm">Range</th><th>Description</th></tr>
+<tr><td>X</td><td class="num">0 (Center) to 10 (Edge)</td><td>From the center of the speaker to its edge. The center is bright and sharp, the edge dark and soft.</td></tr>
+<tr><td>Z</td><td class="num">0 (Near) to 10 (Far)</td><td>Distance to the speaker. Near has more bass. Far has less, and more room.</td></tr>
+<tr><td>Kind</td><td>Condenser, Dynamic, Ribbon</td><td>Tap the button to change it. In general, a Condenser is wide and clear, a Dynamic has firm mids, and a Ribbon has soft highs.</td></tr>
+<tr><td>Blend</td><td class="num">-100 to 100</td><td>Balance of the two mics. Only Mic 1 at the left end, only Mic 2 at the right end.</td></tr></table>
+<ul><li>The dot on the head of a mic is where it picks up the sound. Distances are drawn longer than they are, so they are easier to drag.</li>
+<li><b>It only changes the sound if Cab is VIR.</b> If not, tap the button on the screen that switches to VIR.</li>
+<li>VIR Resonance isn't on the screen. Change it with MIDI CC 108.</li></ul>
+</section>
+
+<section class="page" data-title="Mod" style="--tone:#c282ff">
+<h2><small>Movement</small>Mod</h2>
+<p class="lead">Makes the sound wider or lets it sway. The knobs change with the Model.</p>
+<figure style="width:140mm"><img src="images/mod.png" alt="Mod screen"></figure>
+<table><tr><th style="width:24mm">Model</th><th style="width:88mm">Knobs</th><th>Character</th></tr>
+<tr><td>Chorus</td><td>Rate, Depth, Level</td><td>Wide, like several guitars</td></tr>
+<tr><td>Tremolo</td><td>Rate, Shape (0 to 10), Spread (0 to 100), Level</td><td>Gets louder and quieter</td></tr>
+<tr><td>Phaser</td><td>Rate, Depth, Level</td><td>A soft swirl</td></tr>
+<tr><td>Flanger</td><td>Rate, Depth, Feedback (0 to 100), Level</td><td>Like a passing jet</td></tr>
+<tr><td>Rotary</td><td>Speed (0 to 400 RPM), Radius (0 to 300 mm), Spread (0 to 100), Level</td><td>A rotating speaker</td></tr></table>
+<table><tr><th style="width:30mm">Name</th><th style="width:34mm">Range</th><th>Description</th></tr>
+<tr><td>Rate</td><td class="num">0.1 to 10 Hz</td><td>Speed of the movement</td></tr>
+<tr><td>Depth</td><td class="num">0 to 100%</td><td>Amount of the movement</td></tr>
+<tr><td>Level</td><td class="num">0 to 10</td><td>Level of the effect</td></tr>
+<tr><td>Sync</td><td class="num">Off / On</td><td>The speed follows the BPM. A list of notes replaces Rate.</td></tr>
+<tr><td>Position</td><td class="num">Pre / Post</td><td>Pre is in front of the Amp, Post behind it.</td></tr></table>
+<h3>Notes for Sync</h3>
+<p>There are 18, from 1/32 to 1/1. <b>D</b> is a dotted note (1.5 times as long), <b>T</b> is a triplet.</p>
+</section>
+
+<section class="page" data-title="Delay" style="--tone:#ff7f2a">
+<h2><small>Echo</small>Delay</h2>
+<p class="lead">Repeats what you play at a steady interval.</p>
+<div class="two"><figure><img src="images/delay.png" alt="Delay knobs"></figure><figure><img src="images/delay_graph.png" alt="Delay graph"></figure></div>
+<table><tr><th style="width:30mm">Name</th><th style="width:34mm">Range</th><th>Description</th></tr>
+<tr><td>Model</td><td class="num">Digital, Tape</td><td>Digital is clear, Tape is warm and soft. Each keeps its own values.</td></tr>
+<tr><td>Time</td><td class="num">0 to 1000 ms</td><td>Time between the repeats</td></tr>
+<tr><td>Feedback</td><td class="num">0 to 100%</td><td>Number of repeats. Near 100% they hardly ever end.</td></tr>
+<tr><td>Mix</td><td class="num">0 to 100%</td><td>Level of the echo</td></tr>
+<tr><td>Sync</td><td class="num">Off / On</td><td>The time follows the BPM. A list of notes replaces Time.</td></tr>
+<tr><td>Ping Pong</td><td class="num">Off / On</td><td>Left and right in turn. Needs a stereo connection.</td></tr>
+<tr><td>Position</td><td class="num">Pre / Post</td><td>Pre is in front of the Amp, Post behind it.</td></tr></table>
+<h3>Reading the graph</h3>
+<ul><li>The gray bar is your note, the white bars are the echoes.</li>
+<li>The <b>green point</b> is Time (sideways) and Mix (up and down). The <b>blue point</b> is Feedback (up and down).</li>
+<li>The heights are an estimate, the times are exact.</li></ul>
+<h3>BPM and Time</h3>
+<table class="tight"><tr><th>BPM</th><th>80</th><th>100</th><th>120</th><th>140</th><th>160</th></tr>
+<tr><td>1/4 (quarter note)</td><td>750 ms</td><td>600 ms</td><td>500 ms</td><td>429 ms</td><td>375 ms</td></tr>
+<tr><td>1/8 D (dotted eighth)</td><td>563 ms</td><td>450 ms</td><td>375 ms</td><td>321 ms</td><td>281 ms</td></tr>
+<tr><td>1/8 (eighth note)</td><td>375 ms</td><td>300 ms</td><td>250 ms</td><td>214 ms</td><td>188 ms</td></tr></table>
+</section>
+
+<section class="page" data-title="Reverb" style="--tone:#12b5b5">
+<h2><small>Sound of a room</small>Reverb</h2>
+<p class="lead">Adds the sound of a room or of springs.</p>
+<div class="two"><figure><img src="images/reverb.png" alt="Reverb knobs"></figure><figure><img src="images/reverb_graph.png" alt="Reverb graph"></figure></div>
+<table><tr><th style="width:30mm">Name</th><th style="width:34mm">Range</th><th>Description</th></tr>
+<tr><td>Model</td><td>Spring 1 to 4, Room, Plate</td><td>Spring is the splashy reverb of guitar amps, Room is a room, Plate is smooth and brilliant. Each keeps its own values.</td></tr>
+<tr><td>Mix</td><td class="num">0 to 100%</td><td>Level of the reverb</td></tr>
+<tr><td>Time</td><td class="num">0 to 10</td><td>Length of the reverb</td></tr>
+<tr><td>Pre-Delay</td><td class="num">0 to 500 ms</td><td>Time before the reverb starts. More of it keeps your notes clear.</td></tr>
+<tr><td>Color</td><td class="num">-10 to 10</td><td>Brightness of the reverb</td></tr>
+<tr><td>Position</td><td class="num">Post / Last</td><td>Post is right behind the Amp, Last at the very end, behind Mod and Delay.</td></tr></table>
+<h3>Reading the graph</h3>
+<ul><li>The gray bar is your note, the curve is the fading reverb.</li>
+<li>The <b>green point</b> is Pre-Delay (sideways) and Mix (up and down). The <b>blue point</b> is Time (sideways).</li>
+<li>Length and shape are an estimate. How many seconds Time 10 is isn't published.</li></ul>
+</section>
+
+<section class="page" data-title="Global" style="--tone:#606060">
+<h2><small>For all presets</small>Global</h2>
+<p class="lead">Settings of the whole pedal, which stay the same when you change the preset.</p>
+<figure style="width:150mm"><img src="images/global.png" alt="Global screen"></figure>
+<table><tr><th style="width:32mm">Name</th><th style="width:34mm">Range</th><th>Description</th></tr>
+<tr><td>BPM</td><td class="num">40 to 240</td><td>Tempo. Tap tempo changes it too.</td></tr>
+<tr><td>Input Trim</td><td class="num">-15 to 15 dB</td><td>Level of the guitar input. Lower it for loud pickups.</td></tr>
+<tr><td>Tuning Ref</td><td class="num">415 to 465 Hz</td><td>Reference pitch of the tuner, usually 440 Hz.</td></tr>
+<tr><td>Volume</td><td class="num">-40 to 3 dB</td><td>Overall level. Boost raises this value.</td></tr>
+<tr><td>Cab Bypass</td><td class="num">Off / on</td><td>Switches off the cabinet of all presets. Use it with a real cabinet.</td></tr>
+<tr><td>Dir Monitor</td><td class="num">Off / on</td><td>You hear yourself directly. Switch it off if you hear yourself twice when recording by USB.</td></tr>
+<tr><td>Tempo</td><td class="num">Global / Preset</td><td>Global: all presets have the same tempo. Preset: each preset has its own.</td></tr></table>
+<p>In "Device" at the bottom, "Language" changes the language of the screen. The controller restarts once. "About" shows the version, licenses and trademarks.</p>
+<p class="note"><b>Leave some room in Volume for the Boost.</b> The maximum is +3 dB. For the full +3 dB, Volume has to be 0 dB or lower, for +6 dB -3 dB or lower, and for +9 dB -6 dB or lower. With less room it only goes up to the maximum, and at the maximum it doesn't switch on.</p>
+</section>

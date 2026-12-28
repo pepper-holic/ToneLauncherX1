@@ -1,0 +1,10 @@
+# macOS folder attributes
+.DS_Store
+.vscode
+
+simulator/build_check/
+
+dist/
+__pycache__/
+
+manual/manual.html

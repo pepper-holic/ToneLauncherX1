@@ -1,0 +1,117 @@
+#include "display_help_pages.h"
+
+const tHelpPage HelpPagesEnglish[HELP_COUNT] =
+{
+    [HELP_MAIN] = {"Main Screen", {
+        {"Swipe", "Next or previous preset"},
+        {"Tap an effect", "Switch it on or off"},
+        {"Hold it", "Open its settings"},
+        {"BPM", "Tap it in time to set the tempo"},
+        {"Tap picture", "Choose another one"},
+        {"Hold name", "Write a note"},
+        {"Rhythm-Solo", "Load a tone. Hold to save it"},
+        {"Boost", "Louder. Hold to change how much"}}},
+    [HELP_LIST] = {"Presets", {
+        {"Tap", "Select a preset"},
+        {"Star", "Add to or remove from favorites"},
+        {"Favorites", "Show only those with a star"}}},
+    [HELP_SETLIST] = {"Setlist", {
+        {"Right side", "Tap to add at the end"},
+        {"Arrows", "Change the order"},
+        {"X", "Take it out"},
+        {"Start", "Previous, Next and footswitches follow this list"},
+        {"Stop", "Leaving performance mode stops it too"}}},
+    [HELP_MICS] = {"Cabinet Mics", {
+        {"Drag a mic", "Center or edge, near or far"},
+        {"Type button", "Change the kind of mic"},
+        {"Blend", "Balance between the two mics"}}},
+    [HELP_EQ_GRAPH] = {"EQ", {
+        {"Drag a point", "Up and down for level, sideways for Freq"},
+        {"Fields below", "Tap to set Freq and Mid Q"},
+        {"dB", "An estimate. The real gain isn't published"}}},
+    [HELP_GATE_GRAPH] = {"Gate", {
+        {"Axes", "Level going in, and level coming out"},
+        {"Threshold", "Green point, sideways"},
+        {"Depth", "Blue point, up and down"},
+        {"Fields below", "Tap one to open its knob"}}},
+    [HELP_COMP_GRAPH] = {"Comp", {
+        {"Axes", "Level going in, and level coming out"},
+        {"Threshold", "Green point, sideways"},
+        {"Gain", "Blue point, up and down"},
+        {"Fields below", "Tap one to open its knob"},
+        {"Dashed line", "An estimate. The real ratio isn't published"}}},
+    [HELP_DELAY_GRAPH] = {"Delay", {
+        {"Bars", "When and how loud it repeats. Gray is your note"},
+        {"Green point", "Sideways for Time, up and down for Mix"},
+        {"Blue point", "Up and down for Feedback"},
+        {"Sync", "Time follows the BPM"},
+        {"Ping Pong", "Left is drawn up, right is drawn down"},
+        {"Heights", "An estimate. The real levels aren't published"}}},
+    [HELP_REVERB_GRAPH] = {"Reverb", {
+        {"Curve", "How the sound fades. Gray is your note"},
+        {"Green point", "Sideways for Pre-Delay, up and down for Mix"},
+        {"Blue point", "Sideways for Time"},
+        {"Shape", "An estimate. The real values aren't published"}}},
+    [HELP_GATE] = {"Gate", {
+        {"Knobs", "Tap twice for the first value"},
+        {"Threshold", "Sounds below this get quieter"},
+        {"Release", "Time it takes to close"},
+        {"Depth", "How much quieter"},
+        {"Graph", "Tap to enlarge, then drag"},
+        {"Position", "Pre: before the Amp. Post: behind it"}}},
+    [HELP_COMP] = {"Comp", {
+        {"Knobs", "Tap twice for the first value"},
+        {"Threshold", "Sounds above this are held down"},
+        {"Attack", "Time before it reacts"},
+        {"Gain", "Level afterwards"},
+        {"Graph", "Tap to enlarge, then drag"},
+        {"Position", "Pre: before the Amp. Post: behind it"}}},
+    [HELP_AMP] = {"Amp", {
+        {"Knobs", "Tap twice for the first value"},
+        {"Gain", "Amount of distortion"},
+        {"Volume", "Level of the amp"},
+        {"Presence", "Clarity of the very high notes"},
+        {"Depth", "Weight of the very low notes"},
+        {"Cab", "Choose the cabinet"},
+        {"Mics", "Mic positions. Only used if Cab is VIR"}}},
+    [HELP_EQ] = {"EQ", {
+        {"Knobs", "Tap twice for the first value"},
+        {"Bass", "Low notes"},
+        {"Mid", "Middle notes"},
+        {"Treble", "High notes"},
+        {"MidQ", "Width of Mid. Higher is narrower"},
+        {"Graph", "Tap to enlarge, then drag"},
+        {"Position", "Pre: before the Amp. Post: behind it"}}},
+    [HELP_MOD] = {"Mod", {
+        {"Knobs", "Tap twice for the first value"},
+        {"Model", "Choose the kind. The knobs change with it"},
+        {"Rate", "Speed of the movement"},
+        {"Depth", "Amount of the movement"},
+        {"Level", "Level of the effect"},
+        {"Sync", "Speed follows the BPM"},
+        {"Position", "Pre: before the Amp. Post: behind it"}}},
+    [HELP_DELAY] = {"Delay", {
+        {"Time", "Time between the repeats"},
+        {"Feedback", "Number of repeats"},
+        {"Mix", "Level of the effect"},
+        {"Sync", "Time follows the BPM"},
+        {"Ping Pong", "Repeats left and right in turn"},
+        {"Graph", "Tap to enlarge, then drag"},
+        {"Position", "Pre: before the Amp. Post: behind it"}}},
+    [HELP_REVERB] = {"Reverb", {
+        {"Knobs", "Tap twice for the first value"},
+        {"Mix", "Level of the reverb"},
+        {"Time", "Length of the reverb"},
+        {"Pre-Delay", "Time before it starts"},
+        {"Color", "Brightness of the reverb"},
+        {"Graph", "Tap to enlarge, then drag"},
+        {"Position", "Last: behind all effects"}}},
+    [HELP_GLOBAL] = {"Global", {
+        {"BPM", "Tempo"},
+        {"Input Trim", "Level of the guitar input"},
+        {"Tuning Ref", "Reference pitch of the tuner"},
+        {"Volume", "Overall level"},
+        {"Cab Bypass", "Cabinet off, for a real cabinet"},
+        {"Dir Monitor", "Hear yourself directly (USB recording)"},
+        {"Tempo", "Preset: each preset has its own tempo"}}},
+};

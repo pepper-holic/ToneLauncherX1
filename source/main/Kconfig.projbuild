@@ -1,0 +1,16 @@
+# Modified in 2026 for an unofficial version, see NOTICE
+menu "Tone Launcher X1"
+
+    config TONEX_CONTROLLER_DEFAULT_MIDI_ENABLE
+        bool "Enable Midi by default"
+        default "n"
+        help
+            Sets if Midi (serial) is enabled by default
+
+    config TONEX_CONTROLLER_ENABLE_MIDI_THRU
+        bool "Enable Midi Thru"
+        default "n"
+        help
+            Enable this option if the platform can support Midi Transmit
+
+endmenu

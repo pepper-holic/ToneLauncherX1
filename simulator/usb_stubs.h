@@ -1,0 +1,37 @@
+#pragma once
+#include <stdbool.h>
+#include <stdint.h>
+#include "usb/cdc_acm_host.h"
+#include "usb_comms.h"
+
+#define USB_PRESETS     20
+#define USB_COMMANDS    10
+
+typedef struct
+{
+    uint32_t time_ms;
+    int locks;
+    uint32_t lock_errors;
+    tUSBMessage commands[USB_COMMANDS];
+    uint32_t command_count;
+    cdc_acm_data_callback_t receive;
+    uint8_t sent[1200];
+    size_t sent_length;
+    uint32_t sent_count;
+    bool send_fails;
+    char names[USB_PRESETS][34];
+    uint16_t preset;
+    uint32_t preset_shown;
+    uint32_t bad_presets;
+    uint32_t refreshes;
+    uint32_t feedbacks;
+    uint32_t backups;
+    uint32_t origins;
+    bool is_kept_by_user;
+    uint32_t memory_saves;
+    uint32_t tone_sync;
+    bool is_synced;
+    char toast[80];
+} tUsbState;
+
+extern tUsbState usb_state;

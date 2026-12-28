@@ -1,0 +1,107 @@
+<section class="page" data-part="More connections" data-title="Footswitches and wired MIDI">
+<h2>Footswitches and wired MIDI</h2>
+<h3 style="margin-top:0">2 footswitches (no other parts)</h3>
+<p>Use <b>momentary</b> switches, which only make contact while pressed. Latching switches don't work.</p>
+<table><tr><th style="width:44mm">Switch</th><th>Terminal of the board</th></tr><tr><td>Switch 1</td><td>DI0</td></tr><tr><td>Switch 2</td><td>DI1</td></tr><tr><td>Common wire</td><td>GND</td></tr></table>
+<p>Switch 1 is the previous preset, switch 2 the next one. <b>Holding switch 1 for more than 8 seconds resets the controller settings</b>, so don't keep your foot on it.</p>
+<h3>Up to 16 footswitches (SX1509 board)</h3>
+<ul><li>The SparkFun SX1509 board is recommended. Boards with other chips don't work.</li>
+<li>The address jumpers of the board and "SX1509 I2C address" on the web page have to match. The default is 0x71. For this address, you have to cut and solder pads on the back of the SparkFun board.</li>
+<li>Switch 1 goes to input 0, switch 2 to input 1, and so on. The common wire goes to GND of the SX1509.</li></ul>
+<h3>Wired MIDI</h3>
+<p>You need two parts. The first one comes with the 5 pin DIN sockets.</p>
+<ul><li>Adafruit MIDI FeatherWing Kit</li><li>TTL-RS485 converter. Only needed for the 4.3B board.</li></ul>
+<svg viewBox="0 0 700 90" style="width:100%;margin:2mm 0;font-family:P,sans-serif" role="img" aria-label="Order of the wired MIDI parts"><g fill="none" stroke="#161616" stroke-width="2"><rect x="2" y="20" width="135" height="50"/><rect x="190" y="20" width="135" height="50"/><rect x="378" y="20" width="135" height="50"/><rect x="566" y="20" width="132" height="50" fill="#161616"/></g><g stroke="#12873a" stroke-width="4"><path d="M137 45H190M325 45H378M513 45H566"/></g><g font-size="14" font-weight="600" text-anchor="middle"><text x="69" y="50">MIDI device</text><text x="257" y="50">FeatherWing</text><text x="445" y="50">TTL-RS485</text><text x="632" y="50" fill="#4be36b">Launcher X1</text></g></svg>
+<p>Then switch on "Wired MIDI" on the web page. Pictures of the wiring are in the <a href="https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare4.3B.md">Waveshare 4.3B document</a> of the original project.</p>
+<h3>Bluetooth MIDI</h3>
+<p>No wiring needed. Switch on the M-Vave Chocolate or Xvive MD1. After a few seconds the Bluetooth sign on the main screen changes. If it stays off, switch the footswitch off and on again after a moment. "PC map" on the web page sets what each button does.</p>
+<p class="warn"><b>Connect all GNDs to each other.</b> If footswitches and MIDI have separate grounds, the controller can hang or restart.</p>
+</section>
+
+<section class="page" data-title="Control by MIDI">
+<h2>Control by MIDI</h2>
+<p class="lead">A MIDI footswitch or a DAW can change nearly every value. These are the most useful ones.</p>
+<table><tr><th style="width:52mm">To do this</th><th style="width:26mm">Send</th><th>Value</th></tr>
+<tr><td>Select a preset</td><td>PC</td><td>0 to 127, preset or function of the PC map on the web page</td></tr>
+<tr><td>Select a preset</td><td>CC 127</td><td>0 to 19</td></tr>
+<tr><td>Previous / next preset</td><td>CC 86 / 87</td><td>Any</td></tr>
+<tr><td>Load a scene</td><td>CC 97</td><td>0 Rhythm, 1 Lead, 2 Solo</td></tr>
+<tr><td>Boost</td><td>CC 96</td><td>64 to 127 on, 0 to 63 off</td></tr>
+<tr><td>Tap tempo</td><td>CC 10</td><td>Any, in time</td></tr>
+<tr><td>Overall Volume</td><td>CC 122</td><td>0 to 127</td></tr>
+<tr><td>Gate / Comp</td><td>CC 14 / 18</td><td>127 on, 0 off</td></tr>
+<tr><td>Mod / Delay / Reverb</td><td>CC 32 / 2 / 75</td><td>127 on, 0 off</td></tr></table>
+<h3>MIDI footswitches as external footswitches: CC 105</h3>
+<p>One CC with different values works just like external footswitches. It follows the layout and FX of "External footswitches" on the web page.</p>
+<table><tr><th style="width:44mm">Value</th><th>Action</th></tr>
+<tr><td>0 / 1</td><td>Bank down / up</td></tr><tr><td>2 to 13</td><td>Presets 1 to 12 of the current bank</td></tr><tr><td>14 / 15</td><td>Previous / next preset</td></tr><tr><td>16 to 23</td><td>FX1 to FX8. They do nothing if their switch is "Off" on the web page.</td></tr></table>
+<h3>Working out a value</h3>
+<p>0 to 127 covers the whole range of a knob. For a Gain (0 to 10) of 7, send 7 ÷ 10 × 127 = about <b>89</b>. The ranges are in the chapters of the effects.</p>
+<p class="note">To send CCs over Bluetooth, switch on "Receive MIDI CC over Bluetooth" on the web page. PC always works. The tuner and expression functions of the pedal can't be used by MIDI.</p>
+</section>
+
+<section class="page" data-title="Table of all MIDI CCs">
+<h2>Table of all MIDI CCs</h2>
+<p>Values are 0 to 127 unless noted. For a "switch", 127 is on and 0 is off.</p>
+{{MIDI_TABLE}}
+</section>
+
+<section class="page" data-title="Examples">
+<h2>Examples</h2>
+<h3 style="margin-top:0">A whole song with one preset</h3>
+<table><tr><th style="width:26mm">Scene</th><th>Tone</th><th>Use</th></tr>
+<tr><td>Rhythm</td><td>Gate on, Gain 5, Delay and Reverb off</td><td>Verse, chorus</td></tr>
+<tr><td>Lead</td><td>Gain 6.5, Delay on (1/8 D, Mix 20%)</td><td>Riffs, melodies</td></tr>
+<tr><td>Solo</td><td>Gain 7, Mid 6.5, Delay and Reverb on</td><td>Solo. Add Boost if it gets lost</td></tr></table>
+<p>Open performance mode and tap the screen. Or use your feet: give four MIDI footswitches CC 97 with the values 0, 1 and 2, and CC 96.</p>
+<h3>A delay that fits the song</h3>
+<ol><li>Tap BPM on the main screen at least four times in time with the song.</li><li>Switch on Sync in Delay and choose 1/8 D. If you play eighth notes, the echoes fill the gaps.</li><li>With Tempo in Global set to Preset, each preset remembers its own BPM. Use it if you have a preset for each song.</li></ol>
+<h3>With the cabinet of a real amp</h3>
+<ol><li>Switch on Cab Bypass in Global.</li><li>Connect it to a power amp or to the Return of your amp.</li><li>If the highs are too sharp, lower Presence first, and then Treble in the EQ.</li></ol>
+<h3>A fuller sound with two mics</h3>
+<ol><li>Set Cab to VIR and open Mics.</li><li>Mic 1: Dynamic, X 3, Z 1.</li><li>Mic 2: Ribbon, X 6, Z 3.</li><li>Start with Blend near -30. Move it towards Mic 1 for a brighter sound, or Mic 2 for a softer one.</li></ol>
+<h3>When you get lost in the band</h3>
+<ol><li>Lower Gain first. With much distortion you get lost even if you are loud.</li><li>Raise Mid in the EQ to 6 or 7, and move Mid Freq between 800 and 1500 Hz in the graph.</li><li>If that isn't enough, use Boost.</li></ol>
+<p class="note">These numbers are only a start. They depend on the tone model, the guitar and the room, so let your ears decide.</p>
+</section>
+
+<section class="page" data-title="Launch failed: troubleshooting">
+<h2>Launch failed: troubleshooting</h2>
+<table class="tight"><tr><th style="width:52mm">Problem</th><th>What to check</th></tr>
+<tr><td>The USB sign is gray, no preset names</td><td>Use a USB cable that carries data. Switch the power off and on. The first connection takes a moment, as it reads all 20 presets.</td></tr>
+<tr><td>The screen flickers or restarts</td><td>The supply needs 9 V and 1 A or more. Try another one, and connect all GNDs.</td></tr>
+<tr><td>Short lines flicker at the left edge</td><td>Lower LCD Pixel Clock in "Device" in Global on the LCD. A low value can make the picture flicker slightly.</td></tr>
+<tr><td>The picture shifts up or down</td><td>On the web page, in Device, set LCD pixel clock to 131 and LCD porch to 16. "Device" in Global on the LCD also changes the clock, without a restart. Another user found these values, we couldn't check them. The defaults are 145 and 8.</td></tr>
+<tr><td>Presets change by themselves</td><td>Without a converter board, switch off wired MIDI. With one, check GND.</td></tr>
+<tr><td><code>TonexConfig</code> isn't there</td><td>It switches off after 60 seconds. Restart the controller. If you set it to use a router, connect through the router.</td></tr>
+<tr><td><code>tonex.local</code> doesn't open</td><td>Switch off mobile data on the phone and try again. With its own WiFi, <code>192.168.4.1</code> works too.</td></tr>
+<tr><td>Forgotten WiFi password</td><td>Tap "Reset All Settings" in "Device" in Global on the LCD, or hold footswitch 1 for more than 8 seconds. WiFi gets its first name and password again. The other controller settings are cleared too, the tones in the pedal stay.</td></tr>
+<tr><td>The M-Vave Chocolate changes the tone</td><td>Switch off "Receive MIDI CC over Bluetooth".</td></tr>
+<tr><td>Boost does nothing</td><td>The global Volume is already at its maximum. Lower it and turn up the amp or speaker instead.</td></tr>
+<tr><td>Moving the mics changes nothing</td><td>Set Cab to VIR. Switch off Cab Bypass.</td></tr>
+<tr><td>Turning a knob changes nothing</td><td>Check that the effect is on.</td></tr>
+<tr><td>A scene replaced my original tone</td><td>If you haven't changed the preset, tap "Undo". Otherwise restore it from the backup.</td></tr>
+<tr><td>Still the old version after an update</td><td>The new firmware didn't start, so the old one came back. Try "Update" on the install page.</td></tr>
+<tr><td>The install page doesn't list the board</td><td>Unplug it, and hold BOOT while you plug it in again. Use a USB cable that carries data.</td></tr></table>
+<h3>If nothing helps</h3>
+<ol><li>Save a backup file on the web page.</li><li>Reset all settings in "Device" in Global on the LCD.</li><li>If it is still the same, use "First install" on the install page.</li></ol>
+</section>
+
+<section class="page" data-title="Good to know, and licenses">
+<h2>Good to know, and licenses</h2>
+<h3 style="margin-top:0">Estimates in the graphs</h3>
+<p>For what IK Multimedia hasn't published, the graphs assume the following. <b>Only the drawing is an estimate. The values of the knobs and the sound of the pedal are exact.</b></p>
+<table><tr><th style="width:30mm">Screen</th><th>As specified</th><th>Estimated</th></tr>
+<tr><td>EQ</td><td>Kind of filter, Freq, Q</td><td>dB scale (±12 dB at most), slope of the shelves</td></tr>
+<tr><td>Comp</td><td>Threshold, Gain</td><td>Ratio (4:1) and the shape of the bend (dashed line)</td></tr>
+<tr><td>Gate</td><td>Threshold, Depth</td><td>How it closes</td></tr>
+<tr><td>Delay</td><td>Time between the echoes</td><td>Height of the echoes</td></tr>
+<tr><td>Reverb</td><td>Pre-Delay</td><td>Length and shape</td></tr></table>
+<h3>What was tested</h3>
+<p>The screens, storage and communication were tested in a simulator on a computer, and the firmware builds. On a real board and pedal, the screen, the touch, changing presets and tones, and the Chocolate footswitch are being tried out and improved. Not checked yet: whether it runs well for a long time.</p>
+<h3>License</h3>
+<p>This is an unofficial version, forked from <a href="https://github.com/Builty/TonexOneController">Tonex Controller</a> by Greg Smith, under the Apache License 2.0. NOTICE in the repository lists the changes, THIRD_PARTY_LICENSES.txt the licenses of other software in it. The font is Pretendard (SIL Open Font License 1.1).</p>
+<p>The software is provided "as is", without any warranty. You use it at your own risk.</p>
+<h3>Trademarks</h3>
+<p>TONEX and ToneX One are trademarks of IK Multimedia Production Srl. Other names of products and companies are trademarks of their owners, and are only used to describe compatible devices. This project is not related to IK Multimedia or any other manufacturer. The amps and pedals on the screen are newly drawn and don't exist.</p>
+</section>

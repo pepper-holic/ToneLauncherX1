@@ -1,0 +1,124 @@
+<section class="page cover">
+<h1>Tone Launcher<br><em>X1</em></h1>
+<p class="sub">User manual of the unofficial controller<br>for the ToneX One</p>
+<img src="images/main.png" alt="Main screen">
+<p class="ready">Ready for launch</p>
+<p class="info">For the Waveshare ESP32-S3-Touch-LCD-4.3B only · Beta version {{VERSION}} · {{DATE}}<br>
+TONEX is a registered trademark of IK Multimedia Production Srl. This project is not related to IK Multimedia.</p>
+</section>
+
+<section class="page">
+<h2>Contents</h2>
+{{CONTENTS}}
+</section>
+
+<section class="page" data-part="Getting started" data-title="What Tone Launcher X1 is">
+<h2>What Tone Launcher X1 is</h2>
+<p class="lead">A controller with a 4.3 inch touch screen that connects to the ToneX One by USB. You see what the few knobs of the pedal do, and you get MIDI and footswitches, which the pedal doesn't have.</p>
+<figure><img src="images/main.png" alt="Main screen"><figcaption>The main screen shows the preset and the order of the signal at a glance.</figcaption></figure>
+<div class="two">
+<div><h3>What it can do</h3><ul>
+<li>Select the 20 presets by name</li>
+<li>Switch and adjust all effects, with knobs and graphs</li>
+<li>Save three tones (scenes) for each preset and switch between them</li>
+<li>Boost the volume for a solo</li>
+<li>Step through the presets in the order of your setlist</li>
+<li>Move the mics in front of the speaker</li>
+<li>Undo changes and back up your tones</li></ul></div>
+<div><h3>What it can't do</h3><ul>
+<li>Add or replace tone models. Use ToneX Editor.</li>
+<li>Set the ratio of the Comp. The ToneX One doesn't have it.</li>
+<li>Show the input and output levels</li>
+<li>Process sound. All sound comes from the pedal, none of it passes through the controller.</li></ul></div>
+</div>
+<p class="warn"><b>Read this first.</b> This firmware is a beta version. <b>It is still being tested on a real board and pedal,</b> and may have problems. Back up the presets of your pedal with ToneX Editor before you use it. Test it well before you take it on stage.</p>
+</section>
+
+<section class="page" data-title="Specifications">
+<h2>Specifications</h2>
+<h3>Board</h3>
+<table>
+<tr><th style="width:42mm">Item</th><th>Details</th></tr>
+<tr><td>Model</td><td>Waveshare ESP32-S3-Touch-LCD-4.3<b>B</b> (with a B at the end)</td></tr>
+<tr><td>Processor</td><td>ESP32-S3, dual core LX7, up to 240 MHz</td></tr>
+<tr><td>Memory</td><td>16 MB flash, 8 MB PSRAM</td></tr>
+<tr><td>Screen</td><td>4.3 inch IPS, 800 x 480, capacitive touch</td></tr>
+<tr><td>Power</td><td>9 V DC, 1 A or more, screw terminals. The board powers the pedal by USB</td></tr>
+<tr><td>USB</td><td>One USB-C socket, for the ToneX One and for installing firmware</td></tr>
+<tr><td>Footswitch inputs</td><td>2 isolated inputs (DI0, DI1)</td></tr>
+<tr><td>Wireless</td><td>WiFi, Bluetooth LE MIDI</td></tr>
+<tr><td>Extensions</td><td>I2C (external footswitch board), RS485 (wired MIDI)</td></tr>
+</table>
+<h3>Functions</h3>
+<table>
+<tr><th style="width:42mm">Item</th><th>Details</th></tr>
+<tr><td>Pedal</td><td>IK Multimedia ToneX One. It is set to Stomp mode</td></tr>
+<tr><td>Presets</td><td>20</td></tr>
+<tr><td>Scenes</td><td>3 for each preset, 60 in all. Stored in the controller</td></tr>
+<tr><td>Boost</td><td>+3, +6, +9 dB</td></tr>
+<tr><td>Setlist</td><td>1, with up to 30 presets</td></tr>
+<tr><td>Languages</td><td>Korean, English</td></tr>
+<tr><td>Tap tempo</td><td>40 to 240 BPM, average of up to 8 beats</td></tr>
+<tr><td>External footswitches</td><td>Up to 16 (SX1509 board), up to 8 of them for effects</td></tr>
+<tr><td>MIDI</td><td>Wired (needs a converter board) and Bluetooth. Program change and control change, channels 1 to 16</td></tr>
+<tr><td>Web settings</td><td>Over its own WiFi or your router, up to 2 devices at a time</td></tr>
+<tr><td>Updates</td><td>By USB or WiFi. If a new version doesn't start, the previous one comes back</td></tr>
+</table>
+<p class="note">The ESP32-S3-Touch-LCD-4.3 without the B (it has two USB-C sockets) is a different board and not recommended.</p>
+</section>
+
+<section class="page" data-title="Connecting">
+<h2>Connecting</h2>
+<p class="lead">You only need two things: the power supply and the USB cable.</p>
+<svg viewBox="0 0 700 250" style="width:100%;font-family:P,sans-serif" role="img" aria-label="Connections">
+<g fill="none" stroke="#161616" stroke-width="2">
+<rect x="255" y="45" width="210" height="130" fill="#161616"/><rect x="560" y="55" width="120" height="110"/><rect x="20" y="30" width="140" height="56"/><rect x="20" y="130" width="140" height="56" stroke-dasharray="6 5"/></g>
+<g fill="none" stroke="#12873a" stroke-width="4"><path d="M160 58H255"/><path d="M465 110H560"/></g><path d="M160 158H255" stroke="#777" stroke-width="3" stroke-dasharray="6 5"/>
+<g font-size="15" font-weight="600" text-anchor="middle"><text x="360" y="105" fill="#4be36b" font-size="19">Tone Launcher X1</text><text x="360" y="130" fill="#fff" font-size="13">Waveshare 4.3B</text>
+<text x="620" y="105">ToneX</text><text x="620" y="125">One</text><text x="90" y="55">9 V DC supply</text><text x="90" y="74" font-size="12" font-weight="400">1 A or more</text><text x="90" y="155">2 footswitches</text><text x="90" y="174" font-size="12" font-weight="400">optional</text>
+<text x="207" y="48" font-size="12">terminals</text><text x="207" y="148" font-size="12">DI0, DI1</text><text x="513" y="100" font-size="12">USB-C</text></g>
+<text x="513" y="133" font-size="12" text-anchor="middle">and power</text>
+</svg>
+<ol class="steps">
+<li>Connect the USB-C socket of the ToneX One to that of the board with a <b>cable that carries data</b>. Cables for charging only don't work.</li>
+<li>Connect the 9 V DC supply to the screw terminals of the board. <b>Check + and - carefully.</b> For the plug of a pedalboard supply you need an adapter from the plug to wires.</li>
+<li>Connect the guitar and the amp to the ToneX One as usual.</li>
+<li>Switch on the power. The pedal gets its power from the board and starts with it.</li>
+<li>It is ready when the USB sign at the top right turns green and the name of the preset appears.</li>
+</ol>
+<h3>A weak supply makes the screen flicker or go dark</h3>
+<ul><li>Use a supply with low noise that easily delivers 1 A or more.</li>
+<li>With footswitches or a MIDI board, <b>connect all grounds (GND) to each other</b>.</li></ul>
+<p class="warn"><b>Caution.</b> Switch off the power before you change any wiring. Connecting 9 V anywhere but to its terminals can destroy the board.</p>
+</section>
+
+<section class="page" data-title="Installing and updating">
+<h2>Installing and updating</h2>
+<h3 style="margin-top:0">By USB: the install page</h3>
+<p>Open the install page in <b>Chrome or Edge</b> on a computer. Its address is in the README of the repository. No other program is needed.</p>
+<div class="side"><figure><img src="images/web_installer.png" alt="Install page"></figure><ol class="steps">
+<li>Disconnect the pedal and the 9 V supply from the board.</li>
+<li><b>Hold the BOOT button</b> while you connect the board to the computer by USB, then let go.</li>
+<li>Press "Install" next to <b>First install</b> and choose the board in the list.</li>
+<li>When it is done, unplug the USB cable and connect the pedal and the power again.</li></ol></div>
+<p>First install erases all settings of the board, but the tones in the pedal stay. If you already use Tone Launcher X1, press <b>Update</b> instead. It keeps the settings and scenes.</p>
+<p>When it starts for the first time, choose the language on the screen.</p>
+<h3>By WiFi: the settings page</h3>
+<div class="side"><figure><img src="images/web_firmware.png" alt="Firmware page"></figure>
+<div><ol style="margin-top:3mm">
+<li>Open "Firmware and about" on the web page.</li>
+<li>Press "Choose file" and select <code>update.bin</code> of the <a href="https://pepper-holic.github.io/ToneLauncherX1/ToneLauncherX1.zip">zip file</a>. The settings stay.</li>
+<li>It restarts by itself. Leave the power on until then.</li></ol></div></div>
+<ul>
+<li>Files for other boards are refused.</li>
+<li>If the new firmware hangs or restarts within its first 15 seconds, the previous one comes back.</li>
+<li>The pictures of the amps and pedals can't be updated by WiFi. If a version has new pictures, use the install page.</li></ul>
+</section>
+
+<section class="page compact" data-title="Launch procedure: 5 minute quick start">
+<h2>Launch procedure: 5 minute quick start</h2>
+<div class="side"><figure><img src="images/list.png" alt="List of presets"></figure><div><h3>1. Load: select a preset</h3><p>Swipe the main screen sideways, or tap "List" and choose a name. Tap the star of those you use often.</p></div></div>
+<div class="side"><figure><img src="images/amp.png" alt="Amp screen"></figure><div><h3>2. Aim: shape the tone</h3><p>Hold Amp in the signal chain to see its knobs. Touch a knob and slide your finger up for more, or down for less.</p><p>If it went wrong, tap "Undo" at the bottom.</p></div></div>
+<div class="side"><figure><img src="images/scenes.png" alt="Main screen with scenes"></figure><div><h3>3. Save: make a scene</h3><p>Hold Rhythm on the main screen to save the current tone. Change the tone and save it to Lead and Solo too. The green one is in use.</p></div></div>
+<div class="side"><figure><img src="images/performance.png" alt="Performance mode"></figure><div><h3>4. Launch: performance mode</h3><p>Tap "Perform", and only large text and buttons are left. Tap a scene to use it, and Boost to be louder in a solo. Hold the button in the middle to leave.</p></div></div>
+</section>

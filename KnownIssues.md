@@ -1,0 +1,101 @@
+# 알려진 문제와 시험할 것
+
+코드를 읽거나 보드에서 써 보며 찾은 것입니다. 화면, 노브, 처음 설치, 초콜릿으로 바꾸기는 보드에서 써 봤고, 나머지는 아래 "실제 보드와 페달에서 확인할 것"에 있습니다.
+
+## 고친 것 (PC 시험과 ESP-IDF 6.1.0 빌드로 확인, 보드에서 하나씩 재현하지는 않음)
+
+1. **프리셋 변경이 무시될 수 있던 문제** - `usb_tonex_one.c`
+   대기 중인 명령은 같은 종류끼리만 합칩니다. 뒤따르는 프리셋 변경 때문에 저장이나 슬롯 명령이 버려지던 것도 함께 고쳤습니다.
+2. **긴 WiFi 이름이 메모리를 덮어쓰던 문제** - `wifi_config.c`
+   칸 크기만큼만 복사합니다. 이름 1~32바이트, 비밀번호 8~63바이트가 아니면 웹과 펌웨어 양쪽에서 저장을 거부합니다.
+3. **프리셋 순서 값 검사 부족** - `control.c`
+   범위를 벗어난 번호는 무시합니다.
+4. **웹 데이터가 깨졌을 때 엉뚱한 값을 저장하던 문제** - `wifi_config.c`
+   프리셋 순서와 PC 맵은 모든 값이 올바를 때만 저장합니다.
+5. **웹에서 페이저 MIDI 항목이 트레몰로로 묶이던 문제** - `web/midi_functions.js`
+6. **나뉘어 도착한 페달 응답을 버리던 문제** - `message_reassembler.c`
+   도착한 순서대로 읽고, 잘린 메시지는 이어 붙입니다. 동기화가 가끔 멈추던 원인일 수 있지만 실제 페달로 확인해야 합니다.
+7. **WiFi 비밀번호가 웹에 그대로 전달되던 문제** - `wifi_config.c`
+   비밀번호를 더 이상 보내지 않습니다. 웹에서 비워 두면 쓰던 비밀번호가 유지됩니다.
+8. **초기화해도 블루투스 페어링이 남던 문제** - `control.c`
+   전체 초기화와 블루투스 초기화가 페어링도 지웁니다. 블루투스가 꺼져 있을 때는 지우지 못합니다.
+9. **LCD와 페달 통신이 같은 코어를 쓰던 문제** - `platform_ws43.c`
+   LCD를 코어 1에서 시작합니다. 원본이 7B에서 고친 방식이며, 프리셋을 빨리 바꿀 때 페달 메시지를 놓치는 것을 막습니다.
+10. **특정 값에서 노브가 잘못 표시될 수 있던 문제** - `usb_tonex_one.c`
+    페달 응답의 이스케이프 문자(0x7D)를 풀지 않은 데이터에서 값을 읽었습니다. 그런 바이트가 있으면 그 뒤 값이 모두 어긋났습니다.
+11. **페달을 뺀 동안 누른 것이 다시 꽂을 때 톤을 바꾸던 문제** - `usb_tonex_one.c`
+    다시 연결하면 밀린 명령을 버립니다. 동기화 중 5초 동안 응답이 없으면 처음부터 다시 하고, USB 정리에 실패하면 보드를 다시 시작합니다.
+12. **순서를 바꾸면 이전/다음이 엉뚱한 프리셋으로 가던 문제** - `control.c`
+    페달의 번호를 순서표의 자리로 잘못 썼습니다. 이제 지금 프리셋이 있는 자리의 앞뒤로 갑니다.
+13. **페달에서 노브를 돌리면 예전 값으로 되돌아갈 수 있던 문제** - `usb_tonex_one.c`
+    6번과 10번을 고치면서 생긴 우리 쪽 오류입니다. 노브 알림을 직전의 프리셋 데이터로 잘못 읽었습니다.
+14. **페달이 이상한 데이터를 보내면 메모리 밖을 읽던 문제** - `usb_tonex_one.c`
+    너무 짧거나 긴 상태 메시지, 없는 프리셋 번호, 숫자가 아닌 값을 거부합니다.
+15. **MIDI 클록이 섞이면 값이 틀리던 문제** - `midi_parser.c`
+    유선, 블루투스, USB가 같은 해석기를 씁니다. 잘린 메시지와 범위를 벗어난 번호에도 안전합니다.
+16. **깨진 글자가 있는 프리셋 이름 때문에 웹 연결이 끊길 수 있던 문제** - `utf8_text.c`
+17. **공유기가 보드보다 늦게 켜지면 WiFi에 연결하지 못하던 문제** - `wifi_config.c`
+    처음 5번 뒤에도 30초마다 다시 시도합니다.
+18. **웹에서 쓸 수 없는 이름을 저장하던 문제** - `web/script.js`
+    띄어쓰기나 한글이 든 mDNS 이름과 너무 긴 블루투스 이름을 저장 전에 알려 줍니다. 페달이 늦게 준비돼도 적던 내용이 지워지지 않습니다.
+
+## 남은 것
+
+1. **웹 설정 화면에 로그인이 없음**
+   같은 WiFi에 접속한 사람은 누구나 설정을 바꿀 수 있고, 기본 비밀번호는 `12345678`로 고정입니다. 공연장에서는 비밀번호를 바꿔 쓰세요.
+
+## 나중에 할 것
+- **입력/출력 레벨미터 (메인 화면 위쪽에 항상 표시)**: 페달의 제어 통신에는 레벨 값이 없어 USB 오디오를 받아서 재야 합니다. 먼저 페달을 꽂으면 USB 오디오 정보를 기록하는 진단 기능을 넣고, Full Speed에서 오디오가 나오는지와 제어 통신과 함께 쓸 수 있는지 확인합니다. Espressif 공식 드라이버는 UAC1만 지원합니다.
+- **EQ, Comp, Gate 그래프의 추정값을 실측값으로**: 페달을 PC에 연결해 시험음으로 잽니다.
+
+## 실제 보드와 페달에서 확인할 것
+
+- LCD가 떨리거나 화면이 밀리지 않는지 (LCD를 다른 코어로 옮겼습니다)
+- 프리셋을 빠르게 넘길 때 놓치는 것이 없는지
+- WiFi 업데이트가 끝까지 되는지, 그동안 화면이 떨려도 끝나면 정상인지
+- 전체 톤 백업이 끝나는지, 복원한 소리가 같은지
+- Tap tempo가 박자와 맞는지
+- EQ, Gate, Comp 그래프를 끌 때 소리가 바로 따라오는지, 화면이 끊기지 않는지
+- 페달을 뺐다 꽂으면 다시 연결되는지
+- 메인 화면의 신호 체인: 짧게 눌러 켜고 끄기, 길게 눌러 설정 열기, 밀어서 프리셋 바꾸기
+- Scene을 불러올 때 소리가 끊기는지, 전원을 껐다 켜도 남는지
+- Mics의 방향: X 0이 스피커 중앙, Z 0이 가까운 쪽이라고 보고 만들었습니다.
+- Mic 2 X의 최대값을 2에서 10으로 바꿨는데 페달이 받아들이는지
+- Boost를 끄면 Volume이 원래대로 돌아오는지
+- 설치 페이지의 업데이트가 끝까지 되는지, 그 뒤에도 설정과 Scenes가 남는지
+- 초콜릿을 껐다 켜거나 멀리 갔다 오면 다시 연결되는지, 버튼이 실제로 어떤 PC 번호를 보내는지
+- 톤을 바꾸지 않았는데 "톤이 달라졌습니다"가 뜨지 않는지 (페달이 값을 반올림하는 정도)
+- 노브를 놓고 2초 뒤 톤을 저장할 때 화면이 튀지 않는지
+- 세트리스트를 시작한 뒤 풋스위치의 이전/다음이 순서를 따르는지
+- 화면 잠금이 스치는 손을 막고, 길게 누르면 풀리는지
+- 상단의 켜진 칸과 꺼진 칸이 LCD에서 잘 구분되는지
+
+## 알아둘 것
+
+- Scene을 불러오면 페달의 프리셋 톤도 바뀝니다. ToneX One이 바뀐 값을 바로 저장하기 때문입니다.
+- Scene 저장 공간과 WiFi 업데이트 때문에 파티션 표가 바뀌어, 처음에는 USB로 전체를 구워야 합니다.
+- 4.3B에서 유선 MIDI를 켜면 디버그 로그가 꺼집니다. 같은 포트를 쓰기 때문이며 의도된 동작입니다.
+- 톤 되돌리기는 프리셋을 선택한 시점으로 돌아갑니다. 다른 프리셋으로 넘어가거나 전원을 끄면 되돌릴 수 없습니다.
+- 톤 비교는 노브와 이펙트 값만 봅니다. 이름이 같은 채로 Tone Model만 바뀌면 알 수 없습니다.
+- 메모에는 자주 쓰는 한글 2350자를 쓸 수 있습니다. 그 밖의 드문 글자는 LCD에 네모로 보입니다.
+
+## In English
+
+**Open points**
+- The web page of the controller has no login, and the first WiFi password is always `12345678`. Change it.
+- The curves of EQ, Comp and Gate are estimates, because the real values aren't published.
+
+**Still to be checked on a real board and pedal**
+- Whether the backup of all tones finishes, and a restored tone sounds the same
+- Whether a Chocolate connects again after it was off or out of reach
+- Whether loading a scene interrupts the sound
+- The direction of the mics: X 0 is assumed to be the center of the speaker, Z 0 to be near
+- Whether it runs for hours without a problem
+
+**Good to know**
+- Loading a scene also changes the preset in the pedal, because the ToneX One stores each change right away.
+- The first install erases the board by USB. Later updates keep the settings.
+- Wired MIDI and the debug log use the same port of the 4.3B, so the log is off while wired MIDI is on.
+- Undo goes back to the moment you selected the preset. It is lost when you change the preset or switch off the power.
+- Tones are compared by their knobs and effects. A new tone model under the same name isn't noticed.
+- Notes can have the 2350 most common Korean syllables. Others appear as boxes on the LCD.

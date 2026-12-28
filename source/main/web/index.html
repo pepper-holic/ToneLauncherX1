@@ -1,0 +1,162 @@
+<!doctype html>
+<!-- Modified in 2026 for an unofficial version, see NOTICE -->
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>톤발사대X1</title>
+    <link rel="icon" href="favicon.ico">
+    <link rel="stylesheet" href="index.css">
+    <script src="language.js" defer></script>
+    <script src="midi_functions.js" defer></script>
+    <script src="presets.js" defer></script>
+    <script src="events.js" defer></script>
+    <script src="footswitch.js" defer></script>
+    <script src="backup.js" defer></script>
+    <script src="update.js" defer></script>
+    <script src="script.js" defer></script>
+</head>
+<body>
+<header>
+    <h1>톤발사대X1</h1>
+    <span id="status" role="status">연결하는 중</span>
+    <button type="button" id="language" onclick="switchLanguage()"></button>
+</header>
+<nav aria-label="설정">
+    <a href="#midi">MIDI</a>
+    <a href="#pcmap">PC 맵</a>
+    <a href="#bluetooth">블루투스</a>
+    <a href="#footswitch">풋스위치</a>
+    <a href="#external">외부 풋스위치</a>
+    <a href="#order">프리셋 순서</a>
+    <a href="#notes">메모</a>
+    <a href="#wifi">WiFi</a>
+    <a href="#device">기기</a>
+    <a href="#backup">백업/초기화</a>
+    <a href="#firmware">펌웨어/정보</a>
+</nav>
+<main>
+    <section id="midi" hidden>
+        <h2>MIDI</h2>
+        <p>유선 MIDI는 단자와 변환 보드를 달았을 때만 켜세요.</p>
+        <label class="row"><span>유선 MIDI</span><input type="checkbox" role="switch" data-key="S_MIDI_EN"></label>
+        <label class="row"><span>MIDI 피드백</span><input type="checkbox" role="switch" data-key="MIDI_FEEDBACK"></label>
+        <label class="row"><span>MIDI 채널</span><select data-key="S_MIDI_CH"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option></select></label>
+        <footer><button type="button" class="main" onclick="saveSettings()">저장하고 다시 시작</button></footer>
+    </section>
+
+    <section id="pcmap" hidden>
+        <h2>PC 맵</h2>
+        <p>MIDI PC 번호를 받으면 옆에 고른 프리셋으로 바꾸거나 기능을 실행합니다. 초콜릿의 A~D 버튼도 PC를 보냅니다.</p>
+        <div id="pc_map"></div>
+        <footer><button type="button" onclick="resetPcMap()">기본값으로</button><button type="button" class="main" onclick="savePcMap()">저장</button></footer>
+    </section>
+
+    <section id="bluetooth" hidden>
+        <h2>블루투스</h2>
+        <label class="row"><span>모드</span><select data-key="BT_MODE"><option value="0">사용 안 함</option><option value="1">센트럴 (MIDI 기기에 연결)</option><option value="2">주변기기 (폰·PC와 연결)</option></select></label>
+        <label class="row"><span>M-Vave 초콜릿 시리즈</span><input type="checkbox" role="switch" data-key="BT_CHOC_EN"></label>
+        <label class="row"><span>Xvive MD1</span><input type="checkbox" role="switch" data-key="BT_MD1_EN"></label>
+        <label class="row"><span>직접 입력한 기기</span><input type="checkbox" role="switch" data-key="BT_CUST_EN"></label>
+        <label class="row"><span>직접 입력한 기기 이름</span><input type="text" data-key="BT_CUST_NAME" maxlength="24"></label>
+        <label class="row"><span>주변기기 모드 이름</span><input type="text" data-key="BT_PERIPH_NAME" maxlength="24"></label>
+        <label class="row"><span>블루투스로 MIDI CC 받기</span><input type="checkbox" role="switch" data-key="BT_MIDI_CC"></label>
+        <footer><button type="button" class="main" onclick="saveSettings()">저장하고 다시 시작</button></footer>
+    </section>
+
+    <section id="footswitch" hidden>
+        <h2>풋스위치</h2>
+        <p>보드 단자에 직접 연결한 스위치입니다.</p>
+        <label class="row"><span>프리셋 스위치 배치</span><select data-key="FOOTSW_MODE"><option value="255">사용 안 함</option><option value="0">1x2 다음/이전</option><option value="1">1x3</option><option value="2">1x4</option><option value="3">1x5A</option><option value="4">1x5B</option><option value="5">1x6A</option><option value="6">1x6B</option><option value="7">1x7A</option><option value="8">1x7B</option><option value="9">2x3</option><option value="10">2x4</option><option value="15">1x4 이진</option></select></label>
+        <h3>이펙트 스위치</h3>
+        <div id="direct_effects"></div>
+        <footer><button type="button" class="main" onclick="saveSettings()">저장하고 다시 시작</button></footer>
+    </section>
+
+    <section id="external" hidden>
+        <h2>외부 풋스위치</h2>
+        <p>SX1509 보드에 연결한 스위치와, CC 105를 보내는 MIDI 풋스위치에 적용됩니다.</p>
+        <div id="sx1509_address">
+        <label class="row"><span>SX1509 I2C 주소</span><select data-key="SX1509_ADDR"><option value="62">0x3E</option><option value="63">0x3F</option><option value="112">0x70</option><option value="113">0x71 (기본값)</option></select></label>
+        </div>
+        <label class="row"><span>프리셋 스위치 배치</span><select data-key="EXTFS_PS_LAYOUT"><option value="255">사용 안 함</option><option value="0">1x2 다음/이전</option><option value="1">1x3</option><option value="2">1x4</option><option value="3">1x5A</option><option value="4">1x5B</option><option value="5">1x6A</option><option value="6">1x6B</option><option value="7">1x7A</option><option value="8">1x7B</option><option value="9">2x3</option><option value="10">2x4</option><option value="11">2x5A</option><option value="12">2x5B</option><option value="13">2x6A</option><option value="14">2x6B</option><option value="15">1x4 이진</option></select></label>
+        <h3>이펙트 스위치</h3>
+        <div id="external_effects"></div>
+        <footer><button type="button" class="main" onclick="saveSettings()">저장하고 다시 시작</button></footer>
+    </section>
+
+    <section id="order" hidden>
+        <h2>프리셋 순서</h2>
+        <ol id="preset_order"></ol>
+        <footer><button type="button" class="main" onclick="savePresetOrder()">저장</button></footer>
+    </section>
+
+    <section id="notes" hidden>
+        <h2>메모</h2>
+        <p>메인 화면의 프리셋 이름 아래에 보입니다. 한글은 21자, 영문은 63자까지 적을 수 있습니다.</p>
+        <div id="preset_notes"></div>
+        <footer><button type="button" class="main" onclick="saveNotes()">저장</button></footer>
+    </section>
+
+    <section id="wifi" hidden>
+        <h2>WiFi</h2>
+        <p>공유기에 연결하면 mDNS 이름 뒤에 .local을 붙인 주소로 접속합니다.</p>
+        <label class="row"><span>모드</span><select data-key="WIFI_MODE"><option value="0">자체 WiFi (켠 뒤 잠시만)</option><option value="1">공유기에 연결</option><option value="2">자체 WiFi (항상 켜짐)</option></select></label>
+        <label class="row"><span>송신 세기</span><select data-key="WIFI_POWER"><option value="0">25%</option><option value="1">50%</option><option value="2">75%</option><option value="3">100%</option></select></label>
+        <label class="row"><span>이름 (SSID)</span><input type="text" data-key="WIFI_SSID" maxlength="32"></label>
+        <label class="row"><span>비밀번호</span><input type="password" data-key="WIFI_PW" maxlength="63" placeholder="바꿀 때만 입력" autocomplete="new-password"></label>
+        <label class="row"><span>mDNS 이름</span><input type="text" data-key="MDNS_NAME" maxlength="31"></label>
+        <footer><button type="button" class="main" onclick="saveWifi()">저장하고 다시 시작</button></footer>
+    </section>
+
+    <section id="device" hidden>
+        <h2>기기</h2>
+        <label class="row"><span>화면 회전</span><select data-key="SCREEN_ROT"><option value="0">0도</option><option value="1">180도</option></select></label>
+        <label class="row"><span>프리셋을 바꿀 때 저장할 슬롯</span><select data-key="PRESET_SLOT"><option value="0">현재 슬롯</option><option value="1">슬롯 A (듀얼 모드)</option><option value="2">슬롯 B (듀얼 모드)</option><option value="3">슬롯 C (스톰프 모드)</option></select></label>
+        <label class="row"><span>끝에서 처음으로 이어서 넘기기</span><input type="checkbox" role="switch" data-key="LOOP_AROUND"></label>
+        <label class="row"><span>같은 프리셋을 다시 고르면 바이패스</span><input type="checkbox" role="switch" data-key="TOGGLE_BYPASS"></label>
+        <label class="row"><span>컨트롤러 없이 톤이 바뀌었을 때</span><select data-key="TONE_SYNC"><option value="0">물어보기</option><option value="1">페달 톤 쓰기</option><option value="2">컨트롤러 톤 쓰기</option></select></label>
+        <label class="row"><span>터치 감도 높이기</span><input type="checkbox" role="switch" data-key="HIGH_TCH_SNS"></label>
+        <label class="row"><span>BPM 깜박임 끄기</span><input type="checkbox" role="switch" data-key="DISABLE_BPM"></label>
+        <label class="row"><span>LCD 픽셀 클록</span><span class="slider"><input type="range" data-key="LCDPAN_CLOCK" min="130" max="180"><output></output></span></label>
+        <label class="row"><span>LCD 포치</span><span class="slider"><input type="range" data-key="LCDPAN_PORCH" min="8" max="40"><output></output></span></label>
+        <footer><button type="button" class="main" onclick="saveSettings()">저장하고 다시 시작</button></footer>
+    </section>
+
+    <section id="backup" hidden>
+        <h2>백업/초기화</h2>
+        <h3>백업 파일</h3>
+        <div class="row"><span>설정, 프리셋 순서, 메모, 즐겨찾기, 세트리스트<small>WiFi 설정과 톤은 들어가지 않습니다</small></span>
+            <span class="buttons"><button type="button" onclick="document.getElementById('backup_file').click()">복원</button><button type="button" onclick="saveBackup()">저장</button></span></div>
+        <input type="file" id="backup_file" accept=".json,application/json" onchange="restoreBackup(this)" hidden>
+        <h3>초기화</h3>
+        <div class="row"><span>블루투스<small>모드, 연결 장치, 이름, 페어링</small></span><button type="button" onclick="resetConfig(0x01, '블루투스')">초기화</button></div>
+        <div class="row"><span>MIDI<small>유선 MIDI, 채널, 피드백</small></span><button type="button" onclick="resetConfig(0x02, 'MIDI')">초기화</button></div>
+        <div class="row"><span>풋스위치<small>배치와 이펙트 스위치</small></span><button type="button" onclick="resetConfig(0x04, '풋스위치')">초기화</button></div>
+        <div class="row"><span>WiFi<small>이름, 비밀번호, 모드, 출력</small></span><button type="button" onclick="resetConfig(0x08, 'WiFi')">초기화</button></div>
+        <div class="row"><span>프리셋 순서<small>프리셋 순서와 PC 맵</small></span><button type="button" onclick="resetConfig(0x10, '프리셋 순서')">초기화</button></div>
+        <div class="row"><span>기기<small>화면, 터치, 저장 슬롯</small></span><button type="button" onclick="resetConfig(0x20, '기기')">초기화</button></div>
+        <div class="row"><span>메모와 목록<small>메모, 즐겨찾기, 세트리스트</small></span><button type="button" onclick="resetConfig(0x40, '메모와 목록')">초기화</button></div>
+        <div class="row"><span>모든 설정<small>페달에 저장된 톤은 바뀌지 않습니다</small></span><button type="button" class="danger" onclick="resetConfig(CONFIG_RESET_ALL, '모든')">전체 초기화</button></div>
+    </section>
+
+    <section id="firmware" hidden>
+        <h2>펌웨어/정보</h2>
+        <div class="row"><span>펌웨어 버전</span><output id="update_version">-</output></div>
+        <div class="row"><span>마지막으로 켜진 이유</span><output id="restart_reason">-</output></div>
+        <div class="row"><span>펌웨어 업데이트<small>받은 파일의 update.bin(직접 빌드했으면 TonexController.bin)을 고르세요. 새 펌웨어가 시작하지 못하면 기존 펌웨어로 돌아갑니다</small></span><button type="button" class="main" onclick="document.getElementById('update_file').click()">파일 선택</button></div>
+        <input type="file" id="update_file" accept=".bin" onchange="updateFirmware(this)" hidden>
+        <p id="update_status" role="status"></p>
+        <h3>기록</h3>
+        <p>톤이 서로 달랐거나, 저장하지 못했거나, 연결이 끊긴 일이 여기 남습니다.</p>
+        <p id="no_events">기록이 없습니다</p>
+        <ul id="events"></ul>
+        <footer><button type="button" onclick="sendWS({ CMD: 'GETEVENTS' })">새로고침</button></footer>
+        <h3>정보</h3>
+        <p><a href="https://github.com/Builty/TonexOneController">Tonex Controller</a>에서 포크한 비공식 버전입니다. (Apache License 2.0)</p>
+        <p>TONEX는 IK Multimedia Production Srl의 등록 상표입니다.</p>
+    </section>
+</main>
+<div id="toast" role="alert"></div>
+</body>
+</html>
