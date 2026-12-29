@@ -2822,6 +2822,13 @@ static uint8_t LoadUserData(void)
         SaveUserConfigItem((void*)&ControlData.ConfigData.LCDPanelConfig, sizeof(ControlData.ConfigData.LCDPanelConfig), NVS_USERDATA_LCD_PANEL_CONF);
     }
 
+    if (ControlData.ConfigData.GeneralConfig.GeneralToneSync >= TONE_SYNC_LAST)
+    {
+        ESP_LOGW(TAG, "Config tone sync invalid");
+        ControlData.ConfigData.GeneralConfig.GeneralToneSync = TONE_SYNC_ASK;
+        SaveUserConfigItem((void*)&ControlData.ConfigData.GeneralConfig, sizeof(ControlData.ConfigData.GeneralConfig), NVS_USERDATA_GENERAL_CONF);
+    }
+
     // check the preset order
     reset_order = !is_order_usable(ControlData.ConfigData.PresetOrderMappingConfig.PresetOrder);
     for (loop = 0; loop < MAX_SUPPORTED_PRESETS; loop++)

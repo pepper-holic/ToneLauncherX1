@@ -192,6 +192,20 @@ static void test_damaged_storage(void)
     check(is_order_right, "every preset can be reached after the order was damaged");
 }
 
+static void test_damaged_general(void)
+{
+    uint8_t data[sizeof(tGeneralConfig)];
+    nvs_handle_t handle;
+
+    start_fresh();
+    memset(data, 0xFF, sizeof(data));
+    nvs_open("storage", NVS_READWRITE, &handle);
+    nvs_set_blob(handle, NVS_USERDATA_GENERAL_CONF, data, sizeof(data));
+    restart_board();
+    check(control_get_config_item_int(CONFIG_ITEM_LOOP_AROUND) == 1, "the damaged general settings were read");
+    check(control_get_config_item_int(CONFIG_ITEM_TONE_SYNC) == TONE_SYNC_ASK, "an unknown choice for different tones becomes Ask");
+}
+
 static void test_steps(void)
 {
     uint8_t order[MAX_SUPPORTED_PRESETS];
@@ -349,6 +363,7 @@ int main(void)
 {
     test_settings();
     test_damaged_storage();
+    test_damaged_general();
     test_steps();
     test_setlist();
     test_notes();
