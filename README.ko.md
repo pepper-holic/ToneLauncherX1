@@ -137,7 +137,6 @@ python release.py serve
 PC에서 설치 페이지가 열리고, 배포 파일은 `dist`에 생깁니다.
 
 - [simulator/README.md](simulator/README.md): 화면을 PC에서 보고 시험하기
-- [시험순서.md](시험순서.md): 실제 보드와 페달에서 확인하는 순서
 - `python manual/build.py`: 설명서 만들기
 - [CHANGELOG.md](CHANGELOG.md): 바뀐 점, [KnownIssues.md](KnownIssues.md): 알려진 문제
 
