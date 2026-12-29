@@ -39,17 +39,50 @@ target_compile_definitions(usb_tests PRIVATE LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_IN
 
 # settings, footswitches and MIDI. control_tests.c includes control.c, input_tests.c includes footswitches.c
 set(JSON ${SRC}/managed_components/espressif__json)
-add_executable(control_tests control_tests.c input_tests.c backup_tests.c control_stubs.c fake_nvs.c ${SRC}/main/web_extras.c ${SRC}/main/preset_favorites.c ${SRC}/main/setlist.c ${SRC}/main/skin_choice.c ${SRC}/main/skin_match.c ${SRC}/main/skin_words.c ${SRC}/main/skin_names.c
-    ${SRC}/main/midi_helper.c ${SRC}/main/midi_helper_tonex.c ${SRC}/main/midi_parser.c ${SRC}/main/midi_actions.c ${SRC}/main/tonex_params.c ${SRC}/main/solo_boost.c ${SRC}/main/tap_tempo.c ${SRC}/main/event_log.c ${SRC}/main/ui_language.c ${SRC}/main/utf8_text.c
-    ${SRC}/main/tone_scenes.c ${SRC}/main/tone_memory.c ${SRC}/main/tone_sync.c ${SRC}/main/tone_snapshot.c ${SRC}/main/tone_backup.c ${SRC}/main/tone_origin.c ${JSON}_parser/src/json_parser.c ${JSON}_generator/src/json_generator.c)
-target_include_directories(control_tests PRIVATE stubs_control stubs stubs_usb . ${SRC}/main ${SRC}/components/lvgl__lvgl ${JSON}_parser/include ${JSON}_generator/include ${SRC}/managed_components/espressif__jsmn/include)
-target_compile_definitions(control_tests PRIVATE LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE _CRT_SECURE_NO_WARNINGS WEB_FOLDER="${SRC}/main/web")
+set(HOST_TESTS module_tests update_tests usb_tests)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT
+   (EXISTS "${JSON}_parser/src/json_parser.c" AND EXISTS "${JSON}_generator/src/json_generator.c"
+    AND EXISTS "${SRC}/managed_components/espressif__jsmn/include/jsmn.h"))
+    message(STATUS "Skipping control_tests. Build the firmware first to fetch the ESP-IDF JSON components.")
+else()
+    add_executable(control_tests control_tests.c input_tests.c backup_tests.c control_stubs.c fake_nvs.c ${SRC}/main/web_extras.c ${SRC}/main/preset_favorites.c ${SRC}/main/setlist.c ${SRC}/main/skin_choice.c ${SRC}/main/skin_match.c ${SRC}/main/skin_words.c ${SRC}/main/skin_names.c
+        ${SRC}/main/midi_helper.c ${SRC}/main/midi_helper_tonex.c ${SRC}/main/midi_parser.c ${SRC}/main/midi_actions.c ${SRC}/main/tonex_params.c ${SRC}/main/solo_boost.c ${SRC}/main/tap_tempo.c ${SRC}/main/event_log.c ${SRC}/main/ui_language.c ${SRC}/main/utf8_text.c
+        ${SRC}/main/tone_scenes.c ${SRC}/main/tone_memory.c ${SRC}/main/tone_sync.c ${SRC}/main/tone_snapshot.c ${SRC}/main/tone_backup.c ${SRC}/main/tone_origin.c ${JSON}_parser/src/json_parser.c ${JSON}_generator/src/json_generator.c)
+    target_include_directories(control_tests PRIVATE stubs_control stubs stubs_usb . ${SRC}/main ${SRC}/components/lvgl__lvgl ${JSON}_parser/include ${JSON}_generator/include ${SRC}/managed_components/espressif__jsmn/include)
+    target_compile_definitions(control_tests PRIVATE LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE _CRT_SECURE_NO_WARNINGS WEB_FOLDER="${SRC}/main/web")
+    list(APPEND HOST_TESTS control_tests)
+endif()
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(SDL2 REQUIRED)
+    target_link_libraries(simulator PRIVATE SDL2::SDL2 m)
+    target_compile_definitions(usb_tests PRIVATE _GNU_SOURCE)
+    target_link_libraries(usb_tests PRIVATE m)
+    target_link_libraries(module_tests PRIVATE m)
+    if(TARGET control_tests)
+        target_link_libraries(control_tests PRIVATE m)
+    endif()
+
+    enable_testing()
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/pictures")
+    foreach(target IN LISTS HOST_TESTS)
+        add_test(NAME ${target} COMMAND ${target})
+    endforeach()
+    add_test(NAME ui COMMAND simulator --test "${CMAKE_CURRENT_BINARY_DIR}/pictures")
+    add_test(NAME personas COMMAND simulator --personas 1)
+    set_tests_properties(ui personas PROPERTIES WORKING_DIRECTORY "${SRC}/..")
+endif()
 
 option(SANITIZE "stop at each wrong memory access" OFF)
 if(SANITIZE)
-    foreach(target simulator module_tests update_tests usb_tests control_tests)
-        target_compile_options(${target} PRIVATE /fsanitize=address /Zi)
-        target_link_options(${target} PRIVATE /INCREMENTAL:NO /DEBUG)
+    foreach(target simulator ${HOST_TESTS})
+        if(MSVC)
+            target_compile_options(${target} PRIVATE /fsanitize=address /Zi)
+            target_link_options(${target} PRIVATE /INCREMENTAL:NO /DEBUG)
+        else()
+            target_compile_options(${target} PRIVATE -fsanitize=address -fno-omit-frame-pointer -g)
+            target_link_options(${target} PRIVATE -fsanitize=address)
+        endif()
     endforeach()
 endif()
 
