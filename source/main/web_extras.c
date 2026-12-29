@@ -157,7 +157,6 @@ static bool apply_setlist(jparse_ctx_t* json, int preset_count)
 
     if (is_valid && setlist_replace(presets, (uint8_t)count))
     {
-        control_request_save_setlist();
         return true;
     }
     return false;
@@ -221,7 +220,6 @@ bool web_extras_apply(jparse_ctx_t* json)
             }
         }
         json_obj_leave_array(json);
-        control_request_save_favorites();
         applied++;
     }
 
@@ -235,6 +233,8 @@ bool web_extras_apply(jparse_ctx_t* json)
         applied++;
     }
 
+    // the notes above can fill the queue
+    control_save_lists();
     control_save_user_data(0);
     return applied == 5;
 }

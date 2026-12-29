@@ -369,6 +369,7 @@ void control_get_preset_user_text(uint8_t preset, char* dest);
 void control_set_preset_user_text(uint8_t preset, const char* text);
 void control_request_save_favorites(void);
 void control_request_save_setlist(void);
+void control_save_lists(void);               // both of them. Waits for its turn, so not for the display task
 void control_request_setlist_start(void);
 
 // the picture of the current preset, SKIN_AUTOMATIC for one that fits its name

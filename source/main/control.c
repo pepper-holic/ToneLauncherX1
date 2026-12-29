@@ -348,6 +348,23 @@ static void request_preset(uint8_t preset)
     usb_set_preset(preset);
 }
 
+// each preset once, otherwise one of them can't be reached
+static bool is_order_usable(const uint8_t* order)
+{
+    bool is_used[MAX_SUPPORTED_PRESETS] = {false};
+    uint8_t max_presets = usb_get_max_presets_for_connected_modeller();
+
+    for (uint8_t index = 0; index < max_presets; index++)
+    {
+        if ((order[index] >= max_presets) || is_used[order[index]])
+        {
+            return false;
+        }
+        is_used[order[index]] = true;
+    }
+    return true;
+}
+
 static void request_ordered_preset(uint32_t order_index)
 {
     uint8_t max_presets = usb_get_max_presets_for_connected_modeller();
@@ -1689,6 +1706,21 @@ void control_request_save_setlist(void)
     request_event(EVENT_SAVE_SETLIST, 0);
 }
 
+void control_save_lists(void)
+{
+    const uint8_t events[] = {EVENT_SAVE_FAVORITES, EVENT_SAVE_SETLIST};
+
+    for (size_t index = 0; index < sizeof(events); index++)
+    {
+        tControlMessage message = {.Event = events[index]};
+
+        if (xQueueSend(control_input_queue, (void*)&message, pdMS_TO_TICKS(CONTROL_QUEUE_WRITE_TIMEOUT)) != pdPASS)
+        {
+            ESP_LOGE(TAG, "control_save_lists queue send failed!");
+        }
+    }
+}
+
 void control_request_setlist_start(void)
 {
     request_event(EVENT_START_SETLIST, 0);
@@ -2277,6 +2309,12 @@ void control_get_config_item_string(uint32_t item, char* name)
 *****************************************************************************/
 void control_set_preset_order(uint8_t* order)
 {
+    if (!is_order_usable(order))
+    {
+        ESP_LOGW(TAG, "Preset order rejected");
+        return;
+    }
+
     for (uint8_t index = 0; index < usb_get_max_presets_for_connected_modeller(); index++)
     {
         ControlData.ConfigData.PresetOrderMappingConfig.PresetOrder[index] = order[index];
@@ -2785,6 +2823,7 @@ static uint8_t LoadUserData(void)
     }
 
     // check the preset order
+    reset_order = !is_order_usable(ControlData.ConfigData.PresetOrderMappingConfig.PresetOrder);
     for (loop = 0; loop < MAX_SUPPORTED_PRESETS; loop++)
     {
         // check for any invalid values

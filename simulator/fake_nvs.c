@@ -85,3 +85,42 @@ esp_err_t nvs_set_blob(nvs_handle_t handle, const char* key, const void* value, 
     memcpy(entries[index].data, value, length);
     return ESP_OK;
 }
+
+// strings are kept with their 0, as blobs
+esp_err_t nvs_set_str(nvs_handle_t handle, const char* key, const char* value) { return nvs_set_blob(handle, key, value, strlen(value) + 1); }
+esp_err_t nvs_get_str(nvs_handle_t handle, const char* key, char* value, size_t* length) { return nvs_get_blob(handle, key, value, length); }
+
+esp_err_t nvs_find_key(nvs_handle_t handle, const char* key, nvs_type_t* type)
+{
+    current = handle;
+    return (find(key) < 0) ? ESP_ERR_NVS_NOT_FOUND : ESP_OK;
+}
+
+esp_err_t nvs_erase_key(nvs_handle_t handle, const char* key)
+{
+    current = handle;
+    int index = find(key);
+
+    if (index < 0)
+    {
+        return ESP_ERR_NVS_NOT_FOUND;
+    }
+    memset(&entries[index], 0, sizeof(entries[index]));
+    return fake_nvs_fails ? ESP_FAIL : ESP_OK;
+}
+
+esp_err_t nvs_erase_all(nvs_handle_t handle)
+{
+    for (int index = 0; !fake_nvs_fails && (index < MAX_ENTRIES); index++)
+    {
+        if (entries[index].owner == handle)
+        {
+            memset(&entries[index], 0, sizeof(entries[index]));
+        }
+    }
+    return fake_nvs_fails ? ESP_FAIL : ESP_OK;
+}
+
+void fake_nvs_clear(void) { memset(entries, 0, sizeof(entries)); }
+esp_err_t nvs_flash_init(void) { return ESP_OK; }
+esp_err_t nvs_flash_erase(void) { fake_nvs_clear(); return ESP_OK; }

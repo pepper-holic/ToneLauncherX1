@@ -12,6 +12,7 @@ Visual Studio Build Tools(C++ 워크로드)가 필요합니다.
 - `build\module_tests.exe`: 페달 메시지 조립, 톤 되돌리기, 백업, Scenes, Boost, 깨진 데이터 시험
 - `build\update_tests.exe`: WiFi 펌웨어 업데이트 시험 (끊김, 다른 보드 파일, 손상된 파일 등)
 - `build\usb_tests.exe`: 가짜 페달로 통신 시험 (동기화, 페달에서 돌린 노브, 잘리거나 망가진 메시지)
+- `build\control_tests.exe`: 설정 저장과 초기화, 프리셋 이동, 셋리스트, 웹 백업 복원, 풋스위치, MIDI 시험 (망가진 데이터 포함)
 - `build\simulator.exe --personas 1`: 습관이 다른 다섯 사람이 화면을 마구 만지는 시험. 숫자를 바꾸면 다르게 누름
 - `build.bat check`: 잘못된 메모리 접근에서 멈추는 빌드를 따로 만들어 위의 시험을 모두 실행 (몇 분)
 

@@ -10,6 +10,17 @@
 
 맨 앞이 0이면 베타입니다.
 
+## 0.1.1 (2026-12-29)
+- 웹에서 설정 백업을 복원하면 세트리스트나 즐겨찾기가 저장되지 않아, 전원을 껐다 켜면 사라질 수 있던 오류 수정
+- 저장된 프리셋 순서에 같은 프리셋이 두 번 있으면 기본 순서로 되돌림
+- README에서 연 설치 페이지가 README와 같은 언어로 열림
+
+In English:
+
+- Fixed: after a backup of the settings was restored on the web page, the setlist or the favorites could be missing after the next power off
+- A stored preset order that has the same preset twice goes back to the normal order
+- The install page opens in the language of the README it was opened from
+
 ## 0.1.0 (2026-12-28)
 첫 베타입니다. Tonex Controller 개발 버전(a9c669b)에서 포크했습니다.
 
