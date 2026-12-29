@@ -10,6 +10,23 @@
 
 맨 앞이 0이면 베타입니다.
 
+## 0.1.2 (2026-12-29)
+- 페달을 빨리 뽑았다 꽂으면 컨트롤러가 다시 시작할 수 있던 오류 수정
+- WiFi에 연결했던 폰이 켜고 1분 안에 나가면 컨트롤러가 다시 시작하거나 멈출 수 있던 오류 수정. 이 수정은 PC에서만 시험했고 보드에서는 아직 확인하지 않음
+- 폰 두 대 중 한 대만 나가도 WiFi가 꺼지던 오류 수정
+- 페달과 톤이 다를 때 할 일의 저장된 값이 망가졌으면 "물어보기"로 되돌림
+- 톤 데이터를 다시 불러올 때 전에 쓰던 메모리를 돌려줌
+- 리눅스와 Docker에서 펌웨어와 시뮬레이터 빌드
+
+In English:
+
+- Fixed: the controller could restart when the pedal was quickly unplugged and plugged in again
+- Fixed: the controller could restart or stop when a phone left the WiFi within the first minute. This was tested on a computer only, not on the board yet
+- Fixed: the WiFi went off for both phones when one of two left
+- A damaged setting for what to do when the tones differ goes back to "Ask"
+- Memory is given back before the tones are loaded again
+- The firmware and the simulator can be built on Linux and with Docker
+
 ## 0.1.1 (2026-12-29)
 - 웹에서 설정 백업을 복원하면 세트리스트나 즐겨찾기가 저장되지 않아, 전원을 껐다 켜면 사라질 수 있던 오류 수정
 - 저장된 프리셋 순서에 같은 프리셋이 두 번 있으면 기본 순서로 되돌림
