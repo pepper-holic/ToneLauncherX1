@@ -136,7 +136,7 @@ python release.py serve
 
 This opens the install page on your computer. It also writes the release files to `dist`.
 
-- [simulator/README.md](simulator/README.md): the screens and tests on a computer (in Korean)
+- [Linux simulator and tests](simulator/README.en.md) · [Windows and Linux instructions in Korean](simulator/README.md)
 - `python manual/build.py`: makes the manuals
 - [CHANGELOG.md](CHANGELOG.md): what changed. [KnownIssues.md](KnownIssues.md): open points, [in English](KnownIssues.md#in-english) at the end
 
