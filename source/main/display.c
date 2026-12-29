@@ -168,39 +168,6 @@ static bool is_refresh_postponed = false;
 * RETURN:      
 * NOTES:       
 *****************************************************************************/
-void __attribute__((unused)) display_lvgl_flush_cb(lv_disp_drv_t *drv, const lv_area_t *area, lv_color_t *color_map)
-{
-    esp_lcd_panel_handle_t panel_handle = (esp_lcd_panel_handle_t) drv->user_data;
-    int offsetx1;
-    int offsetx2;
-    int offsety1;
-    int offsety2;
-
-    // let platform adjust area
-    platform_adjust_display_flush_area((lv_area_t*)area);
-
-    offsetx1 = area->x1;
-    offsetx2 = area->x2;
-    offsety1 = area->y1;
-    offsety2 = area->y2;
-
-#if CONFIG_DISPLAY_AVOID_TEAR_EFFECT_WITH_SEM
-    xSemaphoreGive(sem_gui_ready);
-    xSemaphoreTake(sem_vsync_end, portMAX_DELAY);
-#endif
-    // pass the draw buffer to the driver
-    esp_lcd_panel_draw_bitmap(panel_handle, offsetx1, offsety1, offsetx2 + 1, offsety2 + 1, color_map);
-    lv_disp_flush_ready(drv);
-}
-
-
-/****************************************************************************
-* NAME:        
-* DESCRIPTION: 
-* PARAMETERS:  
-* RETURN:      
-* NOTES:       
-*****************************************************************************/
 void __attribute__((unused, weak)) display_lvgl_touch_cb(lv_indev_drv_t * drv, lv_indev_data_t * data)
 {
     esp_lcd_touch_point_data_t points[1] = {0};
@@ -279,30 +246,6 @@ void __attribute__((unused)) action_gesture(lv_event_t * e)
     }
 }
 
-
-// we use two semaphores to sync the VSYNC event and the LVGL task, to avoid potential tearing effect
-#if CONFIG_DISPLAY_AVOID_TEAR_EFFECT_WITH_SEM
-SemaphoreHandle_t sem_vsync_end;
-SemaphoreHandle_t sem_gui_ready;
-#endif  //CONFIG_DISPLAY_AVOID_TEAR_EFFECT_WITH_SEM
-
-/****************************************************************************
-* NAME:        
-* DESCRIPTION: 
-* PARAMETERS:  
-* RETURN:      
-* NOTES:       
-*****************************************************************************/
-bool display_on_vsync_event(esp_lcd_panel_handle_t panel, const esp_lcd_rgb_panel_event_data_t *event_data, void *user_data)
-{
-    BaseType_t high_task_awoken = pdFALSE;
-#if CONFIG_DISPLAY_AVOID_TEAR_EFFECT_WITH_SEM
-    if (xSemaphoreTakeFromISR(sem_gui_ready, &high_task_awoken) == pdTRUE) {
-        xSemaphoreGiveFromISR(sem_vsync_end, &high_task_awoken);
-    }
-#endif
-    return high_task_awoken == pdTRUE;
-}
 
 /****************************************************************************
 * NAME:        

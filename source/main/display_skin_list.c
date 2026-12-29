@@ -68,11 +68,11 @@ static lv_color_t get_color(const uint8_t* pixel)
     return color;
 }
 
-// takes the average of four pixels for each one
-static uint8_t* shrink(const uint8_t* pixels, const lv_img_header_t* from, const lv_img_header_t* to)
+// takes the average of four pixels for each one, on the color of the cell. Without transparency it is drawn much faster
+static lv_color_t* shrink(const uint8_t* pixels, const lv_img_header_t* from, const lv_img_header_t* to)
 {
-    uint8_t* small = heap_caps_malloc(to->w * to->h * LV_IMG_PX_SIZE_ALPHA_BYTE, MALLOC_CAP_SPIRAM);
-    uint8_t* next = small;
+    lv_color_t* small = heap_caps_malloc(to->w * to->h * sizeof(lv_color_t), MALLOC_CAP_SPIRAM);
+    lv_color_t* next = small;
 
     for (uint32_t y = 0; (small != NULL) && (y < to->h); y++)
     {
@@ -87,9 +87,7 @@ static uint8_t* shrink(const uint8_t* pixels, const lv_img_header_t* from, const
             lv_color_t lower = lv_color_mix(get_color(&below[left]), get_color(&below[right]), LV_OPA_50);
             lv_color_t color = lv_color_mix(upper, lower, LV_OPA_50);
 
-            memcpy(next, (void*)&color, sizeof(color));
-            next[sizeof(color)] = row[left + sizeof(color)];
-            next += LV_IMG_PX_SIZE_ALPHA_BYTE;
+            *next++ = lv_color_mix(color, lv_color_hex(COLOR_PANEL), row[left + sizeof(color)]);
         }
     }
     return small;
@@ -110,10 +108,11 @@ static void load_next(lv_timer_t* timer)
     if (pixels != NULL)
     {
         image->header = header;
+        image->header.cf = LV_IMG_CF_TRUE_COLOR;
         image->header.w = header.w * SMALL_WIDTH / FULL_WIDTH;
         image->header.h = header.h * SMALL_WIDTH / FULL_WIDTH;
-        image->data_size = image->header.w * image->header.h * LV_IMG_PX_SIZE_ALPHA_BYTE;
-        image->data = shrink(pixels, &header, &image->header);
+        image->data_size = image->header.w * image->header.h * sizeof(lv_color_t);
+        image->data = (const uint8_t*)shrink(pixels, &header, &image->header);
         skin_image_close();
     }
     if (image->data != NULL)

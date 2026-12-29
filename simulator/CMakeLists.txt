@@ -42,9 +42,14 @@ add_executable(connection_tests connection_tests.c ${SRC}/main/wifi_access.c)
 target_include_directories(connection_tests PRIVATE stubs_connection stubs_control stubs stubs_usb . ${SRC}/main ${SRC}/components/lvgl__lvgl)
 target_compile_definitions(connection_tests PRIVATE LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE _CRT_SECURE_NO_WARNINGS)
 
+# how the pictures get to the panel
+add_executable(flush_tests flush_tests.c ${SRC}/main/display_flush.c ${SRC}/main/dirty_areas.c)
+target_include_directories(flush_tests PRIVATE stubs_flush stubs . ${SRC}/main ${SRC}/components/lvgl__lvgl)
+target_compile_definitions(flush_tests PRIVATE LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE _CRT_SECURE_NO_WARNINGS)
+
 # settings, footswitches and MIDI. control_tests.c includes control.c, input_tests.c includes footswitches.c
 set(JSON ${SRC}/managed_components/espressif__json)
-set(HOST_TESTS module_tests update_tests usb_tests connection_tests)
+set(HOST_TESTS module_tests update_tests usb_tests connection_tests flush_tests)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT
    (EXISTS "${JSON}_parser/src/json_parser.c" AND EXISTS "${JSON}_generator/src/json_generator.c"
     AND EXISTS "${SRC}/managed_components/espressif__jsmn/include/jsmn.h"))
@@ -95,6 +100,7 @@ if(MSVC)
     target_compile_options(connection_tests PRIVATE /utf-8 /wd5287 /FI${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc_compat.h)
     target_compile_options(usb_tests PRIVATE /utf-8 /wd5287 /FI${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc_compat.h)
     target_compile_options(control_tests PRIVATE /utf-8 /wd5287 /FI${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc_compat.h)
+    target_compile_options(flush_tests PRIVATE /utf-8 /FI${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc_compat.h)
     target_compile_options(update_tests PRIVATE /utf-8 /FI${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc_compat.h)
     target_compile_options(simulator PRIVATE /utf-8 /wd5287 /FI${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc_compat.h)
     target_compile_options(module_tests PRIVATE /utf-8 /FI${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc_compat.h)

@@ -60,6 +60,7 @@ limitations under the License.
 #include "usb_tonex_one.h"
 #include "fonts/ui_fonts.h"
 #include "display.h"
+#include "display_flush.h"
 #include "CH422G.h"
 #include "control.h"
 #include "task_priorities.h" 
@@ -170,18 +171,6 @@ __attribute__((unused)) void platform_adjust_touch_coords(lv_coord_t* x, lv_coor
 * RETURN:      
 * NOTES:       
 *****************************************************************************/
-__attribute__((unused)) void platform_adjust_display_flush_area(lv_area_t *area)
-{
-    // nothing needed
-}
-
-/****************************************************************************
-* NAME:        
-* DESCRIPTION: 
-* PARAMETERS:  
-* RETURN:      
-* NOTES:       
-*****************************************************************************/
 __attribute__((unused)) const lv_font_t* platform_get_toast_font(void)
 {
     return &ui_font_korean_24;
@@ -225,7 +214,7 @@ void platform_set_pixel_clock(uint32_t pixel_clock)
 static bool panel_vsync(esp_lcd_panel_handle_t panel, const esp_lcd_rgb_panel_event_data_t* event_data, void* user_data)
 {
     esp_lcd_rgb_panel_restart(panel);
-    return display_on_vsync_event(panel, event_data, user_data);
+    return false;
 }
 
 typedef struct
@@ -378,6 +367,7 @@ void platform_init(i2c_master_bus_handle_t bus_handle, SemaphoreHandle_t I2CMute
     ESP_LOGI(TAG, "Register event callbacks");
     esp_lcd_rgb_panel_event_callbacks_t cbs = {
         .on_vsync = panel_vsync,
+        .on_frame_buf_complete = display_flush_frame_sent,
     };
     ESP_ERROR_CHECK(esp_lcd_rgb_panel_register_event_callbacks(panel_handle, &cbs, disp_drv));
 
@@ -385,6 +375,7 @@ void platform_init(i2c_master_bus_handle_t bus_handle, SemaphoreHandle_t I2CMute
     ESP_ERROR_CHECK(esp_lcd_panel_reset(panel_handle));
     ESP_ERROR_CHECK(esp_lcd_panel_init(panel_handle));
     lcd_panel = panel_handle;
+    ESP_ERROR_CHECK(display_flush_init(panel_handle, DISPLAY_LCD_H_RES, DISPLAY_LCD_V_RES));
 
 #if DISPLAY_PIN_NUM_BK_LIGHT >= 0
     ESP_LOGI(TAG, "Turn on LCD backlight");
@@ -526,7 +517,7 @@ void platform_init(i2c_master_bus_handle_t bus_handle, SemaphoreHandle_t I2CMute
     buf1 = heap_caps_malloc(DISPLAY_LCD_H_RES * DRAW_BUFFER_SIZE * sizeof(lv_color_t), MALLOC_CAP_DMA | MALLOC_CAP_32BIT);
     assert(buf1);
 
-    // One buffer only: the driver copies it before the flush returns, so a second one would never be used in parallel.
+    // One buffer only: it is copied before the flush returns, so a second one would never be used in parallel.
     // More lines at once are faster, because the whole screen is gone through for every part
     lv_disp_draw_buf_init(&disp_buf, buf1, NULL, DISPLAY_LCD_H_RES * DRAW_BUFFER_SIZE);
 
@@ -534,7 +525,7 @@ void platform_init(i2c_master_bus_handle_t bus_handle, SemaphoreHandle_t I2CMute
     lv_disp_drv_init(disp_drv);
     disp_drv->hor_res = DISPLAY_LCD_H_RES;
     disp_drv->ver_res = DISPLAY_LCD_V_RES;
-    disp_drv->flush_cb = display_lvgl_flush_cb;
+    disp_drv->flush_cb = display_flush;
     disp_drv->draw_buf = &disp_buf;
     disp_drv->user_data = panel_handle;
     // only what changed. LVGL turns a full refresh off anyway if the buffer is smaller than the screen

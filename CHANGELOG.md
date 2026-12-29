@@ -16,6 +16,7 @@
 - 그림의 색과 모양, 이름을 실제 앰프와 페달에 더 가깝게 고침
 - 그림 고르는 화면을 클린, 크런치, 하이게인, 베이스, 페달 순으로 정리하고 같은 제조사는 이어서 보이게 함
 - 마이크 화면(VIR)에서 마이크를 놓는 격자를 크게 넓힘
+- 목록을 스크롤할 때 화면이 울렁거리지 않게, 다 그린 뒤 한 번에 보여 줌
 - 새 그림은 USB로 설치해야 들어감. WiFi로 업데이트하면 새 앰프 대신 비슷한 그림이 나옴
 
 In English:
@@ -25,6 +26,7 @@ In English:
 - Colors, shapes and names of the pictures are closer to the real amps and pedals
 - The list of pictures goes from clean to high gain, bass and pedals, with the same maker side by side
 - The grid for the microphones (VIR) is much larger
+- Lists don't wobble while they scroll, each frame is shown when it is complete
 - The new pictures need an installation over USB. After an update over WiFi a similar picture is shown for the new amps
 
 ## 0.1.2 (2026-12-29)
