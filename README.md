@@ -46,7 +46,7 @@ You need a computer with Chrome or Edge, and no other program.
 
 1. Disconnect the pedal and the 9 V supply from the board.
 2. Hold the **BOOT** button of the board while you connect it to the computer by USB, then let go.
-3. Open the **[install page](https://pepper-holic.github.io/ToneLauncherX1/)** and press **Install**. Choose the board in the list.
+3. Open the **[install page](https://pepper-holic.github.io/ToneLauncherX1/?lang=en)** and press **Install**. Choose the board in the list.
 4. When it is done, unplug it and connect the pedal and the 9 V supply. **Check + and -.**
 5. Choose the language on the screen. When the USB sign turns green, it is ready.
 

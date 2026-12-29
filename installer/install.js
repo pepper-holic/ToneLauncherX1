@@ -48,6 +48,13 @@ function showLanguage(language) {
     document.documentElement.lang = language;
 }
 
+// a link can ask for a language with ?lang=, then comes the earlier choice, then the browser
+function getFirstLanguage() {
+    const asked = new URLSearchParams(location.search).get('lang');
+    if (Object.hasOwn(TEXTS, asked)) return asked;
+    return localStorage.getItem(LANGUAGE_KEY) ?? (navigator.language.startsWith('ko') ? 'ko' : 'en');
+}
+
 function showMessage(text, style = '') {
     element('work').hidden = false;
     element('message').textContent = text;
@@ -171,10 +178,11 @@ async function installClicked(firmware, isErasing) {
 }
 
 async function start() {
-    showLanguage(localStorage.getItem(LANGUAGE_KEY) ?? (navigator.language.startsWith('ko') ? 'ko' : 'en'));
+    showLanguage(getFirstLanguage());
     element('language').onclick = () => {
         showLanguage(document.documentElement.lang === 'ko' ? 'en' : 'ko');
         localStorage.setItem(LANGUAGE_KEY, document.documentElement.lang);
+        history.replaceState(null, '', location.pathname);
     };
 
     if (!('serial' in navigator)) {

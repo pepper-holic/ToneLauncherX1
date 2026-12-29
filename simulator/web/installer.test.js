@@ -39,7 +39,7 @@ let browser;
 test.before(async () => { browser = await openBrowser(); });
 test.after(() => browser.close());
 
-async function open({ board = {}, locale = 'ko-KR', isDamaged = false, answersYes = true } = {}) {
+async function open({ board = {}, locale = 'ko-KR', isDamaged = false, answersYes = true, query = '' } = {}) {
     const page = await (await browser.newContext({ locale })).newPage();
     await page.addInitScript(value => {
         window.board = value;
@@ -60,7 +60,7 @@ async function open({ board = {}, locale = 'ko-KR', isDamaged = false, answersYe
             body: name === 'index.html' ? body.toString().replace(/"https:[^"]*bundle\.js"/, '"/library.js"') : body
         });
     });
-    await page.goto(ADDRESS);
+    await page.goto(ADDRESS + query);
     await page.waitForSelector('button[data-erase=true]:enabled');
     return page;
 }
@@ -120,6 +120,17 @@ test('saying no, or choosing no board, changes nothing', async () => {
         assert.strictEqual(await page.evaluate(() => window.written), undefined);
         assert.ok(await page.locator('#work').isHidden());
     }
+});
+
+test('a link can choose the language, the button still wins after that', async () => {
+    const page = await open({ locale: 'ko-KR', query: '?lang=en' });
+    assert.ok(await page.getByText('Before you start').isVisible());
+    await page.click('#language');
+    await page.reload();
+    assert.ok(await page.getByText('준비').isVisible());
+    const other = await open({ locale: 'en-US', query: '?lang=constructor' });
+    assert.ok(await other.getByText('Before you start').isVisible());
+    assert.ok(await other.getByText('준비').isHidden());
 });
 
 test('the page speaks the language of the browser, and can be switched', async () => {
