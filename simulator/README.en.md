@@ -24,10 +24,10 @@ After editing C files, repeat the build command. Run the configure command again
 
 ## Test without a display
 
-CTest sets the working directory and runs five suites without opening a window. After a firmware build has fetched the JSON parser, generator and jsmn under `source/managed_components/`, repeat the CMake configure and build commands to include a sixth suite, `control_tests`.
+CTest sets the working directory and runs six suites without opening a window. After a firmware build has fetched the JSON parser, generator and jsmn under `source/managed_components/`, repeat the CMake configure and build commands to include a seventh suite, `control_tests`.
 
 ```bash
-ctest --test-dir simulator/build --output-on-failure -j 5
+ctest --test-dir simulator/build --output-on-failure -j 6
 ```
 
 | Suite | Coverage |
@@ -35,6 +35,7 @@ ctest --test-dir simulator/build --output-on-failure -j 5
 | `module_tests` | Tone data, backups, MIDI, text and other firmware logic |
 | `update_tests` | OTA validation, interrupted writes and rollback confirmation |
 | `usb_tests` | Simulated pedal messages, damaged data and reconnection |
+| `connection_tests` | Plugging the pedal out and in, and when the WiFi stops |
 | `control_tests` (optional) | Settings, presets, setlists, web backup restore, footswitches and MIDI |
 | `ui` | Ordered touch interactions, layout and screenshots in `simulator/build/pictures/` |
 | `personas` | Five simulated users with reproducible input sequences |
@@ -46,7 +47,7 @@ For AddressSanitizer and leak checks, use a separate build directory.
 ```bash
 cmake -S simulator -B simulator/build_check -G Ninja -DSANITIZE=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build simulator/build_check --parallel 8
-ctest --test-dir simulator/build_check --output-on-failure -j 5
+ctest --test-dir simulator/build_check --output-on-failure -j 6
 ```
 
 ## Screenshots and repeatable inputs

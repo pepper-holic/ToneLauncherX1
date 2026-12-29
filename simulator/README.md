@@ -12,20 +12,21 @@ Ubuntu 22.04 이상에서 다음 명령을 **저장소 루트**에서 실행합�
 sudo apt install build-essential cmake ninja-build libsdl2-dev
 cmake -S simulator -B simulator/build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build simulator/build --parallel 8
-ctest --test-dir simulator/build --output-on-failure -j 5
+ctest --test-dir simulator/build --output-on-failure -j 6
 ```
 
 C 파일 수정 후에는 빌드와 CTest 명령을 다시 실행합니다. 자동 생성 UI 파일을 추가했다면 CMake 설정부터 다시 실행하세요. 메모리가 부족하면 `--parallel 8`의 숫자를 줄입니다.
 
 ### 디스플레이 없이 테스트하기
 
-CTest는 기본 시험 5개를 창 없이 실행합니다. [펌웨어 빌드](../README.ko.md#직접-빌드) 후 `source/managed_components/`에 JSON 파서, 생성기와 jsmn이 있으면 CMake 설정과 빌드를 다시 실행하세요. 여섯 번째 시험인 `control_tests`가 추가됩니다.
+CTest는 기본 시험 6개를 창 없이 실행합니다. [펌웨어 빌드](../README.ko.md#직접-빌드) 후 `source/managed_components/`에 JSON 파서, 생성기와 jsmn이 있으면 CMake 설정과 빌드를 다시 실행하세요. 일곱 번째 시험인 `control_tests`가 추가됩니다.
 
 | 시험 이름 | 확인하는 내용 |
 |---|---|
 | `module_tests` | 톤 데이터, 백업, MIDI, 한글 등 펌웨어 로직 |
 | `update_tests` | OTA 파일 검사, 전송 중단, 롤백 확정 |
 | `usb_tests` | 가상 페달 메시지, 손상된 데이터, 재연결 |
+| `connection_tests` | 페달을 뽑았다 꽂기, 와이파이가 꺼지는 때 |
 | `control_tests` (선택) | 설정, 프리셋 이동, 세트리스트, 웹 백업 복원, 풋스위치, MIDI |
 | `ui` | 순서대로 화면 조작, 글자 표시, `simulator/build/pictures/`에 화면 저장 |
 | `personas` | 조작 습관이 다른 다섯 사용자의 반복 입력 |
@@ -60,7 +61,7 @@ mkdir -p simulator/build/{manual-ko,manual-en}
 ```bash
 cmake -S simulator -B simulator/build_check -G Ninja -DSANITIZE=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo
 cmake --build simulator/build_check --parallel 8
-ctest --test-dir simulator/build_check --output-on-failure -j 5
+ctest --test-dir simulator/build_check --output-on-failure -j 6
 ```
 
 ## Windows에서 4.3B LCD 화면
@@ -73,6 +74,7 @@ Visual Studio Build Tools(C++ 워크로드)가 필요합니다. 아래 명령은
 - `build\module_tests.exe`: 페달 메시지 조립, 톤 되돌리기, 백업, Scenes, Boost, 깨진 데이터 시험
 - `build\update_tests.exe`: WiFi 펌웨어 업데이트 시험 (끊김, 다른 보드 파일, 손상된 파일 등)
 - `build\usb_tests.exe`: 가짜 페달로 통신 시험 (동기화, 페달에서 돌린 노브, 잘리거나 망가진 메시지)
+- `build\connection_tests.exe`: 페달을 뽑았다 꽂기와 와이파이가 꺼지는 때 시험
 - `build\simulator.exe --personas 1`: 습관이 다른 다섯 사람이 화면을 마구 만지는 시험. 숫자를 바꾸면 다르게 누름
 - `build\control_tests.exe`: 설정 저장과 초기화, 프리셋 이동, 셋리스트, 웹 백업 복원, 풋스위치, MIDI 시험 (망가진 데이터 포함)
 - `build.bat check`: 잘못된 메모리 접근에서 멈추는 빌드를 따로 만들어 위의 시험을 모두 실행 (몇 분)

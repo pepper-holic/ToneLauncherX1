@@ -192,6 +192,65 @@ static uint16_t find_midi_streaming(const usb_config_desc_t* cfg)
     return 0xFF;
 }
 
+static void close_slot(usb_host_client_handle_t client, usb_slot_t* s)
+{
+    ESP_LOGI(TAG, "USB close device");
+
+    if (s->device_type == DEVICE_TYPE_MIDI_CONTROLLER)
+    {
+        usb_midi_device_deinit();
+    }
+    else
+    {
+        usb_host_interface_release(client, s->drv.dev_hdl, 1);
+    }
+
+    if (s->device_type == DEVICE_TYPE_MODELLER)
+    {
+        // clean up
+        switch (AmpModellerType)
+        {
+            case AMP_MODELLER_TONEX_ONE:
+            {
+                usb_tonex_one_deinit();
+            } break;
+
+            default:
+            {
+                // nothing needed
+            } break;
+        }
+
+        AmpModellerType = AMP_MODELLER_NONE;
+        control_reset_sync_complete();
+
+        // update UI
+        control_set_usb_status(0);
+        event_log_add(LOG_PEDAL_LOST, 0);
+    }
+    else if (s->device_type == DEVICE_TYPE_MIDI_CONTROLLER)
+    {
+        // update UI
+        control_set_usb_hub_status(0);
+    }
+
+    // close device
+    usb_host_device_close(client, s->drv.dev_hdl);
+
+    memset((void*)s, 0, sizeof(*s));
+}
+
+static void close_gone_devices(usb_host_client_handle_t client)
+{
+    for (int i = 0; i < USB_MAX_SLOTS; i++)
+    {
+        if ((slots[i].drv.dev_hdl != NULL) && (slots[i].drv.actions & CLASS_DRIVER_ACTION_CLOSE_DEV))
+        {
+            close_slot(client, &slots[i]);
+        }
+    }
+}
+
 /****************************************************************************
 * NAME:        
 * DESCRIPTION: 
@@ -236,6 +295,9 @@ void class_driver_task(void *arg)
     {
         // Call the client event handler function - no waiting
         usb_host_client_handle_events(driver_obj.client_hdl, pdMS_TO_TICKS(1));
+
+        // first, because a pedal that was put in again needs what the old connection still holds
+        close_gone_devices(driver_obj.client_hdl);
 
         // check for any pending device attachments
         while (addr_q_n > 0) 
@@ -290,6 +352,15 @@ void class_driver_task(void *arg)
             {
                 // found Tonex One
                 ESP_LOGI(TAG, "Found Tonex One");
+
+                if (AmpModellerType != AMP_MODELLER_NONE)
+                {
+                    ESP_LOGW(TAG, "Only one pedal can be used");
+                    usb_host_device_close(driver_obj.client_hdl, s->drv.dev_hdl);
+                    s->drv.dev_hdl = NULL;
+                    s->drv.dev_addr = 0;
+                    continue;
+                }
                 AmpModellerType = AMP_MODELLER_TONEX_ONE;
 
                 usb_tonex_one_init(&s->drv, usb_input_queue);
@@ -341,56 +412,6 @@ void class_driver_task(void *arg)
             if (!s->drv.dev_hdl) 
             {
                 continue;
-            }
-
-            if (s->drv.actions & CLASS_DRIVER_ACTION_CLOSE_DEV) 
-            {
-                ESP_LOGI(TAG, "USB close device");
-
-                if (s->device_type == DEVICE_TYPE_MIDI_CONTROLLER)
-                {
-                    usb_midi_device_deinit();
-                }
-                else
-                {
-                    usb_host_interface_release(driver_obj.client_hdl, s->drv.dev_hdl, 1);
-                }
-
-                if (s->device_type == DEVICE_TYPE_MODELLER)
-                {
-                    // clean up
-                    switch (AmpModellerType)
-                    {
-                        case AMP_MODELLER_TONEX_ONE:
-                        {
-                            usb_tonex_one_deinit();
-                        } break;
-
-                        default:
-                        {
-                            // nothing needed
-                        } break;
-                    }
-
-                    AmpModellerType = AMP_MODELLER_NONE;
-                    control_reset_sync_complete();
-
-                    // update UI
-                    control_set_usb_status(0);
-                    event_log_add(LOG_PEDAL_LOST, 0);
-                }
-                else if (s->device_type == DEVICE_TYPE_MIDI_CONTROLLER)
-                {
-                    // update UI
-                    control_set_usb_hub_status(0);
-                }
-
-                // close device
-                usb_host_device_close(driver_obj.client_hdl, s->drv.dev_hdl);
-
-                memset((void*)s, 0, sizeof(*s));
-
-                driver_obj.actions &= ~CLASS_DRIVER_ACTION_CLOSE_DEV;
             }
 
             // handle device

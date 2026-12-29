@@ -20,6 +20,7 @@ cd /d "%~dp0.."
 "%~dp0build_check\module_tests.exe" || exit /b 1
 "%~dp0build_check\update_tests.exe" || exit /b 1
 "%~dp0build_check\usb_tests.exe" || exit /b 1
+"%~dp0build_check\connection_tests.exe" || exit /b 1
 "%~dp0build_check\control_tests.exe" || exit /b 1
 "%~dp0build_check\simulator.exe" --test "%~dp0build_check\pictures" || exit /b 1
 "%~dp0build_check\simulator.exe" --personas 1 || exit /b 1

@@ -47,6 +47,7 @@ limitations under the License.
 #include "control.h"
 #include "main.h"
 #include "wifi_config.h"
+#include "wifi_access.h"
 #include "web_extras.h"
 #include "midi_actions.h"
 #include "utf8_text.h"
@@ -87,7 +88,7 @@ limitations under the License.
 static int s_retry_num = 0;
 static int wifi_connect_status = 0;
 static const char *TAG = "wifi_config";
-static uint8_t client_connected = 0;
+static tWifiAccess access_point;
 static httpd_handle_t http_server = NULL;
 static httpd_config_t http_config = HTTPD_DEFAULT_CONFIG();
 static EventGroupHandle_t s_wifi_event_group;
@@ -1390,6 +1391,7 @@ static esp_err_t stop_webserver(void)
     if (http_server != NULL)
     {
         httpd_stop(http_server);
+        http_server = NULL;
     }
 
     return ESP_OK;
@@ -1467,22 +1469,15 @@ static void wifi_event_handler(void* arg, esp_event_base_t event_base, int32_t e
     {
         wifi_event_ap_staconnected_t* event = (wifi_event_ap_staconnected_t*) event_data;
         ESP_LOGI(TAG, "station "MACSTR" join, AID=%d", MAC2STR(event->mac), event->aid);
-        client_connected = 1;
-
+        wifi_access_joined(&access_point, event->aid);
         control_set_wifi_status(1);
     } 
     else if (event_id == WIFI_EVENT_AP_STADISCONNECTED) 
     {
         wifi_event_ap_stadisconnected_t* event = (wifi_event_ap_stadisconnected_t*) event_data;
         ESP_LOGI(TAG, "station "MACSTR" leave, AID=%d", MAC2STR(event->mac), event->aid);
-        client_connected = 0;
-        control_set_wifi_status(0);
-
-        if (control_get_config_item_int(CONFIG_ITEM_WIFI_MODE) == WIFI_MODE_ACCESS_POINT_TIMED)
-        {
-            ESP_LOGI(TAG, "Wifi config stopping");
-            wifi_kill_all();
-        }
+        wifi_access_left(&access_point, event->aid);
+        control_set_wifi_status(wifi_access_has_clients(&access_point) ? 1 : 0);
     }
     else if ((event_base == WIFI_EVENT) && (event_id == WIFI_EVENT_STA_START))
     {
@@ -1843,7 +1838,6 @@ static void wifi_config_task(void *arg)
 {
     tWiFiMessage message;
     uint32_t tick_timer;
-    uint8_t wifi_kill_checked = 0;
     uint8_t wifi_mode = control_get_config_item_int(CONFIG_ITEM_WIFI_MODE);
     uint32_t locater_timer;
     uint32_t reconnect_timer;
@@ -1938,24 +1932,9 @@ static void wifi_config_task(void *arg)
             reconnect_timer = xTaskGetTickCount();
         }
 
-        if (wifi_mode == WIFI_MODE_ACCESS_POINT_TIMED)
-        {            
-            if (wifi_kill_checked == 0)
-            {
-                // allow WiFi AP to run for 60 seconds
-                if ((xTaskGetTickCount() - tick_timer) >= 60000)
-                {
-                    wifi_kill_checked = 1;
-
-                    // any clients connected?
-                    if (client_connected == 0)
-                    {
-                        // kill
-                        ESP_LOGI(TAG, "Wifi config stopping");
-                        wifi_kill_all();
-                    }
-                }
-            }
+        if ((wifi_mode == WIFI_MODE_ACCESS_POINT_TIMED) && wifi_access_should_stop(&access_point, pdTICKS_TO_MS(xTaskGetTickCount() - tick_timer)))
+        {
+            wifi_kill_all();
         }
 
         // check for any input messages
@@ -1969,7 +1948,7 @@ static void wifi_config_task(void *arg)
         if ((xTaskGetTickCount() - locater_timer) > LOCATER_TIMER_MSEC)
         {
             // any clients? or connected to AP in station mode?
-            if (client_connected || wifi_connect_status)
+            if (wifi_access_has_clients(&access_point) || wifi_connect_status)
             {
                 send_locater_broadcast();
             }
