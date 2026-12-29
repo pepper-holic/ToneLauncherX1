@@ -1,52 +1,4 @@
-<section class="page" data-part="More connections" data-title="Footswitches and wired MIDI">
-<h2>Footswitches and wired MIDI</h2>
-<h3 style="margin-top:0">2 footswitches (no other parts)</h3>
-<p>Use <b>momentary</b> switches, which only make contact while pressed. Latching switches don't work.</p>
-<table><tr><th style="width:44mm">Switch</th><th>Terminal of the board</th></tr><tr><td>Switch 1</td><td>DI0</td></tr><tr><td>Switch 2</td><td>DI1</td></tr><tr><td>Common wire</td><td>GND</td></tr></table>
-<p>Switch 1 is the previous preset, switch 2 the next one. <b>Holding switch 1 for more than 8 seconds resets the controller settings</b>, so don't keep your foot on it.</p>
-<h3>Up to 16 footswitches (SX1509 board)</h3>
-<ul><li>The SparkFun SX1509 board is recommended. Boards with other chips don't work.</li>
-<li>The address jumpers of the board and "SX1509 I2C address" on the web page have to match. The default is 0x71. For this address, you have to cut and solder pads on the back of the SparkFun board.</li>
-<li>Switch 1 goes to input 0, switch 2 to input 1, and so on. The common wire goes to GND of the SX1509.</li></ul>
-<h3>Wired MIDI</h3>
-<p>You need two parts. The first one comes with the 5 pin DIN sockets.</p>
-<ul><li>Adafruit MIDI FeatherWing Kit</li><li>TTL-RS485 converter. Only needed for the 4.3B board.</li></ul>
-<svg viewBox="0 0 700 90" style="width:100%;margin:2mm 0;font-family:P,sans-serif" role="img" aria-label="Order of the wired MIDI parts"><g fill="none" stroke="#161616" stroke-width="2"><rect x="2" y="20" width="135" height="50"/><rect x="190" y="20" width="135" height="50"/><rect x="378" y="20" width="135" height="50"/><rect x="566" y="20" width="132" height="50" fill="#161616"/></g><g stroke="#12873a" stroke-width="4"><path d="M137 45H190M325 45H378M513 45H566"/></g><g font-size="14" font-weight="600" text-anchor="middle"><text x="69" y="50">MIDI device</text><text x="257" y="50">FeatherWing</text><text x="445" y="50">TTL-RS485</text><text x="632" y="50" fill="#4be36b">Launcher X1</text></g></svg>
-<p>Then switch on "Wired MIDI" on the web page. Pictures of the wiring are in the <a href="https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare4.3B.md">Waveshare 4.3B document</a> of the original project.</p>
-<h3>Bluetooth MIDI</h3>
-<p>No wiring needed. Switch on the M-Vave Chocolate or Xvive MD1. After a few seconds the Bluetooth sign on the main screen changes. If it stays off, switch the footswitch off and on again after a moment. "PC map" on the web page sets what each button does.</p>
-<p class="warn"><b>Connect all GNDs to each other.</b> If footswitches and MIDI have separate grounds, the controller can hang or restart.</p>
-</section>
-
-<section class="page" data-title="Control by MIDI">
-<h2>Control by MIDI</h2>
-<p class="lead">A MIDI footswitch or a DAW can change nearly every value. These are the most useful ones.</p>
-<table><tr><th style="width:52mm">To do this</th><th style="width:26mm">Send</th><th>Value</th></tr>
-<tr><td>Select a preset</td><td>PC</td><td>0 to 127, preset or function of the PC map on the web page</td></tr>
-<tr><td>Select a preset</td><td>CC 127</td><td>0 to 19</td></tr>
-<tr><td>Previous / next preset</td><td>CC 86 / 87</td><td>Any</td></tr>
-<tr><td>Load a scene</td><td>CC 97</td><td>0 Rhythm, 1 Lead, 2 Solo</td></tr>
-<tr><td>Boost</td><td>CC 96</td><td>64 to 127 on, 0 to 63 off</td></tr>
-<tr><td>Tap tempo</td><td>CC 10</td><td>Any, in time</td></tr>
-<tr><td>Overall Volume</td><td>CC 122</td><td>0 to 127</td></tr>
-<tr><td>Gate / Comp</td><td>CC 14 / 18</td><td>127 on, 0 off</td></tr>
-<tr><td>Mod / Delay / Reverb</td><td>CC 32 / 2 / 75</td><td>127 on, 0 off</td></tr></table>
-<h3>MIDI footswitches as external footswitches: CC 105</h3>
-<p>One CC with different values works just like external footswitches. It follows the layout and FX of "External footswitches" on the web page.</p>
-<table><tr><th style="width:44mm">Value</th><th>Action</th></tr>
-<tr><td>0 / 1</td><td>Bank down / up</td></tr><tr><td>2 to 13</td><td>Presets 1 to 12 of the current bank</td></tr><tr><td>14 / 15</td><td>Previous / next preset</td></tr><tr><td>16 to 23</td><td>FX1 to FX8. They do nothing if their switch is "Off" on the web page.</td></tr></table>
-<h3>Working out a value</h3>
-<p>0 to 127 covers the whole range of a knob. For a Gain (0 to 10) of 7, send 7 ÷ 10 × 127 = about <b>89</b>. The ranges are in the chapters of the effects.</p>
-<p class="note">To send CCs over Bluetooth, switch on "Receive MIDI CC over Bluetooth" on the web page. PC always works. The tuner and expression functions of the pedal can't be used by MIDI.</p>
-</section>
-
-<section class="page" data-title="Table of all MIDI CCs">
-<h2>Table of all MIDI CCs</h2>
-<p>Values are 0 to 127 unless noted. For a "switch", 127 is on and 0 is off.</p>
-{{MIDI_TABLE}}
-</section>
-
-<section class="page" data-title="Examples">
+<section class="page" data-part="Help and appendix" data-title="Examples">
 <h2>Examples</h2>
 <h3 style="margin-top:0">A whole song with one preset</h3>
 <table><tr><th style="width:26mm">Scene</th><th>Tone</th><th>Use</th></tr>
@@ -85,6 +37,45 @@
 <tr><td>The install page doesn't list the board</td><td>Unplug it, and hold BOOT while you plug it in again. Use a USB cable that carries data.</td></tr></table>
 <h3>If nothing helps</h3>
 <ol><li>Save a backup file on the web page.</li><li>Reset all settings in "Device" in Global on the LCD.</li><li>If it is still the same, use "First install" on the install page.</li></ol>
+</section>
+
+<section class="page" data-title="Specifications">
+<h2>Specifications</h2>
+<h3>Board</h3>
+<table>
+<tr><th style="width:42mm">Item</th><th>Details</th></tr>
+<tr><td>Model</td><td>Waveshare ESP32-S3-Touch-LCD-4.3<b>B</b> (with a B at the end)</td></tr>
+<tr><td>Processor</td><td>ESP32-S3, dual core LX7, up to 240 MHz</td></tr>
+<tr><td>Memory</td><td>16 MB flash, 8 MB PSRAM</td></tr>
+<tr><td>Screen</td><td>4.3 inch IPS, 800 x 480, capacitive touch</td></tr>
+<tr><td>Power</td><td>9 V DC, 1 A or more, screw terminals. The board powers the pedal by USB</td></tr>
+<tr><td>USB</td><td>One USB-C socket, for the ToneX One and for installing firmware</td></tr>
+<tr><td>Footswitch inputs</td><td>2 isolated inputs (DI0, DI1)</td></tr>
+<tr><td>Wireless</td><td>WiFi, Bluetooth LE MIDI</td></tr>
+<tr><td>Extensions</td><td>I2C (external footswitch board), RS485 (wired MIDI)</td></tr>
+</table>
+<h3>Functions</h3>
+<table>
+<tr><th style="width:42mm">Item</th><th>Details</th></tr>
+<tr><td>Pedal</td><td>IK Multimedia ToneX One. It is set to Stomp mode</td></tr>
+<tr><td>Presets</td><td>20</td></tr>
+<tr><td>Scenes</td><td>3 for each preset, 60 in all. Stored in the controller</td></tr>
+<tr><td>Boost</td><td>+3, +6, +9 dB</td></tr>
+<tr><td>Setlist</td><td>1, with up to 30 presets</td></tr>
+<tr><td>Languages</td><td>Korean, English</td></tr>
+<tr><td>Tap tempo</td><td>40 to 240 BPM, average of up to 8 beats</td></tr>
+<tr><td>External footswitches</td><td>Up to 16 (SX1509 board), up to 8 of them for effects</td></tr>
+<tr><td>MIDI</td><td>Wired (needs a converter board) and Bluetooth. Program change and control change, channels 1 to 16</td></tr>
+<tr><td>Web settings</td><td>Over its own WiFi or your router, up to 2 devices at a time</td></tr>
+<tr><td>Updates</td><td>By USB or WiFi. If a new version doesn't start, the previous one comes back</td></tr>
+</table>
+<p class="note">The ESP32-S3-Touch-LCD-4.3 without the B (it has two USB-C sockets) is a different board and not recommended.</p>
+</section>
+
+<section class="page" data-title="Table of all MIDI CCs">
+<h2>Table of all MIDI CCs</h2>
+<p>Values are 0 to 127 unless noted. For a "switch", 127 is on and 0 is off.</p>
+{{MIDI_TABLE}}
 </section>
 
 <section class="page" data-title="Good to know, and licenses">

@@ -1,4 +1,25 @@
-<section class="page" data-part="Effects" data-title="Gate" style="--tone:#35d85e">
+<section class="page compact" data-part="Settings and effects" data-title="Settings and knobs">
+<h2>Settings and knobs</h2>
+<figure class="map" style="width:150mm"><img src="images/amp.png" alt="Amp settings">
+<i style="left:98%;top:21%">1</i><i style="left:3%;top:39%">2</i><i style="left:97.6%;top:38%">3</i><i style="left:18%;top:78%">4</i><i style="left:43%;top:94%">5</i></figure>
+<table>
+<tr><th style="width:8mm"></th><th>Description</th></tr>
+<tr><td>1</td><td><b>Choose an effect.</b> They are in the order of the signal. Tap one or swipe the screen sideways. The one with the white frame is shown.</td></tr>
+<tr><td>2</td><td><b>Knobs.</b> They get large while you touch them, see below. The green number is its value.</td></tr>
+<tr><td>3</td><td><b>Enable.</b> Switches the effect on and off. It is on when the light is on.</td></tr>
+<tr><td>4</td><td><b>Lists and switches.</b> They differ from effect to effect.</td></tr>
+<tr><td>5</td><td><b>Reset, Undo, Save, Help, Close.</b> Reset is for the effect that is shown or for the whole preset, see "Step by step 3". The Global page has <b>Device</b> instead of Reset and Save.</td></tr>
+</table>
+<h3>Turning a knob</h3>
+<div class="side"><figure><img src="images/zoom.png" alt="Enlarged knob"></figure>
+<ul style="margin-top:3mm"><li>Touch the knob and <b>slide up for more, down for less.</b> You don't have to draw circles.</li><li><b>Tap twice</b> to bring the first value of this knob back. Not for BPM and Volume.</li>
+<li>You hear the change while you turn.</li>
+<li><b>Let go</b> to keep the value and return to the page.</li>
+<li>The values of Global are only sent when you let go.</li></ul></div>
+<p class="note"><b>Tones are saved by themselves.</b> The ToneX One stores every change in the preset right away. <b>Save</b> puts the tone into Rhythm, Lead or Solo, or makes it the one that a reset brings back.</p>
+</section>
+
+<section class="page" data-title="Gate" style="--tone:#35d85e">
 <h2><small>Less noise</small>Gate</h2>
 <p class="lead">Reduces the noise you hear while you don't play. The gate closes when the sound is quieter than the Threshold.</p>
 <div class="two"><figure><img src="images/gate.png" alt="Gate knobs"><figcaption>Knobs</figcaption></figure><figure><img src="images/gate_graph.png" alt="Gate graph"><figcaption>Tap the small graph below the knobs to enlarge it</figcaption></figure></div>
@@ -159,4 +180,20 @@
 <tr><td>Tempo</td><td class="num">Global / Preset</td><td>Global: all presets have the same tempo. Preset: each preset has its own.</td></tr></table>
 <p>In "Device" at the bottom, "Language" changes the language of the screen. The controller restarts once. "About" shows the version, licenses and trademarks.</p>
 <p class="note"><b>Leave some room in Volume for the Boost.</b> The maximum is +3 dB. For the full +3 dB, Volume has to be 0 dB or lower, for +6 dB -3 dB or lower, and for +9 dB -6 dB or lower. With less room it only goes up to the maximum, and at the maximum it doesn't switch on.</p>
+</section>
+
+<section class="page" data-title="Options in Device">
+<h2>Options in Device</h2>
+<p class="lead">Tap <b>Global</b> in the settings, then <b>Device</b> at the lower left. These are for the controller, not for the tone.</p>
+<figure class="map" style="width:140mm"><img src="images/device.png" alt="Device"><i style="left:15.0%;top:21.5%">1</i><i style="left:15.0%;top:36.5%">2</i><i style="left:85.0%;top:36.5%">3</i><i style="left:15.0%;top:51.5%">4</i><i style="left:85.0%;top:51.5%">5</i><i style="left:15.0%;top:66.5%">6</i><i style="left:85.0%;top:66.5%">7</i></figure>
+<table><tr><th style="width:8mm"></th><th style="width:40mm">Name</th><th>When to use it</th></tr>
+<tr><td>1</td><td><b>LCD Pixel Clock</b></td><td>Only if the screen shows lines or trembles. Change it with - and +. It works at once and is saved when you close the box. The default is 145.</td></tr>
+<tr><td>2</td><td><b>Back Up All Tones</b></td><td>Stores the tones of all 20 presets in the controller. Do this before you change a lot. It replaces the previous backup.</td></tr>
+<tr><td>3</td><td><b>Restore from Backup</b></td><td>Gives only the current preset its tone from the backup. Do it for each preset you need.</td></tr>
+<tr><td>4</td><td><b>If Tones Differ</b></td><td>What happens when a tone was changed while the pedal was used alone: ask, or always use one side. If you are not sure, let it ask.</td></tr>
+<tr><td>5</td><td><b>Language</b></td><td>Korean or English.</td></tr>
+<tr><td>6</td><td><b>About</b></td><td>The firmware version and the licenses. Please name the version when you ask for help.</td></tr>
+<tr><td>7</td><td><b>Reset All Settings</b></td><td>Deletes the settings for WiFi, Bluetooth and footswitches, notes, favorites and the setlist, then restarts. The tones in the pedal and the scenes stay.</td></tr>
+</table>
+<p class="note">You are asked again before anything that can't be undone. To reset only one topic, use <b>Backup and reset</b> in the web settings. How to reset the tone of an effect is in "Step by step 3".</p>
 </section>

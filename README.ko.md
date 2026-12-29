@@ -93,7 +93,7 @@ MIDI, 블루투스, 풋스위치, WiFi는 웹 화면에서 설정합니다.
 | 2번 | DI1 | 다음 프리셋 |
 | 공통선 | GND | |
 
-M-Vave 초콜릿 같은 블루투스 MIDI 풋스위치는 저절로 연결됩니다. 초콜릿은 CubeSuite 앱에서 모드를 **Program change A**로 두세요. 순서는 설명서의 "따라 하기 5"에 있습니다. 스위치를 16개까지 달거나 유선 MIDI를 쓰는 방법은 [설명서](manual/톤발사대X1_사용설명서.pdf)에 있습니다.
+M-Vave 초콜릿 같은 블루투스 MIDI 풋스위치는 저절로 연결됩니다. 초콜릿은 CubeSuite 앱에서 모드를 **Program change A**로 두세요. 순서는 설명서의 "따라 하기 7"에 있습니다. 스위치를 16개까지 달거나 유선 MIDI를 쓰는 방법은 [설명서](manual/톤발사대X1_사용설명서.pdf)에 있습니다.
 
 자주 쓰는 MIDI 명령입니다. 나머지는 [MidiCommands.md](MidiCommands.md)에 있습니다.
 

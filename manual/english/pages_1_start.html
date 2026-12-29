@@ -34,37 +34,27 @@ TONEX is a registered trademark of IK Multimedia Production Srl. This project is
 <p class="warn"><b>Read this first.</b> This firmware is a beta version. <b>It is still being tested on a real board and pedal,</b> and may have problems. Back up the presets of your pedal with ToneX Editor before you use it. Test it well before you take it on stage.</p>
 </section>
 
-<section class="page" data-title="Specifications">
-<h2>Specifications</h2>
-<h3>Board</h3>
-<table>
-<tr><th style="width:42mm">Item</th><th>Details</th></tr>
-<tr><td>Model</td><td>Waveshare ESP32-S3-Touch-LCD-4.3<b>B</b> (with a B at the end)</td></tr>
-<tr><td>Processor</td><td>ESP32-S3, dual core LX7, up to 240 MHz</td></tr>
-<tr><td>Memory</td><td>16 MB flash, 8 MB PSRAM</td></tr>
-<tr><td>Screen</td><td>4.3 inch IPS, 800 x 480, capacitive touch</td></tr>
-<tr><td>Power</td><td>9 V DC, 1 A or more, screw terminals. The board powers the pedal by USB</td></tr>
-<tr><td>USB</td><td>One USB-C socket, for the ToneX One and for installing firmware</td></tr>
-<tr><td>Footswitch inputs</td><td>2 isolated inputs (DI0, DI1)</td></tr>
-<tr><td>Wireless</td><td>WiFi, Bluetooth LE MIDI</td></tr>
-<tr><td>Extensions</td><td>I2C (external footswitch board), RS485 (wired MIDI)</td></tr>
-</table>
-<h3>Functions</h3>
-<table>
-<tr><th style="width:42mm">Item</th><th>Details</th></tr>
-<tr><td>Pedal</td><td>IK Multimedia ToneX One. It is set to Stomp mode</td></tr>
-<tr><td>Presets</td><td>20</td></tr>
-<tr><td>Scenes</td><td>3 for each preset, 60 in all. Stored in the controller</td></tr>
-<tr><td>Boost</td><td>+3, +6, +9 dB</td></tr>
-<tr><td>Setlist</td><td>1, with up to 30 presets</td></tr>
-<tr><td>Languages</td><td>Korean, English</td></tr>
-<tr><td>Tap tempo</td><td>40 to 240 BPM, average of up to 8 beats</td></tr>
-<tr><td>External footswitches</td><td>Up to 16 (SX1509 board), up to 8 of them for effects</td></tr>
-<tr><td>MIDI</td><td>Wired (needs a converter board) and Bluetooth. Program change and control change, channels 1 to 16</td></tr>
-<tr><td>Web settings</td><td>Over its own WiFi or your router, up to 2 devices at a time</td></tr>
-<tr><td>Updates</td><td>By USB or WiFi. If a new version doesn't start, the previous one comes back</td></tr>
-</table>
-<p class="note">The ESP32-S3-Touch-LCD-4.3 without the B (it has two USB-C sockets) is a different board and not recommended.</p>
+<section class="page" data-title="Installing and updating">
+<h2>Installing and updating</h2>
+<h3 style="margin-top:0">By USB: the install page</h3>
+<p>Open the install page in <b>Chrome or Edge</b> on a computer. Its address is in the README of the repository. No other program is needed.</p>
+<div class="side"><figure><img src="images/web_installer.png" alt="Install page"></figure><ol class="steps">
+<li>Disconnect the pedal and the 9 V supply from the board.</li>
+<li><b>Hold the BOOT button</b> while you connect the board to the computer by USB, then let go.</li>
+<li>Press "Install" next to <b>First install</b> and choose the board in the list.</li>
+<li>When it is done, unplug the USB cable and connect the pedal and the power again.</li></ol></div>
+<p>First install erases all settings of the board, but the tones in the pedal stay. If you already use Tone Launcher X1, press <b>Update</b> instead. It keeps the settings and scenes.</p>
+<p>When it starts for the first time, choose the language on the screen.</p>
+<h3>By WiFi: the settings page</h3>
+<div class="side"><figure><img src="images/web_firmware.png" alt="Firmware page"></figure>
+<div><ol style="margin-top:3mm">
+<li>Open "Firmware and about" on the web page.</li>
+<li>Press "Choose file" and select <code>update.bin</code> of the <a href="https://pepper-holic.github.io/ToneLauncherX1/ToneLauncherX1.zip">zip file</a>. The settings stay.</li>
+<li>It restarts by itself. Leave the power on until then.</li></ol></div></div>
+<ul>
+<li>Files for other boards are refused.</li>
+<li>If the new firmware hangs or restarts within its first 15 seconds, the previous one comes back.</li>
+<li>The pictures of the amps and pedals can't be updated by WiFi. If a version has new pictures, use the install page.</li></ul>
 </section>
 
 <section class="page" data-title="Connecting">
@@ -90,29 +80,6 @@ TONEX is a registered trademark of IK Multimedia Production Srl. This project is
 <ul><li>Use a supply with low noise that easily delivers 1 A or more.</li>
 <li>With footswitches or a MIDI board, <b>connect all grounds (GND) to each other</b>.</li></ul>
 <p class="warn"><b>Caution.</b> Switch off the power before you change any wiring. Connecting 9 V anywhere but to its terminals can destroy the board.</p>
-</section>
-
-<section class="page" data-title="Installing and updating">
-<h2>Installing and updating</h2>
-<h3 style="margin-top:0">By USB: the install page</h3>
-<p>Open the install page in <b>Chrome or Edge</b> on a computer. Its address is in the README of the repository. No other program is needed.</p>
-<div class="side"><figure><img src="images/web_installer.png" alt="Install page"></figure><ol class="steps">
-<li>Disconnect the pedal and the 9 V supply from the board.</li>
-<li><b>Hold the BOOT button</b> while you connect the board to the computer by USB, then let go.</li>
-<li>Press "Install" next to <b>First install</b> and choose the board in the list.</li>
-<li>When it is done, unplug the USB cable and connect the pedal and the power again.</li></ol></div>
-<p>First install erases all settings of the board, but the tones in the pedal stay. If you already use Tone Launcher X1, press <b>Update</b> instead. It keeps the settings and scenes.</p>
-<p>When it starts for the first time, choose the language on the screen.</p>
-<h3>By WiFi: the settings page</h3>
-<div class="side"><figure><img src="images/web_firmware.png" alt="Firmware page"></figure>
-<div><ol style="margin-top:3mm">
-<li>Open "Firmware and about" on the web page.</li>
-<li>Press "Choose file" and select <code>update.bin</code> of the <a href="https://pepper-holic.github.io/ToneLauncherX1/ToneLauncherX1.zip">zip file</a>. The settings stay.</li>
-<li>It restarts by itself. Leave the power on until then.</li></ol></div></div>
-<ul>
-<li>Files for other boards are refused.</li>
-<li>If the new firmware hangs or restarts within its first 15 seconds, the previous one comes back.</li>
-<li>The pictures of the amps and pedals can't be updated by WiFi. If a version has new pictures, use the install page.</li></ul>
 </section>
 
 <section class="page compact" data-title="Launch procedure: 5 minute quick start">

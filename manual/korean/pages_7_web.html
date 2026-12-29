@@ -1,0 +1,38 @@
+<section class="page" data-part="웹 설정" data-title="웹 설정에 들어가기">
+<h2>웹 설정에 들어가기</h2>
+<p class="lead">톤은 LCD에서 바꾸고, 글자를 치거나 파일을 골라야 하는 설정은 폰이나 PC의 브라우저에서 합니다. 앱이나 인터넷은 필요 없습니다.</p>
+<ol class="steps">
+<li>컨트롤러를 켜고 <b>60초 안에</b> 폰이나 PC에서 WiFi <code>TonexConfig</code>에 연결합니다. 비밀번호는 <code>12345678</code>입니다.</li>
+<li>인터넷이 안 된다는 알림이 나오면 "계속 연결"을 고릅니다. 정상입니다.</li>
+<li>브라우저 주소창에 <code>tonex.local</code>을 입력합니다.</li>
+<li>오른쪽 위에 <b>연결됨</b>이 나오면 준비가 끝난 것입니다. "페달을 기다리는 중"이면 페달 연결을 확인하세요. 그 옆의 버튼으로 언어를 바꿉니다.</li></ol>
+<div class="side" style="grid-template-columns:100mm 1fr"><figure><img src="images/web_wifi.png" alt="웹 WiFi 화면"></figure><figure><img src="images/web_phone.png" alt="폰 화면" style="height:70mm;object-fit:cover;object-position:top"><figcaption>폰에서 본 모습</figcaption></figure></div>
+<h3>WiFi 설정</h3>
+<table><tr><th style="width:42mm">항목</th><th>설명</th></tr>
+<tr><td>자체 WiFi (켠 뒤 잠시만)</td><td>기본값. 60초 동안 아무도 연결하지 않으면 꺼집니다.</td></tr>
+<tr><td>공유기에 연결</td><td>집 WiFi에 연결합니다. 이름과 비밀번호에는 공유기의 것을 적습니다.</td></tr>
+<tr><td>자체 WiFi (항상 켜짐)</td><td>언제든 들어갈 수 있지만 계속 전파를 냅니다.</td></tr>
+<tr><td>송신 세기</td><td>올리면 멀리서도 되지만, 보드에 따라 불안해질 수 있습니다. 기본값은 25%입니다.</td></tr>
+<tr><td>mDNS 이름</td><td>주소의 앞부분. <code>tonex</code>면 <code>tonex.local</code>입니다.</td></tr></table>
+<p class="warn"><b>비밀번호를 꼭 바꾸세요.</b> 웹 화면에는 로그인이 없어서, 같은 WiFi에 있는 사람은 누구나 설정과 펌웨어를 바꿀 수 있습니다. 비밀번호는 8~63자입니다.</p>
+</section>
+
+<section class="page compact" data-title="순서, 기기, 백업">
+<h2>순서, 기기, 백업</h2>
+<h3 style="margin-top:0">프리셋 순서</h3>
+<div class="side"><figure><img src="images/web_order.png" alt="프리셋 순서"></figure>
+<p style="margin-top:3mm">화살표로 순서를 바꾸고 저장합니다. 이전/다음과 풋스위치 뱅크가 이 순서를 따릅니다. 페달에 저장된 위치는 바뀌지 않습니다. 뱅크를 쓰는 배치를 고르면 목록에 Bank 구분이 함께 보입니다.</p></div>
+<h3>기기</h3>
+<div class="side"><figure><img src="images/web_device.png" alt="기기 설정"></figure>
+<table><tr><th style="width:27mm">항목</th><th>설명</th></tr>
+<tr><td>화면 회전</td><td>거꾸로 달았을 때 180도</td></tr>
+<tr><td>저장할 슬롯</td><td>보통 슬롯 C(스톰프)를 그대로 둡니다.</td></tr>
+<tr><td>이어서 넘기기</td><td>20번 다음에 1번으로</td></tr>
+<tr><td>바이패스</td><td>쓰고 있는 프리셋을 다시 고르면 소리를 원음으로</td></tr>
+<tr><td>톤이 바뀌었을 때</td><td>물어보거나 늘 한쪽 톤을 씀</td></tr>
+<tr><td>LCD 값</td><td>화면이 밀릴 때만 바꿉니다.</td></tr></table></div>
+<h3>백업/초기화</h3>
+<div class="side"><figure><img src="images/web_backup.png" alt="백업과 초기화"></figure>
+<ul style="margin-top:3mm"><li><b>저장</b>: 설정, 순서, 메모, 즐겨찾기, 세트리스트를 파일 하나로 받습니다.</li><li><b>복원</b>: 받아 둔 파일로 되돌립니다. 맞지 않는 파일이면 아무것도 바꾸지 않습니다.</li><li><b>초기화</b>: 한 항목만 또는 전부를 처음 값으로 되돌립니다.</li></ul></div>
+<p class="note">MIDI, 블루투스, 풋스위치, 기기 화면의 "저장하고 다시 시작"은 이 네 화면의 값을 한꺼번에 저장하고 컨트롤러를 다시 켭니다. 톤은 바뀌지 않습니다.</p>
+</section>

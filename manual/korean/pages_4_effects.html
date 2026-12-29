@@ -1,4 +1,25 @@
-<section class="page" data-part="이펙트" data-title="Gate" style="--tone:#35d85e">
+<section class="page compact" data-part="설정 화면과 이펙트" data-title="설정 화면과 노브">
+<h2>설정 화면과 노브</h2>
+<figure class="map" style="width:150mm"><img src="images/amp.png" alt="Amp 설정 화면">
+<i style="left:98%;top:21%">1</i><i style="left:3%;top:39%">2</i><i style="left:97.6%;top:38%">3</i><i style="left:18%;top:78%">4</i><i style="left:43%;top:94%">5</i></figure>
+<table>
+<tr><th style="width:8mm"></th><th>설명</th></tr>
+<tr><td>1</td><td><b>이펙트 고르기.</b> 신호가 지나는 순서입니다. 칸을 누르거나 화면을 좌우로 밀면 옮겨 갑니다. 흰 테두리가 지금 보는 이펙트입니다.</td></tr>
+<tr><td>2</td><td><b>노브.</b> 누르고 있는 동안 아래처럼 커집니다. 초록 숫자가 지금 값입니다.</td></tr>
+<tr><td>3</td><td><b>Enable.</b> 이펙트를 켜고 끕니다. 불이 켜지면 켜진 것입니다.</td></tr>
+<tr><td>4</td><td><b>목록과 스위치.</b> 이펙트마다 다릅니다.</td></tr>
+<tr><td>5</td><td><b>초기화, 되돌리기, 저장, 도움말, 닫기.</b> 초기화는 지금 이펙트만 할지, 프리셋 전체를 할지 고릅니다. "따라 하기 3"에 순서가 있습니다. Global에서는 초기화와 저장 대신 <b>기기</b>가 있습니다.</td></tr>
+</table>
+<h3>노브 돌리기</h3>
+<div class="side"><figure><img src="images/zoom.png" alt="누르는 동안 커진 노브"></figure>
+<ul style="margin-top:3mm"><li>노브를 누른 채 <b>위로 밀면 커지고, 아래로 밀면 작아집니다.</b> 원을 그리지 않아도 됩니다.</li><li><b>두 번 톡톡 누르면</b> 그 노브만 처음 값으로 돌아갑니다. BPM과 Volume은 제외입니다.</li>
+<li>돌리는 동안 소리도 바로 바뀝니다.</li>
+<li><b>손을 떼면</b> 그 값으로 정해지고 원래 화면으로 돌아갑니다.</li>
+<li>Global의 값은 손을 뗄 때 한 번만 보냅니다.</li></ul></div>
+<p class="note"><b>톤은 저절로 저장됩니다.</b> ToneX One은 바뀐 값을 프리셋에 바로 저장합니다. <b>저장</b>을 누르면 Rhythm, Lead, Solo에 넣거나, 초기화하면 돌아올 톤으로 정할 수 있습니다.</p>
+</section>
+
+<section class="page" data-title="Gate" style="--tone:#35d85e">
 <h2><small>잡음 줄이기</small>Gate</h2>
 <p class="lead">연주하지 않을 때 들리는 잡음을 줄입니다. Threshold보다 작은 소리가 들어오면 문이 닫힙니다.</p>
 <div class="two"><figure><img src="images/gate.png" alt="Gate 노브"><figcaption>노브</figcaption></figure><figure><img src="images/gate_graph.png" alt="Gate 그래프"><figcaption>노브 아래 작은 그래프를 누르면 크게 열립니다</figcaption></figure></div>
@@ -159,4 +180,20 @@
 <tr><td>Tempo</td><td class="num">Global / Preset</td><td>Global이면 모든 프리셋이 같은 템포를, Preset이면 프리셋마다 다른 템포를 씁니다.</td></tr></table>
 <p>아래의 "기기"에서 "Language"를 누르면 화면의 언어를 바꿉니다. 컨트롤러가 한 번 다시 켜집니다. "정보"에서는 버전, 라이선스, 상표를 볼 수 있습니다.</p>
 <p class="note"><b>Boost를 쓰려면 Volume에 여유를 두세요.</b> 최대가 +3 dB이므로, +3 dB를 다 올리려면 0 dB 이하, +6 dB는 -3 dB 이하, +9 dB는 -6 dB 이하여야 합니다. 여유가 모자라면 최대까지만 올라가고, 이미 최대면 켜지지 않습니다.</p>
+</section>
+
+<section class="page" data-title="기기 창의 옵션">
+<h2>기기 창의 옵션</h2>
+<p class="lead">설정에서 <b>Global</b>을 누르고, 왼쪽 아래의 <b>기기</b>를 누르면 열립니다. 톤이 아니라 컨트롤러에 관한 것들입니다.</p>
+<figure class="map" style="width:140mm"><img src="images/device.png" alt="기기 창"><i style="left:15.0%;top:21.5%">1</i><i style="left:15.0%;top:36.5%">2</i><i style="left:85.0%;top:36.5%">3</i><i style="left:15.0%;top:51.5%">4</i><i style="left:85.0%;top:51.5%">5</i><i style="left:15.0%;top:66.5%">6</i><i style="left:85.0%;top:66.5%">7</i></figure>
+<table><tr><th style="width:8mm"></th><th style="width:40mm">이름</th><th>언제 쓰나요</th></tr>
+<tr><td>1</td><td><b>LCD 픽셀 클록</b></td><td>화면에 줄이 생기거나 떨릴 때만 - 와 +로 바꿉니다. 바로 적용되고, 창을 닫으면 저장됩니다. 잘 나오면 그대로 두세요. 기본값은 145입니다.</td></tr>
+<tr><td>2</td><td><b>전체 톤 백업</b></td><td>프리셋 20개의 톤을 컨트롤러에 한꺼번에 저장합니다. 톤을 많이 만지기 전에 눌러 두세요. 예전 백업은 새것으로 바뀝니다.</td></tr>
+<tr><td>3</td><td><b>백업에서 복원</b></td><td>지금 프리셋 하나만 백업한 톤으로 돌립니다. 프리셋마다 따로 합니다.</td></tr>
+<tr><td>4</td><td><b>톤이 다를 때</b></td><td>페달만 따로 써서 톤이 달라졌을 때 물어볼지, 늘 한쪽을 쓸지 정합니다. 잘 모르겠으면 물어보기로 두세요.</td></tr>
+<tr><td>5</td><td><b>Language</b></td><td>화면의 언어를 한국어와 영어 중에서 고릅니다.</td></tr>
+<tr><td>6</td><td><b>정보</b></td><td>펌웨어 버전과 라이선스를 봅니다. 문제를 물어볼 때 버전을 함께 알려 주세요.</td></tr>
+<tr><td>7</td><td><b>모든 설정 초기화</b></td><td>WiFi, 블루투스, 풋스위치 설정과 메모, 즐겨찾기, 세트리스트를 지우고 다시 시작합니다. 페달의 톤과 Scene은 남습니다.</td></tr>
+</table>
+<p class="note">되돌릴 수 없는 것은 모두 한 번 더 묻습니다. 설정 가운데 하나만 초기화하려면 웹의 <b>백업/초기화</b>를 쓰세요. 이펙트의 톤을 초기화하는 방법은 "따라 하기 3"에 있습니다.</p>
 </section>

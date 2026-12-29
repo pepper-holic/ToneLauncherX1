@@ -1,0 +1,38 @@
+<section class="page" data-part="Web settings" data-title="Opening the web settings">
+<h2>Opening the web settings</h2>
+<p class="lead">You change tones on the LCD. Settings that need a keyboard or a file are on a web page, for the browser of your phone or computer. You need no app and no internet.</p>
+<ol class="steps">
+<li>Switch on the controller, and <b>within 60 seconds</b> connect your phone or computer to the WiFi <code>TonexConfig</code>. The password is <code>12345678</code>.</li>
+<li>If a message says there is no internet, choose to stay connected. This is normal.</li>
+<li>Type <code>tonex.local</code> into the address bar of the browser.</li>
+<li>It is ready when <b>Connected</b> appears at the top right. If it is waiting for the pedal, check its cable. The button beside it changes the language.</li></ol>
+<div class="side" style="grid-template-columns:100mm 1fr"><figure><img src="images/web_wifi.png" alt="WiFi settings"></figure><figure><img src="images/web_phone.png" alt="On a phone" style="height:70mm;object-fit:cover;object-position:top"><figcaption>On a phone</figcaption></figure></div>
+<h3>WiFi settings</h3>
+<table><tr><th style="width:42mm">Item</th><th>Description</th></tr>
+<tr><td>Own WiFi (shortly after power on)</td><td>The default. It switches off if nobody connects for 60 seconds.</td></tr>
+<tr><td>Connect to a router</td><td>Uses your WiFi at home. Enter the name and password of the router.</td></tr>
+<tr><td>Own WiFi (always on)</td><td>You can connect at any time, but it keeps transmitting.</td></tr>
+<tr><td>Transmit power</td><td>More of it reaches farther, but can make some boards unstable. The default is 25%.</td></tr>
+<tr><td>mDNS name</td><td>The first part of the address: <code>tonex</code> becomes <code>tonex.local</code>.</td></tr></table>
+<p class="warn"><b>Change the password.</b> The web page has no login, so anyone in the same WiFi can change the settings and the firmware. A password has 8 to 63 characters.</p>
+</section>
+
+<section class="page compact" data-title="Order, device and backup">
+<h2>Order, device and backup</h2>
+<h3 style="margin-top:0">Preset order</h3>
+<div class="side"><figure><img src="images/web_order.png" alt="Preset order"></figure>
+<p style="margin-top:3mm">Change the order with the arrows and save it. Next, previous and the banks of the footswitches follow it. Nothing moves in the pedal. If your layout has banks, the list shows them.</p></div>
+<h3>Device</h3>
+<div class="side"><figure><img src="images/web_device.png" alt="Device settings"></figure>
+<table class="tight"><tr><th style="width:27mm">Item</th><th>Description</th></tr>
+<tr><td>Rotation</td><td>180 degrees if it is mounted upside down</td></tr>
+<tr><td>Slot</td><td>Usually stay with slot C (stomp).</td></tr>
+<tr><td>Continue</td><td>Preset 1 after preset 20</td></tr>
+<tr><td>Bypass</td><td>Selecting the current preset again gives the dry sound</td></tr>
+<tr><td>Changed tones</td><td>Ask, or always use the same one</td></tr>
+<tr><td>LCD values</td><td>Only change them if the picture shifts.</td></tr></table></div>
+<h3>Backup and reset</h3>
+<div class="side"><figure><img src="images/web_backup.png" alt="Backup and reset"></figure>
+<ul style="margin-top:3mm"><li><b>Save</b>: the settings, order, notes, favorites and setlist in one file.</li><li><b>Restore</b>: goes back to a saved file. If the file doesn't fit, nothing changes.</li><li><b>Reset</b>: one topic or everything goes back to its first values.</li></ul></div>
+<p class="note">"Save and restart" saves the pages MIDI, Bluetooth, footswitches and device together. The tones don't change.</p>
+</section>

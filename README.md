@@ -93,7 +93,7 @@ Two momentary footswitches need no other parts:
 | 2 | DI1 | Next preset |
 | Common wire | GND | |
 
-Bluetooth MIDI footswitches such as the M-Vave Chocolate connect by themselves. Set a Chocolate to **Program change A** in the CubeSuite app, "Step by step 5" in the manual shows how. For up to 16 switches and for wired MIDI, see the [manual](manual/ToneLauncherX1_Manual.pdf).
+Bluetooth MIDI footswitches such as the M-Vave Chocolate connect by themselves. Set a Chocolate to **Program change A** in the CubeSuite app, "Step by step 7" in the manual shows how. For up to 16 switches and for wired MIDI, see the [manual](manual/ToneLauncherX1_Manual.pdf).
 
 The most useful MIDI commands, all others are in [MidiCommands.md](MidiCommands.md):
 
