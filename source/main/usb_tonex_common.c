@@ -318,6 +318,7 @@ void tonex_common_preallocate_memory(void)
     // Work around here: preallocate the buffers we need, and then free them just before the CDC allocation,
     // effectively reserving them and then other parts of system can use different heap areas.
     // +256 here just to be sure.
+    heap_caps_free(PreallocatedMemory);
     PreallocatedMemory = heap_caps_malloc(TONEX_RX_TEMP_BUFFER_SIZE + TONEX_USB_TX_BUFFER_SIZE + 256, MALLOC_CAP_DMA);
     if (PreallocatedMemory == NULL)
     {
@@ -343,6 +344,7 @@ void tonex_common_release_memory(void)
     if (PreallocatedMemory != NULL)
     {
         heap_caps_free(PreallocatedMemory);
+        PreallocatedMemory = NULL;
     }
 
     // debug

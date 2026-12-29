@@ -145,3 +145,19 @@ esp_err_t SX1509_digitalRead(uint8_t pin, uint8_t* value) { *value = ((fake_syst
 esp_err_t SX1509_getPinValues(uint16_t* values) { *values = (uint16_t)~fake_system.switches; return ESP_OK; }
 esp_err_t CH422G_read_input(uint8_t pin, uint8_t* value) { *value = ((fake_system.onboard >> pin) & 1) == 0; return ESP_OK; }
 esp_err_t CH422G_read_all_input(uint16_t* values) { *values = 0; return ESP_OK; }
+
+int fake_heap_blocks;
+
+void* fake_heap_calloc(size_t count, size_t size)
+{
+    void* data = calloc(count, size);
+
+    fake_heap_blocks += (data != NULL) ? 1 : 0;
+    return data;
+}
+
+void fake_heap_free(void* data)
+{
+    fake_heap_blocks -= (data != NULL) ? 1 : 0;
+    free(data);
+}

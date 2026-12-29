@@ -32,6 +32,7 @@ typedef struct
 
 extern tFakeSystem fake_system;
 extern bool fake_nvs_fails;
+extern int fake_heap_blocks;
 
 void fake_nvs_clear(void);
 bool control_step(void);
@@ -43,3 +44,4 @@ void restart_board(void);           // keeps what was stored
 
 void test_inputs(void);
 void test_web_backups(void);
+void test_memory(void);

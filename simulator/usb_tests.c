@@ -404,6 +404,7 @@ int main(int argc, char** argv)
     test_damage();
     usb_tonex_one_deinit();
     tonex_common_release_memory();
+    tonex_common_release_memory();          // nothing is left to give back
     printf("%d failures\n", failures);
     return failures ? 1 : 0;
 }

@@ -45,11 +45,11 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT
     AND EXISTS "${SRC}/managed_components/espressif__jsmn/include/jsmn.h"))
     message(STATUS "Skipping control_tests. Build the firmware first to fetch the ESP-IDF JSON components.")
 else()
-    add_executable(control_tests control_tests.c input_tests.c backup_tests.c control_stubs.c fake_nvs.c ${SRC}/main/web_extras.c ${SRC}/main/preset_favorites.c ${SRC}/main/setlist.c ${SRC}/main/skin_choice.c ${SRC}/main/skin_match.c ${SRC}/main/skin_words.c ${SRC}/main/skin_names.c
+    add_executable(control_tests control_tests.c input_tests.c backup_tests.c memory_tests.c control_stubs.c fake_nvs.c ${SRC}/main/web_extras.c ${SRC}/main/preset_favorites.c ${SRC}/main/setlist.c ${SRC}/main/skin_choice.c ${SRC}/main/skin_match.c ${SRC}/main/skin_words.c ${SRC}/main/skin_names.c
         ${SRC}/main/midi_helper.c ${SRC}/main/midi_helper_tonex.c ${SRC}/main/midi_parser.c ${SRC}/main/midi_actions.c ${SRC}/main/tonex_params.c ${SRC}/main/solo_boost.c ${SRC}/main/tap_tempo.c ${SRC}/main/event_log.c ${SRC}/main/ui_language.c ${SRC}/main/utf8_text.c
         ${SRC}/main/tone_scenes.c ${SRC}/main/tone_memory.c ${SRC}/main/tone_sync.c ${SRC}/main/tone_snapshot.c ${SRC}/main/tone_backup.c ${SRC}/main/tone_origin.c ${JSON}_parser/src/json_parser.c ${JSON}_generator/src/json_generator.c)
     target_include_directories(control_tests PRIVATE stubs_control stubs stubs_usb . ${SRC}/main ${SRC}/components/lvgl__lvgl ${JSON}_parser/include ${JSON}_generator/include ${SRC}/managed_components/espressif__jsmn/include)
-    target_compile_definitions(control_tests PRIVATE LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE _CRT_SECURE_NO_WARNINGS WEB_FOLDER="${SRC}/main/web")
+    target_compile_definitions(control_tests PRIVATE LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE _CRT_SECURE_NO_WARNINGS COUNT_HEAP WEB_FOLDER="${SRC}/main/web")
     list(APPEND HOST_TESTS control_tests)
 endif()
 

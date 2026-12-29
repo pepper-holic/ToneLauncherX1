@@ -370,6 +370,7 @@ int main(void)
     test_language();
     test_reset();
     test_web_backups();
+    test_memory();
     start_fresh();
     test_inputs();
     printf("%s\n", failures ? "FAILED" : "ok");
