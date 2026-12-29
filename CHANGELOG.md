@@ -10,6 +10,23 @@
 
 맨 앞이 0이면 베타입니다.
 
+## 다음 버전
+- 프리셋 이름에 맞는 앰프 그림을 훨씬 잘 찾음. ToneNET에서 많이 쓰는 줄임말(TRCK, MRSH, FMAN 등), 오타 한 글자, 붙여 쓴 이름도 알아봄
+- 비슷한 그림을 브랜드마다 대표 한두 장으로 줄이고, 새 앰프 그림 7장(베이스 앰프 3장 포함)을 넣음. 못 알아본 이름에는 "Tone Launcher X1" 앰프나 페달이 나옴. 직접 골라 둔 그림이 없어졌으면 비슷한 대표 그림이 나옴
+- 그림의 색과 모양, 이름을 실제 앰프와 페달에 더 가깝게 고침
+- 그림 고르는 화면을 클린, 크런치, 하이게인, 베이스, 페달 순으로 정리하고 같은 제조사는 이어서 보이게 함
+- 마이크 화면(VIR)에서 마이크를 놓는 격자를 크게 넓힘
+- 새 그림은 USB로 설치해야 들어감. WiFi로 업데이트하면 새 앰프 대신 비슷한 그림이 나옴
+
+In English:
+
+- The picture fits the name of the preset much more often. Short names that are common on ToneNET (TRCK, MRSH, FMAN and others), one wrong letter and names without spaces are understood too
+- Similar pictures were reduced to one or two for each brand, and seven new amps, three of them for bass, were added. Names that aren't recognized get a "Tone Launcher X1" amp or pedal. If a picture that you chose is gone, a similar one is shown
+- Colors, shapes and names of the pictures are closer to the real amps and pedals
+- The list of pictures goes from clean to high gain, bass and pedals, with the same maker side by side
+- The grid for the microphones (VIR) is much larger
+- The new pictures need an installation over USB. After an update over WiFi a similar picture is shown for the new amps
+
 ## 0.1.2 (2026-12-29)
 - 페달을 빨리 뽑았다 꽂으면 컨트롤러가 다시 시작할 수 있던 오류 수정
 - WiFi에 연결했던 폰이 켜고 1분 안에 나가면 컨트롤러가 다시 시작하거나 멈출 수 있던 오류 수정. 이 수정은 PC에서만 시험했고 보드에서는 아직 확인하지 않음

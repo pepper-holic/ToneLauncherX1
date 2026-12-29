@@ -9,6 +9,8 @@
 
 #define WORDS_LENGTH    (2 * MAX_PRESET_NAME_LENGTH + 3)
 
+#define SIMILAR_LENGTH  5               // shorter words are too easy to mix up
+
 #define NAME_PREFIX     " par "         // "(PAR)", a parametric model
 #define NAME_SUFFIX     " amp "         // "(Amp)", without the cabinet
 
@@ -22,10 +24,17 @@ static bool is_letter_or_digit(char letter)
     return (code < 0x80) && isalnum(code);
 }
 
-// "MESA/Boogie® Mark IV" becomes " mesa boogie mark iv ", and "JCM800" the same as "JCM 800"
-static void get_words(const char* name, char* words)
+static bool is_other_kind(char last, char next)
+{
+    return !isdigit((unsigned char)last) != !isdigit((unsigned char)next);
+}
+
+// "MESA/Boogie® Mark IV" becomes " mesa boogie mark iv ", and "JCM800" the same as "JCM 800".
+// With has_capitals "RectiClean" becomes " recti clean " too
+static void get_words(const char* name, bool has_capitals, char* words)
 {
     size_t length = 0;
+    bool is_after_small = false;
 
     words[length++] = ' ';
     for (; (*name != 0) && (length < WORDS_LENGTH - 3); name++)
@@ -33,15 +42,21 @@ static void get_words(const char* name, char* words)
         if (is_letter_or_digit(*name))
         {
             char last = words[length - 1];
-            if ((last != ' ') && (!isdigit((unsigned char)last) != !isdigit((unsigned char)*name)))
+            bool is_new_word = has_capitals && is_after_small && isupper((unsigned char)*name);
+            if ((last != ' ') && (is_other_kind(last, *name) || is_new_word))
             {
                 words[length++] = ' ';
             }
             words[length++] = (char)tolower((unsigned char)*name);
+            is_after_small = islower((unsigned char)*name);
         }
-        else if (words[length - 1] != ' ')
+        else
         {
-            words[length++] = ' ';
+            if (words[length - 1] != ' ')
+            {
+                words[length++] = ' ';
+            }
+            is_after_small = false;
         }
     }
     if (words[length - 1] != ' ')
@@ -97,22 +112,115 @@ static const tSkinName* find_name(uint32_t hash)
     return NULL;
 }
 
+static const tSkinWords* find_words(const char* words)
+{
+    for (uint32_t index = 0; index < SkinWordsCount; index++)
+    {
+        if (strstr(words, SkinWords[index].words) != NULL)
+        {
+            return &SkinWords[index];
+        }
+    }
+    return NULL;
+}
+
+// one letter is wrong, missing or too much, or two are swapped. The first one must be right
+static bool is_similar(const char* word, size_t length, const char* brand)
+{
+    size_t brand_length = strlen(brand);
+    size_t same = 0;
+
+    if ((word[0] != brand[0]) || (length + 1 < brand_length) || (length > brand_length + 1))
+    {
+        return false;
+    }
+    while ((same < length) && (same < brand_length) && (word[same] == brand[same]))
+    {
+        same++;
+    }
+
+    const char* rest = &word[same];
+    const char* brand_rest = &brand[same];
+    size_t left = length - same;
+    size_t brand_left = brand_length - same;
+
+    if (left < brand_left)
+    {
+        return memcmp(rest, brand_rest + 1, left) == 0;
+    }
+    if (left > brand_left)
+    {
+        return memcmp(rest + 1, brand_rest, brand_left) == 0;
+    }
+    if ((left == 0) || (memcmp(rest + 1, brand_rest + 1, left - 1) == 0))
+    {
+        return true;
+    }
+    return (rest[0] == brand_rest[1]) && (rest[1] == brand_rest[0]) && (memcmp(rest + 2, brand_rest + 2, left - 2) == 0);
+}
+
+// a pedal that isn't known. "Drive" together with "cab" is a channel of an amp
+static bool is_any_pedal(const char* words)
+{
+    static const char* const pedal_words[] = {" pedal ", " stomp ", " stompbox ", " overdrive ", " od ", " drive ", " distortion ", " booster ",
+        " clean boost ", " compressor ", " equalizer "};
+
+    if ((strstr(words, " cab ") != NULL) || (strstr(words, " amp ") != NULL))
+    {
+        return false;
+    }
+    for (size_t index = 0; index < sizeof(pedal_words) / sizeof(pedal_words[0]); index++)
+    {
+        if (strstr(words, pedal_words[index]) != NULL)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+static const tSkinWords* find_similar(const char* words)
+{
+    const char* word = words;
+
+    while (*(word += strspn(word, " ")) != 0)
+    {
+        size_t length = strcspn(word, " ");
+        for (uint32_t index = 0; (length >= SIMILAR_LENGTH) && (index < SkinBrandsCount); index++)
+        {
+            if (is_similar(word, length, SkinBrands[index].words))
+            {
+                return &SkinBrands[index];
+            }
+        }
+        word += length;
+    }
+    return NULL;
+}
+
 uint8_t skin_match_name(const char* name)
 {
     char words[WORDS_LENGTH];
 
-    get_words(name, words);
+    get_words(name, false, words);
     const tSkinName* known = find_name(get_hash(words));
     if (known != NULL)
     {
         return known->skin;
     }
-    for (uint32_t index = 0; index < SkinWordsCount; index++)
+    const tSkinWords* found = find_words(words);
+    if (found == NULL)
     {
-        if (strstr(words, SkinWords[index].words) != NULL)
-        {
-            return SkinWords[index].skin;
-        }
+        found = find_similar(words);
     }
-    return AMP_SKIN_TONEXAMPBLACK;
+    if (found == NULL)
+    {
+        get_words(name, true, words);
+        found = find_words(words);
+    }
+    if (found != NULL)
+    {
+        return found->skin;
+    }
+    return is_any_pedal(words) ? PEDAL_SKIN_TONEXPEDAL : AMP_SKIN_TONEXAMPBLACK;
 }

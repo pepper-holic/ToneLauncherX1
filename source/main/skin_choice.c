@@ -8,6 +8,7 @@
 #include "control.h"
 #include "skin_choice.h"
 #include "skin_match.h"
+#include "skin_merge.h"
 
 #define PARTITION       "scenes"
 #define NVS_NAMESPACE   "skinnames"
@@ -62,7 +63,7 @@ uint8_t skin_choice_get(const char* name)
 {
     int index = find_name(name);
 
-    return ((index >= 0) && (Choices[index].skin < SKIN_MAX)) ? Choices[index].skin : skin_match_name(name);
+    return ((index >= 0) && (Choices[index].skin < SKIN_MAX)) ? skin_get_merged(Choices[index].skin) : skin_match_name(name);
 }
 
 void skin_choice_set(const char* name, uint8_t skin)

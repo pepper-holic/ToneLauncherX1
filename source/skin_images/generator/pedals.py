@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw
 
+import classics
 import parts
 from parts import S
 
@@ -24,9 +25,9 @@ KNOB_PLACES = {
 @dataclass(frozen=True)
 class Pedal:
     name: str
-    letters: str
-    color: tuple
-    art: str
+    letters: str = "plain"
+    color: tuple = INK
+    art: str = "rings"
     ink: tuple = CREAM
     finish: str = "paint"
     shape: str = "small"
@@ -35,31 +36,37 @@ class Pedal:
     knob_size: float = 21
     lamp: tuple = (255, 52, 34)
     stomps: int = 1
+    design: str = ""  # one of classics.py, that only uses the name, the color and the ink
 
 
 PEDALS = {
-    "bigmuff": Pedal("Muffin Fuzz", "script", (188, 186, 178), "waves", (176, 34, 34), "brushed", "wide", "row", knob_size=27),
+    "bigmuff": Pedal("Muffin", color=(192, 192, 188), ink=(190, 30, 32), design="muffin"),
     "bossblk": Pedal("CHIEF DIST", "plain", (40, 40, 43), "stripes", (200, 200, 204), "hammered", layout="two"),
     "bossslvr": Pedal("CHIEF METAL", "plain", (176, 178, 184), "stripes", INK, "sparkle", layout="two"),
-    "bossyel": Pedal("CHIEF OD", "wide", (228, 178, 28), "stripes", INK, layout="two"),
-    "fuzzred": Pedal("Round Fuzz", "script", (178, 32, 30), "rings", CREAM, "hammered", "medium", "two", "cream", 25),
+    "bossyel": Pedal("CHIEF", color=(236, 178, 24), design="treadle"),
+    "fuzzred": Pedal("Fuzzy Head", color=(178, 32, 30), design="round_face"),
     "fuzzslvr": Pedal("ROUND FUZZ", "tall", (196, 196, 192), "rings", INK, "hammered", "medium", "two", "black", 25),
     "ibnzblue": Pedal("Banana", "script", (40, 146, 206), "swell", CREAM, layout="square", knob="cream", knob_size=18),
     "ibnzdblu": Pedal("BANANA", "plain", (34, 52, 128), "swell", (150, 190, 240), "sparkle", layout="square", knob="silver", knob_size=18),
-    "ibnzgrn": Pedal("Green Shout", "serif", (74, 148, 62), "leaf", CREAM),
+    "ibnzgrn": Pedal("Green Scream", color=(66, 172, 74), design="screamer"),
     "ibnzred": Pedal("BANANA", "tall", (184, 34, 34), "peaks", CREAM, knob="cream"),
-    "klongld": Pedal("Clone", "serif", (206, 160, 78), "sun", (92, 40, 24), "brushed", "wide", "row", "red", 25),
-    "lifepdl": Pedal("AFTERLIFE", "plain", (30, 30, 33), "peaks", (226, 74, 74), shape="wide", layout="five", knob="silver", knob_size=19, stomps=2),
-    "mngglry": Pedal("Morning Tea", "slab", (166, 146, 98), "sun", (62, 48, 28), "hammered", knob="cream", lamp=(90, 150, 255)),
+    "klongld": Pedal("Clone", color=(206, 160, 78), ink=(92, 40, 24), design="golden"),
+    "lifepdl": Pedal("AFTERLIFE", color=(28, 28, 30), design="droning"),
+    "mngglry": Pedal("Morning Tea", "slab", (186, 158, 70), "sun", (52, 40, 22), "hammered", "medium", knob="cream", lamp=(255, 70, 50)),
     "mxrdbbl": Pedal("MIXER DOUBLE", "plain", (36, 36, 38), "grid", (196, 196, 196), "hammered", "wide", "row", "silver", 25, stomps=2),
     "mxrdblrd": Pedal("MIXER DOUBLE", "wide", (186, 32, 34), "grid", CREAM, shape="wide", layout="row", knob="cream", knob_size=25, stomps=2),
     "mxrsngbk": Pedal("MIXER", "plain", (46, 44, 46), "moon", (206, 200, 186), layout="two", knob="silver"),
     "mxrsnggd": Pedal("Mixer", "serif", (178, 134, 74), "moon", INK, "brushed", layout="two"),
     "mxrsnggn": Pedal("MIXER ECHO", "tall", (92, 186, 48), "bolts", INK, layout="one", knob_size=30),
-    "mxrsgorg": Pedal("Mixer 90", "script", (228, 124, 30), "moon", CREAM, layout="one", knob_size=30),
+    "mxrsgorg": Pedal("MIXER", color=(232, 100, 28), design="one_knob"),
     "mxrsngwh": Pedal("Mixer", "hand", (222, 216, 200), "contours", (46, 96, 130), layout="triangle", knob="blue"),
     "mxrsngyl": Pedal("MIXER DIST", "tall", (226, 186, 36), "bolts", INK, layout="triangle"),
-    "ratyell": Pedal("MOUSE", "tall", (226, 180, 26), "contours", INK, "hammered", "wide", "row", "black", 27),
+    "ratyell": Pedal("MOUSE", color=(30, 30, 32), design="rodent"),
+}
+
+# without a name in the EEZ Studio projects
+MORE_PEDALS = {
+    "tnxpedal": Pedal("Tone Launcher X1", "plain", (44, 46, 48), "rings", (226, 230, 232), "hammered", "wide", "row", "silver", 25, (70, 230, 100)),
 }
 
 
@@ -138,6 +145,8 @@ def artwork(name, size, ink):
 
 
 def draw(pedal):
+    if pedal.design:
+        return classics.draw(pedal, SIZE)
     image = Image.new("RGBA", (SIZE[0] * S, SIZE[1] * S), (0, 0, 0, 0))
     width = WIDTHS[pedal.shape]
     left, right = (SIZE[0] - width) / 2, (SIZE[0] + width) / 2

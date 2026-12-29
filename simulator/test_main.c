@@ -152,13 +152,13 @@ static int test_skin_list(const char* directory)
     failures += check(lv_obj_get_child_cnt(lv_layer_top()) == 1, "touching the picture shows all of them");
     click(300, 190);
     run_for(300);
-    failures += check((control_get_current_skin() == 5) && (lv_obj_get_child_cnt(lv_layer_top()) == 0), "choosing one closes the list");
+    failures += check((control_get_current_skin() == AMP_SKIN_JBDUMBLE1) && (lv_obj_get_child_cnt(lv_layer_top()) == 0), "choosing one closes the list");
     uint32_t order_index = control_get_current_preset_order_index();
     click(200, 150);
     control_request_preset_index((uint8_t)(order_index + 1));
     click(500, 190);
     run_for(300);
-    failures += check(control_get_current_skin() == 5, "a picture isn't given to another preset");
+    failures += check(control_get_current_skin() == AMP_SKIN_JBDUMBLE1, "a picture isn't given to another preset");
     control_request_preset_index((uint8_t)order_index);
     run_for(4000);
     click(200, 150);
@@ -174,7 +174,7 @@ static int test_skins(const char* directory)
     int failures = 0;
     bool is_valid = true;
 
-    for (uint32_t skin = 0; skin < 61; skin++)
+    for (uint32_t skin = 0; skin < SKIN_MAX; skin++)
     {
         is_valid &= fake_controller_show_skin(skin);
     }

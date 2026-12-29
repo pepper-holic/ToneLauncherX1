@@ -16,10 +16,13 @@ import numpy as np
 import amps
 import pedals
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "16bit"))
+from build_skins import MERGED
+
 ROOT = Path(__file__).resolve().parents[3]
 BINARIES = ROOT / "source" / "skin_images"
 WORKERS = 4
-MAX_FILES = 64
+MAX_FILES = 100
 TRUE_COLOR_ALPHA = 5
 
 # names in the EEZ Studio projects, in the order of the enum in control.h
@@ -67,6 +70,8 @@ def draw(job):
         return amps.draw(amps.AMPS[name])
     if kind == "more":
         return amps.draw(amps.MORE_AMPS[name])
+    if kind == "more pedal":
+        return pedals.draw(pedals.MORE_PEDALS[name])
     return pedals.draw(pedals.PEDALS[name])
 
 
@@ -82,6 +87,11 @@ def pixel_bytes(image, is_swapped):
 def binary(image, is_swapped):
     header = TRUE_COLOR_ALPHA | image.width << 10 | image.height << 21
     return header.to_bytes(4, "little") + pixel_bytes(image, is_swapped)
+
+
+def write_binary(short, image):
+    if f"{short}.bin" not in MERGED:
+        (BINARIES / "16bit" / f"{short}.bin").write_bytes(binary(image, False))
 
 
 def numbers(data):
@@ -132,21 +142,22 @@ def main():
 
     with ProcessPoolExecutor(WORKERS) as pool:
         images = list(pool.map(draw, jobs))
-        more = list(pool.map(draw, [("more", name) for name in amps.MORE_AMPS]))
+        more_jobs = [("more", name) for name in amps.MORE_AMPS] + [("more pedal", name) for name in pedals.MORE_PEDALS]
+        more = list(pool.map(draw, more_jobs))
 
     pictures = {}
     for (_, short), name, image in zip(jobs, project_names, images):
         data = png(image)
         pictures[name] = data
-        (BINARIES / "16bit" / f"{short}.bin").write_bytes(binary(image, False))
+        write_binary(short, image)
         code = c_file(name, image).encode()
         for folder in [*ROOT.glob("source/main/ui_generated_*")]:
             replace_existing(folder, f"ui_image_{name}.c", code)
         for folder in ROOT.glob("ui_design_*/assets"):
             replace_existing(folder, f"{name}.png", data)
 
-    for short, image in zip(amps.MORE_AMPS, more):
-        (BINARIES / "16bit" / f"{short}.bin").write_bytes(binary(image, False))
+    for (_, short), image in zip(more_jobs, more):
+        write_binary(short, image)
 
     write_projects(pictures)
     build_container("16bit", MAX_FILES)

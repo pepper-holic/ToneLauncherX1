@@ -128,7 +128,12 @@ def tubes(size, color, glow):
     return image
 
 
-GRILLES = {f.__name__: f for f in (weave, ribbed, diamonds, perforated, slats, tubes)}
+def metal(size, color, _thread):
+    """no cloth, the front is a plate"""
+    return brushed(size, color)
+
+
+GRILLES = {f.__name__: f for f in (metal, weave, ribbed, diamonds, perforated, slats, tubes)}
 FINISHES = {f.__name__: f for f in (tolex, brushed, paint, hammered, sparkle, wood)}
 
 

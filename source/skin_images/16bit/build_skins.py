@@ -66,7 +66,45 @@ files = [
         "lonestar.bin",     # AMP_SKIN_LONESTAR,
         "hughes.bin",       # AMP_SKIN_HUGHES,
         "soldano.bin",      # AMP_SKIN_SOLDANO,
+        "blkstar.bin",      # AMP_SKIN_BLACKSTAR,
+        "matchlss.bin",     # AMP_SKIN_MATCHLESS,
+        "tworock.bin",      # AMP_SKIN_TWOROCK,
+        "rack.bin",         # AMP_SKIN_RACK,
+        "darkglas.bin",     # AMP_SKIN_DARKGLASS,
+        "aguilar.bin",      # AMP_SKIN_AGUILAR,
+        "gallien.bin",      # AMP_SKIN_GALLIEN,
+        "tnxpedal.bin",     # PEDAL_SKIN_TONEXPEDAL,
     ]
+
+# Pictures that were too similar. They keep their number, because it can be saved in a controller,
+# and use the picture of another one. The same as Merged[] in skin_merge.c
+MERGED = {
+    "slvrface.bin": "fndrtwin.bin",
+    "fndrhtrd.bin": "fndrtwin.bin",
+    "mdnwhplx.bin": "jcm.bin",
+    "mdnbkplx.bin": "jcm.bin",
+    "jtm.bin": "jcm.bin",
+    "msamkwd.bin": "mesamkv.bin",
+    "lonestar.bin": "mesamkv.bin",
+    "jetcity.bin": "soldano.bin",
+    "tnxared.bin": "tnxablk.bin",
+    "revv.bin": "tnxablk.bin",
+    "hughes.bin": "tnxablk.bin",
+    "bossblk.bin": "bossyel.bin",
+    "bossslvr.bin": "bossyel.bin",
+    "fuzzslvr.bin": "fuzzred.bin",
+    "lifepdl.bin": "tnxpedal.bin",
+    "ibnzblue.bin": "ibnzgrn.bin",
+    "ibnzdblu.bin": "ibnzgrn.bin",
+    "ibnzred.bin": "ibnzgrn.bin",
+    "mxrdbbl.bin": "mxrsgorg.bin",
+    "mxrdblrd.bin": "mxrsgorg.bin",
+    "mxrsngbk.bin": "mxrsgorg.bin",
+    "mxrsnggd.bin": "mxrsgorg.bin",
+    "mxrsnggn.bin": "mxrsgorg.bin",
+    "mxrsngwh.bin": "mxrsgorg.bin",
+    "mxrsngyl.bin": "mxrsgorg.bin",
+}
 output_bin = "skins.bin"
 
 # TOC entry format: offset (4 bytes), size (4 bytes)
@@ -80,18 +118,22 @@ def main():
     parser.add_argument('--max-files', type=int, default=DEFAULT_MAX_FILES, help="Maximum number of files in TOC (default: 100)")
     args = parser.parse_args()
     max_files = args.max_files
+    if len(files) > min(max_files, DEFAULT_MAX_FILES):
+        parser.error("%d skins, but only %d fit" % (len(files), min(max_files, DEFAULT_MAX_FILES)))
     
     print("Skins max files: %d" % max_files)
     
     # Collect file info
-    toc = []
+    places = {}
     current_offset = TOC_SIZE  # Start data after TOC
-    for f in files:
+    pictures = [f for f in files if f not in MERGED]
+    for f in pictures:
         if not os.path.exists(f):
             raise FileNotFoundError("File not found %s", f)
         size = os.path.getsize(f)
-        toc.append((current_offset, size))
+        places[f] = (current_offset, size)
         current_offset += size
+    toc = [places[MERGED.get(f, f)] for f in files]
 
     # Write output binary
     with open(output_bin, "wb") as out:
@@ -107,15 +149,9 @@ def main():
                 out.write(struct.pack('<II', 0, 0))
 
         # Write file data
-        file_count = 0
-        for f in files:
-            if file_count == max_files:
-                break
-                
+        for f in pictures:
             with open(f, "rb") as infile:
                 out.write(infile.read())
-                
-            file_count += 1    
 
     print("Skins Generated with embedded TOC")
     print("TOC entries:")

@@ -68,6 +68,7 @@ limitations under the License.
 #include "display_menu.h"
 #include "display_korean.h"
 #include "restart_reason.h"
+#include "skin_merge.h"
 #include "display_slider.h"
 #include "CH422G.h"
 #include "control.h"
@@ -1021,7 +1022,11 @@ static  __attribute__((unused)) uint8_t update_ui_element(tUIUpdate* update)
                     uint32_t skin_len = ui_get_skin_image(update->Value);
                     if (skin_len == 0)
                     {
-                        // the skins partition is older than the firmware
+                        // the skins partition is older than the firmware, updates over WiFi don't change it
+                        skin_len = ui_get_skin_image(skin_get_older((uint8_t)update->Value));
+                    }
+                    if (skin_len == 0)
+                    {
                         skin_len = ui_get_skin_image(AMP_SKIN_TONEXAMPBLACK);
                     }
                     if (skin_len == 0)

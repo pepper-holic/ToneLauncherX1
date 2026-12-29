@@ -8,6 +8,8 @@
 #include "display_widgets.h"
 #include "skin_choice.h"
 #include "skin_image.h"
+#include "skin_merge.h"
+#include "skin_order.h"
 
 #define COLUMNS             4
 #define CELL_WIDTH          ((LV_HOR_RES - 2 * SCREEN_MARGIN) / COLUMNS)
@@ -24,19 +26,6 @@ static lv_img_dsc_t images[SKIN_MAX];
 static lv_timer_t* loader = NULL;
 static uint8_t next_position;
 static uint32_t opened_preset;
-
-// all amps are before the pedals
-static uint8_t get_skin(uint8_t position)
-{
-    const uint8_t more_amps = SKIN_MAX - AMP_SKIN_BOGNER;
-
-    if (position < PEDAL_SKIN_BIGMUFF)
-    {
-        return position;
-    }
-    position -= PEDAL_SKIN_BIGMUFF;
-    return (position < more_amps) ? (AMP_SKIN_BOGNER + position) : (PEDAL_SKIN_BIGMUFF + position - more_amps);
-}
 
 static void list_deleted(lv_event_t* e)
 {
@@ -108,11 +97,16 @@ static uint8_t* shrink(const uint8_t* pixels, const lv_img_header_t* from, const
 
 static void load_next(lv_timer_t* timer)
 {
-    uint8_t skin = get_skin(next_position);
+    uint8_t skin = SkinOrder[next_position];
     lv_img_header_t header;
     lv_img_dsc_t* image = &images[skin];
     const uint8_t* pixels = skin_image_open(skin, &header);
 
+    if (pixels == NULL)
+    {
+        // the pictures are older than the firmware. The main screen shows this one too
+        pixels = skin_image_open(skin_get_older(skin), &header);
+    }
     if (pixels != NULL)
     {
         image->header = header;
@@ -130,7 +124,7 @@ static void load_next(lv_timer_t* timer)
     }
 
     next_position++;
-    if (next_position >= SKIN_MAX)
+    if (next_position >= SkinOrderCount)
     {
         lv_timer_del(loader);
         loader = NULL;
@@ -139,7 +133,7 @@ static void load_next(lv_timer_t* timer)
 
 static void create_cell(lv_obj_t* list, uint8_t position)
 {
-    uint8_t skin = get_skin(position);
+    uint8_t skin = SkinOrder[position];
     lv_obj_t* cell = display_create_box(list, (position % COLUMNS) * CELL_WIDTH + GAP / 2, (position / COLUMNS) * CELL_HEIGHT + GAP / 2,
         CELL_WIDTH - GAP, CELL_HEIGHT - GAP);
 
@@ -171,9 +165,9 @@ void display_skin_list_open(void)
     lv_obj_add_flag(list, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_scroll_dir(list, LV_DIR_VER);
 
-    uint8_t current = control_get_current_skin();
+    uint8_t current = skin_get_merged(control_get_current_skin());
     opened_preset = control_get_current_preset_index();
-    for (uint8_t position = 0; position < SKIN_MAX; position++)
+    for (uint8_t position = 0; position < SkinOrderCount; position++)
     {
         create_cell(list, position);
     }

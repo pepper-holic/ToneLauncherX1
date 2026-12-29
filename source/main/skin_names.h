@@ -17,5 +17,9 @@ typedef struct
 extern const tSkinWords SkinWords[];
 extern const uint32_t SkinWordsCount;
 
+// single words without spaces, that may have a typing error in a name
+extern const tSkinWords SkinBrands[];
+extern const uint32_t SkinBrandsCount;
+
 extern const tSkinName SkinNames[];
 extern const uint32_t SkinNameCount;

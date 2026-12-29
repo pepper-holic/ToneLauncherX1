@@ -1,4 +1,5 @@
 // What display.c does for the main screen: the skins from the flash partition and the taps on the icons
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -6,10 +7,11 @@
 #include "screens.h"
 #include "actions.h"
 #include "fake_controller.h"
+#include "control.h"
 #include "skin_image.h"
 
 #define SKINS_FILE      "source/skin_images/16bit/skins.bin"
-#define SKIN_COUNT      61
+#define SKIN_COUNT      SKIN_MAX
 
 typedef struct
 {
