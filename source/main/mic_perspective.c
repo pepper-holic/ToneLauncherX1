@@ -3,12 +3,12 @@
 
 #define SIN_TURN                0.6428f     // 40 degrees to the right
 #define COS_TURN                0.7660f
-#define SIN_TILT                0.5736f     // 35 degrees from above
-#define COS_TILT                0.8192f
+#define SIN_TILT                0.5000f     // 30 degrees from above
+#define COS_TILT                0.8660f
 #define EYE_DISTANCE            70.0f
-#define ZOOM                    1200.0f
-#define CENTER_X                292.0f      // pixel of the origin
-#define CENTER_Y                122.0f
+#define ZOOM                    1700.0f
+#define CENTER_X                322.0f      // pixel of the origin
+#define CENTER_Y                72.0f
 #define Z_LENGTH                1.6f        // of a step
 #define STEPS_PER_UNIT          10.0f
 #define CORNERS                 4

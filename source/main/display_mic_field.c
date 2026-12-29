@@ -193,7 +193,7 @@ lv_obj_t* display_mic_field_create(lv_obj_t* parent, lv_coord_t x, lv_coord_t y)
 
     create_marker("Center", 0, MIC_RANGE / 2, -88, -22);
     create_marker("Edge", MIC_RANGE, MIC_RANGE / 2, 14, 4);
-    create_marker("Near", MIC_RANGE, 0, 24, -14);
+    create_marker("Near", MIC_RANGE * 0.6f, 0, 18, -26);
     create_marker("Far", MIC_RANGE / 2, MIC_RANGE, -52, 4);
 
     for (uint8_t index = 0; index < MIC_COUNT; index++)

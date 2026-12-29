@@ -30,7 +30,7 @@ static int test_mics(const char* directory)
     failures += check(fake_controller_param(TONEX_PARAM_CABINET_TYPE) == TONEX_CABINET_VIR, "the button selects the VIR cabinet");
     save_screenshot(directory, "mics");
 
-    drag(312, 219, 312);
+    drag(347, 175, 290);
     run_for(600);
     failures += check((fake_controller_param(TONEX_PARAM_VIR_MIC_1_Z) > 4) && (fake_controller_param(TONEX_PARAM_VIR_MIC_1_X) > 7), "dragging moves the nearest mic");
     failures += check(fake_controller_param(TONEX_PARAM_VIR_MIC_2_Z) == 5, "the other mic stays");
@@ -45,13 +45,16 @@ static int test_mics(const char* directory)
 
     // mic 2 is in front. From its place to the corners, the field starts at 12, 72
     click(684, 130);
-    drag_to(308, 313, 446, 262);
+    drag_to(340, 293, 536, 229);
     save_screenshot(directory, "mics_right_corner");
     failures += check((fake_controller_param(TONEX_PARAM_VIR_MIC_2_X) > 9) && (fake_controller_param(TONEX_PARAM_VIR_MIC_2_Z) < 1), "a mic gets to the right corner");
-    drag_to(446, 262, 60, 336);
+    drag_to(536, 229, 40, 319);
     save_screenshot(directory, "mics_left_corner");
     failures += check((fake_controller_param(TONEX_PARAM_VIR_MIC_2_X) < 1) && (fake_controller_param(TONEX_PARAM_VIR_MIC_2_Z) > 9), "a mic gets to the left corner");
     failures += check(is_screen_complete(), "a long way leaves nothing behind");
+    drag_to(40, 319, 251, 439);
+    save_screenshot(directory, "mics_front_corner");
+    failures += check((fake_controller_param(TONEX_PARAM_VIR_MIC_2_X) > 9) && (fake_controller_param(TONEX_PARAM_VIR_MIC_2_Z) > 9), "a mic gets to the front corner");
     click(718, 30);
     return failures;
 }
