@@ -167,7 +167,8 @@ static int test_skin_scroll(const char* directory, lv_obj_t* popup)
     {
         failures += check(lv_obj_get_child_cnt(list) == 1, "one surface for the entire list");
     }
-    int bottom = lv_obj_get_scroll_bottom(list);
+    // it opens at the picture that is selected
+    int bottom = lv_obj_get_scroll_y(list) + lv_obj_get_scroll_bottom(list);
     clock_t start = clock();
     for (int i = 1; i <= 60; i++)
     {
@@ -198,6 +199,7 @@ static int test_skin_list(const char* directory)
 {
     int failures = 0;
 
+    const uint8_t second_row = SkinOrder[5];
     unsigned children = lv_obj_get_child_cnt(lv_scr_act());
     click(200, 150);
     run_for(1500);
@@ -212,13 +214,13 @@ static int test_skin_list(const char* directory)
     failures += check(lv_obj_is_valid(popup), "touching the picture shows all of them");
     click(300, 190);
     run_for(300);
-    failures += check((control_get_current_skin() == AMP_SKIN_JBDUMBLE1) && (lv_obj_get_child_cnt(lv_scr_act()) == children && lv_obj_get_child_cnt(lv_layer_top()) == 0), "choosing one closes the list");
+    failures += check((control_get_current_skin() == second_row) && (lv_obj_get_child_cnt(lv_scr_act()) == children && lv_obj_get_child_cnt(lv_layer_top()) == 0), "choosing one closes the list");
     uint32_t order_index = control_get_current_preset_order_index();
     click(200, 150);
     control_request_preset_index((uint8_t)(order_index + 1));
     click(500, 190);
     run_for(300);
-    failures += check(control_get_current_skin() == AMP_SKIN_JBDUMBLE1, "a picture isn't given to another preset");
+    failures += check(control_get_current_skin() == second_row, "a picture isn't given to another preset");
     control_request_preset_index((uint8_t)order_index);
     run_for(4000);
     click(200, 150);
@@ -231,7 +233,7 @@ static int test_skin_list(const char* directory)
     run_for(1200);
     popup = lv_obj_get_child(parent, -1);
     lv_obj_t* list = lv_obj_get_child(popup, -1);
-    lv_obj_scroll_to_y(list, lv_obj_get_scroll_bottom(list), LV_ANIM_OFF);
+    lv_obj_scroll_to_y(list, lv_obj_get_scroll_y(list) + lv_obj_get_scroll_bottom(list), LV_ANIM_OFF);
     run_for(200);
     click(110 + ((SkinOrderCount - 1) % 4) * 194, 440);
     failures += check(control_get_current_skin() == SkinOrder[SkinOrderCount - 1], "last pedal after scrolling");

@@ -176,6 +176,47 @@ static void test_unknown_pedals(void)
         && (skin_match_name("Fuzz") == PEDAL_SKIN_FUZZRED), "but not a channel of an amp or a known pedal");
 }
 
+static uint32_t get_place(uint8_t skin)
+{
+    uint32_t place = 0;
+
+    while ((place < SkinOrderCount) && (SkinOrder[place] != skin))
+    {
+        place++;
+    }
+    return place;
+}
+
+// new pictures belong next to those of the same maker, not to the end
+static void test_makers(void)
+{
+    static const uint8_t Makers[][8] =
+    {
+        {AMP_SKIN_FENDERTWIN, AMP_SKIN_SILVERFACE, AMP_SKIN_JBFENDERTWIN, AMP_SKIN_FENDERHOTROD, AMP_SKIN_FENDERTWEEDBIG, AMP_SKIN_FENDERTWEEDSMALL, AMP_SKIN_BASSMAN53},
+        {AMP_SKIN_AC30, AMP_SKIN_AC30COPPER},
+        {AMP_SKIN_JBDUMBLE1, AMP_SKIN_DUMBLE, AMP_SKIN_JBDUMBLE2, AMP_SKIN_JBDUMBLE3},
+        {AMP_SKIN_JCM, AMP_SKIN_JTM, AMP_SKIN_MODERNBLACKPLEXI, AMP_SKIN_MODERNWHITEPLEXI, AMP_SKIN_SILVERJUBILEE, AMP_SKIN_MARSHALLRED, AMP_SKIN_JBMARSHALLMK4},
+        {AMP_SKIN_MESABOOGIEDUAL, AMP_SKIN_MESAMARKV, AMP_SKIN_MESAMARKWOOD, AMP_SKIN_LONESTAR},
+        {AMP_SKIN_5150, AMP_SKIN_EVH},
+        {AMP_SKIN_ENGL, AMP_SKIN_ENGLPOWERBALL},
+        {PEDAL_SKIN_KLONGOLD, PEDAL_SKIN_KLONSILVER},
+        {PEDAL_SKIN_BIGMUFF, PEDAL_SKIN_BIGMUFFBASS},
+    };
+    bool is_together = true;
+
+    for (uint32_t maker = 0; maker < sizeof(Makers) / sizeof(Makers[0]); maker++)
+    {
+        // 0 is AMP_SKIN_JCM, which is only the first one of a maker
+        for (uint32_t index = 1; (index < 8) && (Makers[maker][index] != 0); index++)
+        {
+            is_together &= get_place(Makers[maker][index]) == get_place(Makers[maker][index - 1]) + 1;
+        }
+    }
+    check(is_together, "the pictures of a maker are side by side");
+    check((get_place(AMP_SKIN_FENDERTWIN) < get_place(AMP_SKIN_JCM)) && (get_place(AMP_SKIN_JCM) < get_place(AMP_SKIN_5150))
+        && (get_place(AMP_SKIN_5150) < get_place(AMP_SKIN_AMPEGCHROME)), "from clean to high gain, then bass");
+}
+
 static void test_merged_skins(void)
 {
     bool is_final = true;
@@ -264,6 +305,7 @@ int test_skins_and_stage(void)
     test_typing_errors();
     test_unknown_pedals();
     test_merged_skins();
+    test_makers();
     test_skin_choice();
     test_stage_buttons();
     return failures;
