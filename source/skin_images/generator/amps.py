@@ -68,6 +68,21 @@ AMPS = {
 
 # added later, so they come after the pedals and the numbers of the others stay. The EEZ Studio projects don't have them
 MORE_AMPS = {
+    "jubilee": Amp("Silver Crown", "serif", shell=SILVER, cloth=(38, 36, 40), thread=(100, 96, 95), panel=SILVER, knob="silver", knobs=8, piping=WHITE, ink=WHITE),
+    "dumble": Amp("Velvet Drive", "serif", shell=(42, 38, 36), grille="diamonds", cloth=(96, 80, 54), thread=(188, 165, 124), panel=(36, 32, 30), panel_finish="paint", is_panel_on_top=True, knob="cream", knobs=9, ink=CREAM, piping=CREAM, has_plate=True),
+    "mezza": Amp("MEZZANINE", "wide", shell=(25, 22, 24), grille="metal", cloth=(42, 37, 34), panel=(168, 42, 26), knob="black", knobs=11, ink=WHITE, lamp=(255, 170, 30), piping=(218, 66, 32), has_plate=True),
+    "marsred": Amp("Red Sheriff", "serif", shell=(160, 22, 26), cloth=(36, 32, 28), thread=(86, 68, 58), panel=GOLD, knobs=7, ink=CREAM, piping=GOLD),
+    "bass53": Amp("Low Rider 53", "slab", shell=(194, 141, 64), finish="wood", cloth=(108, 76, 50), thread=(176, 128, 74), panel=(92, 62, 34), is_panel_on_top=True, knob="cream", knobs=5, ink=CREAM, corners=False, width=348),
+    "powerbal": Amp("POWER CORE", "wide", grille="tubes", cloth=(42, 7, 9), thread=(242, 42, 14), panel=(40, 40, 44), knobs=12, knob="silver", ink=SILVER, panel_height=40, has_plate=True),
+    "tweedsm": Amp("Little Tweed", "serif", shell=(222, 168, 80), finish="wood", grille="ribbed", cloth=(150, 106, 62), thread=(230, 188, 120), panel=(182, 168, 148), knob="black", knobs=3, ink=(62, 32, 18), width=275, corners=False),
+    "jbdmb2": Amp("Skyline II", "serif", shell=(45, 66, 86), grille="slats", cloth=(116, 78, 46), panel=(206, 188, 148), knob="black", knobs=9, ink=WHITE, is_panel_on_top=True, piping=GOLD, lamp=(70, 180, 248)),
+    "jbdmb3": Amp("Skyline III", "slab", shell=(226, 213, 182), grille="perforated", cloth=(58, 50, 40), panel=(46, 48, 50), knob="cream", knobs=8, ink=CREAM, is_panel_on_top=True, lamp=(60, 216, 110), width=358),
+    "jbtwin": Amp("Twin Coast", "serif", shell=(112, 44, 36), grille="ribbed", cloth=(176, 162, 136), thread=(94, 72, 56), panel=(64, 38, 27), knob="cream", knobs=10, ink=(56, 32, 26), is_panel_on_top=True, piping=CREAM),
+    "ac30cu": Amp("Copper Chime", "wide", shell=(104, 54, 36), grille="diamonds", cloth=(54, 35, 24), thread=(212, 144, 88), panel=(209, 128, 76), knob="black", knobs=7, ink=GOLD, piping=(240, 174, 94), has_plate=True),
+    "jbmk4": Amp("Sheriff IV", "serif", shell=(46, 62, 44), grille="weave", cloth=(176, 152, 112), thread=(74, 60, 40), panel=GOLD, knob="gold", knobs=6, ink=(40, 30, 18), piping=CREAM),
+    "milkman": Amp("Creamery", "serif", shell=CREAM, cloth=(170, 137, 102), thread=(92, 67, 40), panel=(76, 46, 32), panel_finish="paint", knob="cream", knobs=6, ink=CREAM, is_panel_on_top=True, width=342, piping=BROWN),
+    "acoustic": Amp("Resonance", "wide", grille="perforated", panel=(58, 148, 192), knob="black", knobs=5, ink=(98, 207, 252), piping=SILVER, lamp=(100, 200, 255)),
+    "trace": Amp("Green Line", "wide", shell=(32, 40, 35), grille="metal", cloth=(46, 58, 48), panel=(26, 32, 30), panel_finish="paint", knob="silver", knobs=11, ink=(148, 239, 90), lamp=(104, 255, 60), piping=(80, 184, 60), corners=False),
     "bogner": Amp("Bognero", "script", shell=(30, 29, 30), cloth=(146, 116, 78), thread=(74, 56, 38), panel=(22, 22, 24), panel_finish="paint", knob="cream", knobs=10, piping=(222, 200, 150), ink=(246, 230, 186)),
     "victory": Amp("Victorious", "serif", shell=(48, 52, 58), grille="perforated", cloth=(58, 62, 68), panel=(20, 21, 23), panel_finish="paint", knob="black", knobs=8, ink=(236, 216, 156), lamp=(255, 170, 60), width=330),
     "engl": Amp("ANGLE", "wide", shell=(26, 26, 28), grille="perforated", cloth=(44, 44, 48), panel=(48, 50, 54), knob="black", knobs=11, ink=(226, 228, 232), lamp=(255, 60, 40), panel_height=38),

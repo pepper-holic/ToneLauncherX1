@@ -66,6 +66,9 @@ PEDALS = {
 
 # without a name in the EEZ Studio projects
 MORE_PEDALS = {
+    "mxrred": Pedal("RIOT", "wide", (188, 30, 42), "bolts", CREAM, layout="row", knob_size=18, knob="cream"),
+    "klonslv": Pedal("Clone S", color=(196, 202, 210), ink=(28, 58, 94), design="golden"),
+    "bassmuf": Pedal("Bass Fuzz", "wide", (38, 104, 64), "peaks", CREAM, "hammered", "medium", "row", "silver", 22),
     "tnxpedal": Pedal("Tone Launcher X1", "plain", (44, 46, 48), "rings", (226, 230, 232), "hammered", "wide", "row", "silver", 25, (70, 230, 100)),
 }
 
