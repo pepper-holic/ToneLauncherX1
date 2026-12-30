@@ -57,7 +57,7 @@ limitations under the License.
     #include "actions.h"
 #include "usb/usb_host.h"
 #include "usb/cdc_acm_host.h"
-#include "esp_partition.h"
+#include "skin_image.h"
 #include "usb_comms.h"
 #include "usb_tonex_common.h"
 #include "usb_tonex_one.h"
@@ -91,9 +91,6 @@ static const char *TAG = "app_display";
 #define I2C_MASTER_TIMEOUT_MS           1000
 #define UI_UPDATE_QUEUE_LENGTH          20
 #define MAX_UI_TEXT                     130
-#define MAX_SKIN_IMAGES                 100
-#define SKIN_PARTITION_TYPE             0x40
-#define SKIN_PARTITION_NAME             "skins"
 
 enum UIElements
 {
@@ -138,13 +135,6 @@ typedef struct
     uint8_t active;
 } msgbox_data_t;
 
-typedef struct __attribute__ ((packed)) 
-{
-    uint32_t offset;
-    uint32_t length;
-} tSkinTOC;
-
-
 static QueueHandle_t ui_update_queue;
 static tKeptMessages kept_updates;              // that didn't fit into the queue
 static SemaphoreHandle_t I2CMutexHandle;
@@ -157,11 +147,6 @@ static void ui_show_toast(char* contents);
 static uint8_t __attribute__((unused)) touch_data_ready_to_read = 0;
 
 static uint16_t current_skin_image = 0xFFFF;
-static tSkinTOC SkinTOC[MAX_SKIN_IMAGES];
-static const void* skin_data_map_ptr;
-static esp_partition_mmap_handle_t skin_data_map_handle = 0;
-static const esp_partition_t* skin_partition;
-static lv_img_dsc_t skin_img_dsc;
 static bool is_refresh_postponed = false;
 
 /****************************************************************************
@@ -680,98 +665,6 @@ void UI_RefreshParameterValues(void)
 * RETURN:      
 * NOTES:       
 *****************************************************************************/
-static void ui_load_skin_toc(void)
-{
-    // Find the skin partition by name
-    skin_partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, SKIN_PARTITION_TYPE, SKIN_PARTITION_NAME);
-    if (skin_partition == NULL) 
-    {
-        ESP_LOGE(TAG, "TOC: Could not find partition 'skins'");
-        return;
-    }
-
-    esp_err_t err = esp_partition_read(skin_partition, 0, (uint8_t*)&SkinTOC, sizeof(SkinTOC));
-    if (err != ESP_OK) 
-    {
-        ESP_LOGE(TAG, "TOC: Failed to read skins partition: %s", esp_err_to_name(err));
-        return;
-    }
-    else
-    {
-        ESP_LOGI(TAG, "Skin TOC loaded OK");
-    }
-    
-    // debug code to dump the skin TOC
-    //for (uint8_t index = 0; index < MAX_SKIN_IMAGES; index++)
-    //{
-    //    ESP_LOGI(TAG, "TOC: %d, %d %d", (int)index, (int)SkinTOC[index].offset, (int)SkinTOC[index].length);
-    //}
-}
-
-/****************************************************************************
-* NAME:        
-* DESCRIPTION: 
-* PARAMETERS:  
-* RETURN:      
-* NOTES:       
-*****************************************************************************/
-static uint32_t ui_get_skin_image(uint16_t index)
-{
-    if (index >= MAX_SKIN_IMAGES)
-    {
-        ESP_LOGW(TAG, "Invalid skin image index: %d", (int)index);
-        return 0;
-    }
-
-    if (SkinTOC[index].length == 0)
-    {
-        // no data for this skin index
-        ESP_LOGW(TAG, "No skin data for index: %d", (int)index);
-        return 0;
-    }
-
-    if (skin_partition == NULL) 
-    {
-        // no skin partition
-        ESP_LOGW(TAG, "No skin data partition");
-        return 0;
-    }
-
-    // unmap any mapped data
-    if (skin_data_map_handle != 0)
-    {
-        esp_partition_munmap(skin_data_map_handle);
-        skin_data_map_handle = 0;
-    }
-
-    // map the skin partition chunk into memory
-    esp_err_t err = esp_partition_mmap(skin_partition, SkinTOC[index].offset, SkinTOC[index].length, ESP_PARTITION_MMAP_DATA, &skin_data_map_ptr, &skin_data_map_handle);
-
-    if (err != ESP_OK) 
-    {
-        ESP_LOGE(TAG, "Failed to read partition: %s", esp_err_to_name(err));
-        return 0;
-    }
-    else
-    {
-        ESP_LOGI(TAG, "Skin partition data mapped to %X length %d", (int)skin_data_map_ptr, SkinTOC[index].length);
-    }
-
-    // debug code
-    //ESP_LOGI(TAG, "Skin data:");
-    //ESP_LOG_BUFFER_HEX(TAG, (uint8_t*)skin_data_map_ptr, 32);
-
-    return SkinTOC[index].length;
-}
-
-
-/****************************************************************************
-* NAME:        
-* DESCRIPTION: 
-* PARAMETERS:  
-* RETURN:      
-* NOTES:       
-*****************************************************************************/
 void updateIconOrder(void)
 {
 }
@@ -944,45 +837,20 @@ static  __attribute__((unused)) uint8_t update_ui_element(tUIUpdate* update)
             }
             else if (element_1 == objects.ui_skin_image)
             {
-                // is the skin image different from what we have loaded?
-                if (update->Value != current_skin_image)
+                if (update->Value < SKIN_MAX && update->Value != current_skin_image)
                 {
-                    current_skin_image = update->Value;
-
-                    // map skin image data into skin_data_map_ptr
-                    uint32_t skin_len = ui_get_skin_image(update->Value);
-                    if (skin_len == 0)
+                    uint8_t skin = (uint8_t)update->Value;
+                    uint8_t older = skin_get_older(skin);
+                    // WiFi updates can leave an older skins partition in place.
+                    if (skin_image_show(objects.ui_skin_image, skin)
+                        || (older != skin && skin_image_show(objects.ui_skin_image, older)))
                     {
-                        // the skins partition is older than the firmware, updates over WiFi don't change it
-                        skin_len = ui_get_skin_image(skin_get_older((uint8_t)update->Value));
+                        current_skin_image = skin;
                     }
-                    if (skin_len == 0)
+                    else
                     {
-                        skin_len = ui_get_skin_image(AMP_SKIN_TONEXAMPBLACK);
-                    }
-                    if (skin_len == 0)
-                    {
-                        // the picture before may not be mapped any more
-                        lv_img_set_src(objects.ui_skin_image, NULL);
-                        lv_obj_invalidate(objects.ui_skin_image);
-                    }
-
-                    if (skin_len > 0)
-                    {
-                        // build the image descriptor
-                        // Copy the 4-byte header
-                        memcpy((void*)&skin_img_dsc.header, (void*)skin_data_map_ptr, sizeof(lv_img_header_t));  
-
-                        // debug code
-                        //ESP_LOGI(TAG, "Skin CF:%d Width:%d Height:%d", (int)skin_img_dsc.header.cf, (int)skin_img_dsc.header.w, (int)skin_img_dsc.header.h);
-
-                        // set the size
-                        skin_img_dsc.data_size = skin_len - sizeof(lv_img_header_t);
-
-                        // set the data
-                        skin_img_dsc.data = (const uint8_t*)((uint8_t*)skin_data_map_ptr + sizeof(lv_img_header_t));
-                        
-                        lv_img_set_src(objects.ui_skin_image, &skin_img_dsc);
+                        current_skin_image = 0xFFFF;
+                        skin_image_show(objects.ui_skin_image, AMP_SKIN_TONEXAMPBLACK);
                     }
                 }
             }
@@ -1343,11 +1211,6 @@ void display_init(i2c_master_bus_handle_t bus_handle, SemaphoreHandle_t I2CMutex
     {
         UI_ShowToast((char*)ui_text((restart_reason_get() == RESTART_POWER) ? "Restarted: the voltage was too low" : "Restarted after an error"));
     }
-
-    memset((void*)&SkinTOC, 0, sizeof(SkinTOC));
-     
-    // load skin table of contents
-    ui_load_skin_toc();
 
 #if CONFIG_LV_USE_LOG
     // register log handler for lvgl

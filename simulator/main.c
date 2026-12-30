@@ -88,7 +88,9 @@ static void init_ui(void)
     static lv_indev_drv_t input;
 
     lv_init();
-    lv_disp_draw_buf_init(&buffer, draw_buffer, NULL, WIDTH * HEIGHT);
+    // Match WS43B's 12-line draw buffer when checking partial refreshes.
+    int lines = getenv("TLX_WS43B_BUFFER") ? 12 : HEIGHT;
+    lv_disp_draw_buf_init(&buffer, draw_buffer, NULL, WIDTH * lines);
     lv_disp_drv_init(&display);
     display.hor_res = WIDTH;
     display.ver_res = HEIGHT;

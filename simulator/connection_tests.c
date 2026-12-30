@@ -132,7 +132,7 @@ void control_reset_sync_complete(void) {}
 void midi_feedback_mark_parameter_source(midi_feedback_source_t source, uint16_t param, float value) {}
 void midi_feedback_clear_parameter_source(midi_feedback_source_t source, uint16_t param, float value) {}
 void midi_feedback_queue_parameter(midi_feedback_source_t source, uint16_t param, float value) {}
-void event_log_add(uint8_t event, uint16_t detail) {}
+void event_log_add(tLogType type, uint8_t value) {}
 
 static void run_usb(const tMoment* script, int count)
 {

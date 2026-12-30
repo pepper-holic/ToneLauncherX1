@@ -6,6 +6,7 @@
 #include "control.h"
 #include "skin_match.h"
 #include "skin_names.h"
+#include "skin_tonenet.inc"
 
 #define WORDS_LENGTH    (2 * MAX_PRESET_NAME_LENGTH + 3)
 
@@ -198,6 +199,44 @@ static const tSkinWords* find_similar(const char* words)
     return NULL;
 }
 
+// These hashes use the original title, including punctuation and case.
+// Do not turn a recognized pedal into an amp or discard a specific variant.
+static uint8_t match_tonenet(const char* name, uint8_t fallback)
+{
+    if (!ToneCorrectable[fallback])
+    {
+        return fallback;
+    }
+    uint32_t hash = HASH_START;
+    for (size_t i = 0; name[i] != 0; i++)
+    {
+        if (i >= MAX_PRESET_NAME_LENGTH - 1)
+        {
+            return fallback;
+        }
+        hash = (hash ^ (uint8_t)name[i]) * HASH_FACTOR;
+    }
+    size_t low = 0;
+    size_t high = sizeof(ToneIds);
+    while (low < high)
+    {
+        size_t mid = low + (high - low) / 2;
+        if (ToneHashes[mid] == hash)
+        {
+            return ToneFamilies[ToneIds[mid]];
+        }
+        if (ToneHashes[mid] < hash)
+        {
+            low = mid + 1;
+        }
+        else
+        {
+            high = mid;
+        }
+    }
+    return fallback;
+}
+
 uint8_t skin_match_name(const char* name)
 {
     char words[WORDS_LENGTH];
@@ -218,9 +257,6 @@ uint8_t skin_match_name(const char* name)
         get_words(name, true, words);
         found = find_words(words);
     }
-    if (found != NULL)
-    {
-        return found->skin;
-    }
-    return is_any_pedal(words) ? PEDAL_SKIN_TONEXPEDAL : AMP_SKIN_TONEXAMPBLACK;
+    uint8_t fallback = found != NULL ? found->skin : (is_any_pedal(words) ? PEDAL_SKIN_TONEXPEDAL : AMP_SKIN_TONEXAMPBLACK);
+    return match_tonenet(name, fallback);
 }
