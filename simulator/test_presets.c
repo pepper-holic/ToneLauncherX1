@@ -104,6 +104,22 @@ static bool is_notice_shown(uint8_t order_index)
     return is_shown;
 }
 
+// the current preset and the one before it change places, as in the settings in the browser
+static bool is_notice_after_new_order(void)
+{
+    uint8_t* order = control_get_preset_order();
+    uint8_t current = (uint8_t)control_get_current_preset_order_index();
+    uint8_t preset = order[current];
+
+    order[current] = order[current - 1];
+    order[current - 1] = preset;
+    bool is_shown = is_notice_shown(current - 1);
+    order[current - 1] = order[current];
+    order[current] = preset;
+    is_notice_shown(current);
+    return is_shown;
+}
+
 // a footswitch or MIDI changes the preset, while something hides its name
 static int test_notice(const char* directory)
 {
@@ -129,6 +145,8 @@ static int test_notice(const char* directory)
     click(TAB_AMP_X, 40);
     failures += check(lv_tabview_get_tab_act(objects.ui_settings_tab_view) == STAGE_AMP, "what lies below can still be touched");
     run_for(NOTICE_TIME);
+    failures += check(is_screen_complete(), "it leaves nothing behind");
+    failures += check(!is_notice_after_new_order(), "a new order of the presets doesn't change the preset");
     lv_scr_load(objects.screen1);
     run_for(500);
 

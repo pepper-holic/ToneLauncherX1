@@ -27,13 +27,13 @@ static bool is_preset_visible(void)
 }
 
 // always the same size, with the number at the same place, so that it is calm while going through the presets
-static void show_preset(uint32_t order_index)
+static void show_preset(uint32_t preset)
 {
     char name[MAX_PRESET_NAME_LENGTH];
     char number[NUMBER_LENGTH];
 
-    control_get_preset_name((uint8_t)control_get_current_preset_index(), name);
-    lv_snprintf(number, sizeof(number), "%d", (int)order_index + usb_get_first_preset_index_for_connected_modeller());
+    control_get_preset_name((uint8_t)preset, name);
+    lv_snprintf(number, sizeof(number), "%d", (int)control_get_current_preset_order_index() + usb_get_first_preset_index_for_connected_modeller());
 
     lv_obj_t* number_label = display_toast(number);
     lv_obj_t* toast = lv_obj_get_parent(number_label);
@@ -53,7 +53,8 @@ static void refresh(lv_timer_t* timer)
 {
     static uint32_t last = UINT32_MAX;
     static uint32_t told = UINT32_MAX;
-    uint32_t now = control_get_current_preset_order_index();
+    // not its number, which also changes when the presets are put in another order
+    uint32_t now = control_get_current_preset_index();
 
     // the name comes right after the number, so wait until the next time
     bool is_settled = (now == last);
