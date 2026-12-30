@@ -182,6 +182,12 @@ static int test_skin_scroll(const char* directory, lv_obj_t* popup)
     failures += check(lv_obj_is_valid(popup), "a swipe in a short list doesn't choose a picture");
     drag(300, 420, 150);
     failures += check(lv_obj_is_valid(popup) && (lv_obj_get_scroll_y(list) <= 1), "a short list stays where it is");
+    swipe(500, 200, 200);
+    failures += check(lv_obj_is_valid(popup), "a swipe sideways doesn't choose a picture");
+    if (!lv_obj_is_valid(popup))
+    {
+        return failures;
+    }
     click(400, 84);
     run_for(600);
     if (rows)

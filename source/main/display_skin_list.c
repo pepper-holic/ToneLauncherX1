@@ -46,6 +46,9 @@ static void (*previous_monitor)(lv_disp_drv_t*, uint32_t, uint32_t);
 static lv_obj_t *grid;
 static bool tracking_grid, cancel_selection;
 
+#define MAX_TAP_MOVE    20          // sideways. Up and down it scrolls
+static lv_coord_t press_x;
+
 void display_skin_list_filter_touch(lv_indev_data_t *data)
 {
     static lv_point_t start, last;
@@ -159,10 +162,27 @@ static void choose_skin(uint8_t skin)
     close_clicked(NULL);
 }
 
+static lv_coord_t get_finger_x(void)
+{
+    lv_point_t point;
+    lv_indev_get_point(lv_indev_get_act(), &point);
+    return point.x;
+}
+
+static void picture_pressed(lv_event_t* e)
+{
+    press_x = get_finger_x();
+}
+
+static bool is_tap(void)
+{
+    return !cancel_selection && (LV_ABS(get_finger_x() - press_x) <= MAX_TAP_MOVE);
+}
+
 static void skin_clicked(lv_event_t* e)
 {
     uint8_t skin = (uint8_t)(uintptr_t)lv_event_get_user_data(e);
-    if (skin == SKIN_AUTOMATIC || !cancel_selection)
+    if (skin == SKIN_AUTOMATIC || is_tap())
         choose_skin(skin);
 }
 
@@ -251,6 +271,7 @@ static void create_cell(uint8_t position)
     lv_obj_set_style_border_width(cell, 0, LV_PART_MAIN);
     lv_obj_set_style_border_color(cell, lv_color_hex(COLOR_ACCENT), LV_PART_MAIN);
     lv_obj_set_style_radius(cell, CORNER_RADIUS, LV_PART_MAIN);
+    lv_obj_add_event_cb(cell, picture_pressed, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(cell, skin_clicked, LV_EVENT_CLICKED, (void*)(uintptr_t)skin);
     cells[skin] = cell;
 }
@@ -448,8 +469,10 @@ static void draw_rows(lv_event_t* e)
 
 static void row_clicked(lv_event_t* e)
 {
-    if (cancel_selection)
+    if (!is_tap())
+    {
         return;
+    }
     lv_point_t point;
     lv_area_t area;
     lv_indev_get_point(lv_indev_get_act(), &point);
@@ -512,6 +535,7 @@ static void open_rows(void)
     lv_obj_add_flag(content, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_PRESS_LOCK);
     lv_obj_add_event_cb(content, cover_rows, LV_EVENT_COVER_CHECK, NULL);
     lv_obj_add_event_cb(content, draw_rows, LV_EVENT_DRAW_MAIN, NULL);
+    lv_obj_add_event_cb(content, picture_pressed, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(content, row_clicked, LV_EVENT_CLICKED, NULL);
     loader = lv_timer_create(prefetch, 16, NULL);
 }
