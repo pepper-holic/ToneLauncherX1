@@ -4,6 +4,7 @@ from pathlib import Path
 import zlib
 import struct
 import argparse
+import re
 
 # List of input binary files
 # Must match indexes/order with controller code!    
@@ -139,6 +140,67 @@ def compressor():
         return compress
 
 
+# Opaque, ready-to-blit WS43B list rows. Keep the source image blocks
+# independent of the list layout so older TLZ4 readers can still use them.
+COLUMNS, CELL_WIDTH, HEIGHT = 4, 194, 84
+WIDTH = COLUMNS * CELL_WIDTH
+PANEL = 0x2104  # COLOR_PANEL in RGB565
+BACKGROUND = 0x1082
+
+
+def mix(a, b, alpha):
+    color = 0
+    for shift, mask in ((11, 31), (5, 63), (0, 31)):
+        x, y = (a >> shift) & mask, (b >> shift) & mask
+        color |= ((x * alpha + y * (255 - alpha) + 128) // 255) << shift
+    return color
+
+
+def paint_cell(row, column, raw):
+    # Same four samples and alpha as display_skin_list.c's legacy shrink().
+    source = memoryview(raw)[4:]
+    width = (len(source) // 3) // 133
+    w, h = width * 176 // 397, 133 * 176 // 397
+    origin = column * CELL_WIDTH
+    for y in range(3, HEIGHT - 3):
+        inset = 4 if y in (3, HEIGHT - 4) else 3
+        start = (y * WIDTH + origin + inset) * 2
+        length = CELL_WIDTH - inset * 2
+        row[start:start + length * 2] = struct.pack("<H", PANEL) * length
+    for y in range(h):
+        line = (y * 132 // h) * width * 3
+        dest = ((y + (HEIGHT - h) // 2) * WIDTH + origin + (CELL_WIDTH - w) // 2) * 2
+        for x in range(w):
+            left = line + (x * (width - 1) // w) * 3
+            a, b = struct.unpack_from("<HxH", source, left)
+            c, d = struct.unpack_from("<HxH", source, left + width * 3)
+            color = mix(mix(a, b, 127), mix(c, d, 127), 127)
+            struct.pack_into("<H", row, dest + x * 2, mix(color, PANEL, source[left + 2]))
+
+
+def append_rows(result, folder):
+    main = Path(__file__).resolve().parents[2] / "main"
+    enum = (main / "control.h").read_text(encoding="utf-8").split("enum Skins")[1].split("SKIN_MAX")[0]
+    names = re.findall(r"^\s*((?:AMP|PEDAL)_SKIN_\w+),", enum, re.M)
+    order = (main / "skin_order.c").read_text(encoding="utf-8").split("SkinOrder[]")[1].split("};")[0]
+    ids = [names.index(name) for name in re.findall(r"(?:AMP|PEDAL)_SKIN_\w+", order)]
+    if len(names) != len(files) or sorted(ids) != [i for i, f in enumerate(files) if f not in MERGED]:
+        raise ValueError("SkinOrder, enum and file list disagree")
+    count = (len(ids) + COLUMNS - 1) // COLUMNS
+    result.extend(bytes(-len(result) % 4))
+    # Reuse only the offset words in the legacy area, never the lengths.
+    struct.pack_into("<4s4xI4xI4x", result, 32, b"ROW1", len(result), count)
+    index = len(result)
+    result.extend(bytes(count * 8))
+    for i in range(count):
+        group = ids[i * COLUMNS:(i + 1) * COLUMNS]
+        row = bytearray(struct.pack("<H", BACKGROUND) * (WIDTH * HEIGHT))
+        for column, skin in enumerate(group):
+            paint_cell(row, column, (folder / files[skin]).read_bytes())
+        struct.pack_into("<4sI", result, index + i * 8, bytes(group).ljust(4, b"\xff"), zlib.crc32(row))
+        result.extend(row)
+
+
 def build(folder):
     if not 0 < len(files) <= MAX_FILES:
         raise ValueError("Too many skin IDs")
@@ -158,6 +220,7 @@ def build(folder):
             places[name] = (len(result), len(block), len(raw), zlib.crc32(raw))
             result.extend(block)
         ENTRY.pack_into(result, LEGACY_SIZE + i * ENTRY.size, *places[name])
+    append_rows(result, folder)
     if len(result) > PARTITION_SIZE:
         raise ValueError(f"Skins exceed partition by {len(result) - PARTITION_SIZE} bytes")
     struct.pack_into("<4s4xI4xI4xI4x", result, 0, b"TLZ4", 1, len(files), len(result))

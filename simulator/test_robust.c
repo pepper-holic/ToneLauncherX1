@@ -8,6 +8,7 @@
 #include "display_dialog.h"
 #include "display_performance.h"
 #include "display_preset_list.h"
+#include "display_skin_list.h"
 #include "display_device.h"
 #include "fonts/ui_fonts.h"
 #include "sim_screen.h"
@@ -85,6 +86,9 @@ static void open_and_close_all(void)
     run_for(200);
     display_dialog_close();
     run_for(200);
+    display_skin_list_open();
+    run_for(160);
+    click(720, 30);
     display_preset_list_open();
     run_for(200);
     click(720, 30);
