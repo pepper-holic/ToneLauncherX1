@@ -39,6 +39,12 @@
 18. **웹에서 쓸 수 없는 이름을 저장하던 문제** - `web/script.js`
     띄어쓰기나 한글이 든 mDNS 이름과 너무 긴 블루투스 이름을 저장 전에 알려 줍니다. 페달이 늦게 준비돼도 적던 내용이 지워지지 않습니다.
 
+## 3.5인치와 앰프 그림
+
+- JC3248W535에서는 공연 모드에서 길게 눌러도 나가지 않거나 바로 다시 열리는 사례가 있습니다. 짧게 여러 번 누르는 대신 아래 가운데를 움직이지 않고 누르고 메인 화면이 보이면 손을 떼세요. 재현할 때는 보드와 펌웨어 버전, 화면이 잠깐이라도 전환됐는지 알려 주세요.
+- Waveshare 3.5B는 빌드와 PC 시험까지 확인했습니다. 실기 화면 방향, 터치 위치, 전원을 다시 켠 뒤의 동작과 페달 연결은 확인이 필요합니다. [설치 안내](docs/Linux.ko.md)
+- 프리셋 이름이 모호하면 원하는 그림과 다를 수 있습니다. 직접 고른 그림은 같은 이름에 적용됩니다. 새 그림이 목록에 없으면 앱만 업데이트했는지 확인하세요. [그림 목록](docs/skins.md)
+
 ## 남은 것
 
 1. **웹 설정 화면에 로그인이 없음**
@@ -80,6 +86,12 @@
 - 메모에는 자주 쓰는 한글 2350자를 쓸 수 있습니다. 그 밖의 드문 글자는 LCD에 네모로 보입니다.
 
 ## In English
+
+### Compact boards and pictures
+
+- On JC3248W535 a long press may fail to leave performance mode or the screen may reopen immediately. Hold the bottom center button still and lift when the main screen appears. Report the board, firmware version and whether the main screen appeared briefly.
+- Waveshare 3.5B has build and simulator coverage. Check orientation, touch alignment, power cycling and pedal connectivity on hardware. [Installation guide](docs/Linux.md)
+- Ambiguous names can select unexpected pictures. Manual choices apply to the exact name. If artwork is missing after an app-only update, check the installed skin pack. [Gallery](docs/skins.md)
 
 **Open points**
 - The web page of the controller has no login, and the first WiFi password is always `12345678`. Change it.

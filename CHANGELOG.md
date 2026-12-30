@@ -10,6 +10,18 @@
 
 맨 앞이 0이면 베타입니다.
 
+## 다음 릴리스 · Unreleased
+
+- Linux에서 Docker로 펌웨어를 빌드하고 USB로 기록할 수 있습니다. SDL2 시뮬레이터와 화면 없는 테스트도 지원합니다. (#2, #3)
+- 앰프와 페달 그림을 LZ4로 압축하고 목록의 미리보기를 PSRAM에 캐시합니다. 새 그림과 목록을 쓰려면 앱과 스킨을 함께 설치하세요. (#6–8)
+- JC3248W535와 Waveshare 3.5B의 가로 화면을 실험적으로 지원합니다. 두 보드의 빌드가 다릅니다. (#9)
+- ToneNET 제목의 대소문자와 기호 차이를 보정하고, 브랜드와 모델이 분명한 경우와 808 부스터가 포함된 이름의 그림 선택을 개선했습니다. (#8, #10, #11)
+
+- Build and flash over USB with Docker on Linux. Run the SDL2 simulator and headless tests. (#2, #3)
+- Pictures use lossless LZ4 compression and the list caches preview rows in PSRAM. Install the matching app and skin pack together for updated artwork and previews. (#6–8)
+- Experimental landscape support for JC3248W535 and Waveshare 3.5B, each with a separate build. (#9)
+- ToneNET matching handles case and symbol variations and improves picture selection for clear brand/model pairs and names containing an 808 boost. (#8, #10, #11)
+
 ## 0.1.3 (2026-12-29)
 - 프리셋 이름에 맞는 앰프 그림을 훨씬 잘 찾음. ToneNET에서 많이 쓰는 줄임말(TRCK, MRSH, FMAN 등), 오타 한 글자, 붙여 쓴 이름도 알아봄
 - 비슷한 그림을 브랜드마다 대표 한두 장으로 줄이고, 새 앰프 그림 7장(베이스 앰프 3장 포함)을 넣음. 못 알아본 이름에는 "Tone Launcher X1" 앰프나 페달이 나옴. 직접 골라 둔 그림이 없어졌으면 비슷한 대표 그림이 나옴
