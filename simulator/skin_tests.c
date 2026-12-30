@@ -103,6 +103,12 @@ static void test_names_of_tonenet(void)
 
 static void test_tonenet_catalog(void)
 {
+    check(skin_match_name("Plattinos MASA 2C+ 808") == AMP_SKIN_MESAMARKWOOD, "808 boost with amp");
+    check(skin_match_name("Friedman\u00ae BE-100 Deluxe HBE") == AMP_SKIN_FRIEDMANN, "brand and model");
+    check(skin_match_name("Friedman BE100 Deluxe HBE") == AMP_SKIN_FRIEDMANN, "normalized model");
+    check(skin_match_name("JHS 808 Stock") == PEDAL_SKIN_IBANEZGREEN, "808 without amp");
+    check(skin_match_name("TS808") == PEDAL_SKIN_IBANEZGREEN, "explicit pedal");
+    check(skin_match_name("UR Vintage creamy VOX AC 30") == AMP_SKIN_AC30, "merged AC30 variant");
     // ToneNET rows 59 and 78 specify Mark Wood and EVH. Other titles still use model rules.
     check((skin_match_name("EV 5050 II Gain Test") == AMP_SKIN_5150)
         && (skin_match_name("MES MKIICP LD Lead Test") == AMP_SKIN_MESAMARKV), "model rules outside the catalog");

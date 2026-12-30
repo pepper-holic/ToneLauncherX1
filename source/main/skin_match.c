@@ -254,9 +254,9 @@ static uint8_t lookup_tone(uint32_t hash, const uint32_t* hashes, const uint8_t*
     return 0;
 }
 
-static uint8_t match_tonenet(const char* name, uint8_t fallback)
+static uint8_t match_tonenet(const char* name, uint8_t fallback, bool weak_pedal)
 {
-    if (!ToneCorrectable[fallback])
+    if (!weak_pedal && !ToneCorrectable[fallback])
         return fallback;
 
     uint32_t raw = HASH_START;
@@ -294,5 +294,7 @@ uint8_t skin_match_name(const char* name)
         found = find_words(words);
     }
     uint8_t fallback = found != NULL ? found->skin : (is_any_pedal(words) ? PEDAL_SKIN_TONEXPEDAL : AMP_SKIN_TONEXAMPBLACK);
-    return skin_get_merged(match_tonenet(name, fallback));
+    // A bare 808 can describe a boost in front of an amp. Keep explicit TS/OD models.
+    bool weak_pedal = fallback == PEDAL_SKIN_IBANEZGREEN && found != NULL && strcmp(found->words, " 808 ") == 0;
+    return skin_get_merged(match_tonenet(name, fallback, weak_pedal));
 }

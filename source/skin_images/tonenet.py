@@ -86,6 +86,48 @@ def split_catalog(catalog, records, rules):
     return normalized, exact
 
 
+# Only trust a brand paired with a specific model. A brand alone can
+# describe a cabinet or a reference tone rather than the captured amp.
+MODELS = {
+    "FRIEDMANN": ("friedman", "be 100|be 50|hbe|butterslax|twin sister|jel 100|dirty shirley|pink taco|runt 50|ss 100|pt 20"),
+    "JCM": ("marshall", "jcm 800|jcm 900|jcm 2000"),
+    "AC30": ("vox", "ac 30"),
+    "FENDERTWIN": ("fender", "twin reverb"),
+    "SOLDANO": ("soldano", "slo 100|slo 30"),
+    "MESABOOGIEDUAL": ("mesa", "dual rectifier|dual recto"),
+    "DIEZEL": ("diezel", "vh 4|herbert"),
+}
+
+
+def model_skin(title):
+    words = " " + " ".join(re.findall("[a-z]+|[0-9]+", title.lower())) + " "
+    if re.search(" (fractal|syn|synergy|m b) ", words):
+        return None
+    brands = [(skin, models) for skin, (brand, models) in MODELS.items()
+              if f" {brand} " in words]
+    if len(brands) == 1:
+        skin, models = brands[0]
+        if re.search(f" ({models}) ", words):
+            return skin
+    return None
+
+
+def refine_models(catalog, records, choices):
+    # Preserve same-family variants and titles shared by amps and pedals.
+    kinds = defaultdict(set)
+    for row in records:
+        kinds[row[2]].add(row[5])
+    for title, types in kinds.items():
+        h = fnv(title.encode())
+        if types != {"amp"} or h not in catalog:
+            continue
+        skin = model_skin(title)
+        if skin:
+            family = choices.index(skin) + 1
+            if choices[catalog[h] - 1] not in FAMILIES[family - 1].split():
+                catalog[h] = family
+
+
 def generate():
     hashes, ids = (DATA / "amp_catalog.inc").read_text().split("title_ids")
     hashes = re.findall(r"0x[0-9a-f]+u", hashes)
@@ -122,6 +164,7 @@ def generate():
                 count += 1
     print(count, "variant titles")
     records = rows(FULL)
+    refine_models(catalog, records, choices)
     rules = normalization_rules(records)
     normalized, exact = split_catalog(catalog, records, rules)
     print(len(catalog), "originals,", len(normalized), "normalized keys,", len(exact), "exact exceptions")
@@ -152,7 +195,7 @@ def generate():
     (MAIN / "skin_tonenet.inc").write_text(text)
 
 
-def evaluate(lib):
+def evaluate(lib, full=False):
     match = ctypes.CDLL(str(lib)).skin_match_name
     match.restype = ctypes.c_uint8
     match.argtypes = [ctypes.c_char_p]
@@ -164,8 +207,15 @@ def evaluate(lib):
     def image_id(skin):
         name = skin.removeprefix("AMP_SKIN_")
         return aliases.get(name, name.lower())
-    sample = rows(SAMPLE)
+    sample = rows(FULL if full else SAMPLE)
     results = [(row[5], row[6], skins[match(row[2].encode()[:33])]) for row in sample]
+    if full:
+        # Measure consistency with the title rules separately from the uploader's artwork.
+        models = {family.split()[0]: family.split() for family in FAMILIES}
+        pairs = [(model_skin(row[2]), skin.removeprefix("AMP_SKIN_"))
+                 for row, (kind, _, skin) in zip(sample, results) if kind == "amp"]
+        known = [(model, skin) for model, skin in pairs if model]
+        print("brand/model agreement", sum(skin in models[model] for model, skin in known), "/", len(known))
     amps = [(image, skin) for kind, image, skin in results if kind == "amp"]
     mapped = [(image, skin) for image, skin in amps if image in families]
     print("amp", len(amps), "generic", sum(s == "AMP_SKIN_TONEXAMPBLACK" for _, s in amps),
@@ -180,15 +230,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--generate", action="store_true")
     parser.add_argument("--library", type=Path, help="score an existing matcher shared library")
+    parser.add_argument("--full", action="store_true", help="score the full ToneNET catalog")
     args = parser.parse_args()
     if args.generate:
         generate()
     elif args.library:
-        evaluate(args.library.resolve())
+        evaluate(args.library.resolve(), args.full)
     else:
         with tempfile.TemporaryDirectory() as tmp:
             lib = Path(tmp) / "matcher.so"
             subprocess.run(["cc", "-shared", "-fPIC", "-O2", "-I", ROOT / "simulator/stubs",
                             MAIN / "skin_match.c", MAIN / "skin_merge.c", MAIN / "skin_names.c", MAIN / "skin_words.c",
                             "-o", lib], check=True)
-            evaluate(lib)
+            evaluate(lib, args.full)
