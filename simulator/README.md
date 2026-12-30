@@ -19,7 +19,7 @@ C 파일 수정 후에는 빌드와 CTest 명령을 다시 실행합니다. 자�
 
 ### 디스플레이 없이 테스트하기
 
-CTest는 기본 시험 9개를 창 없이 실행합니다. [펌웨어 빌드](../README.ko.md#직접-빌드) 후 `source/managed_components/`에 JSON 파서, 생성기와 jsmn이 있으면 CMake 설정과 빌드를 다시 실행하세요. 열 번째 시험인 `control_tests`가 추가됩니다.
+CTest는 기본 시험 10개를 창 없이 실행합니다. [펌웨어 빌드](../README.ko.md#직접-빌드) 후 `source/managed_components/`에 JSON 파서, 생성기와 jsmn이 있으면 CMake 설정과 빌드를 다시 실행하세요. 열 번째 시험인 `control_tests`가 추가됩니다.
 
 | 시험 이름 | 확인하는 내용 |
 |---|---|
@@ -30,8 +30,10 @@ CTest는 기본 시험 9개를 창 없이 실행합니다. [펌웨어 빌드](..
 | `feedback_tests` | MIDI 컨트롤러로 되돌려 보내는 값 |
 | `usb_tests` | 가상 페달 메시지, 손상된 데이터, 재연결 |
 | `connection_tests` | 페달을 뽑았다 꽂기, 와이파이가 꺼지는 때 |
+| `flush_tests` | LCD 갱신 영역과 프레임 전송 |
 | `control_tests` (선택) | 설정, 프리셋 이동, 세트리스트, 웹 백업 복원, 풋스위치, MIDI |
 | `ui` | 순서대로 화면 조작, 글자 표시, `simulator/build/pictures/`에 화면 저장 |
+| `ui_compact` | 3.5인치 노브 숫자 표시, 그래프 조작, 화면 전환 중 터치 끊김 |
 | `personas` | 조작 습관이 다른 다섯 사용자의 반복 입력 |
 
 USB만 시험하려면 `ctest --test-dir simulator/build --output-on-failure -R '^usb_tests$'`를 실행합니다. 실패한 시험만 재실행하려면 전체 CTest 명령 끝에 `--rerun-failed`를 붙입니다. 자세한 로그는 `simulator/build/Testing/Temporary/LastTest.log`에 있습니다.
@@ -42,6 +44,13 @@ USB만 시험하려면 `ctest --test-dir simulator/build --output-on-failure -R 
 
 ```bash
 ./simulator/build/simulator
+```
+
+Linux에서 3.5인치 화면을 미리 보려면 보드에 맞는 명령을 실행합니다. 기존 800×480 UI를 480×320으로 축소해 창을 채우고 마우스 좌표를 원래 화면으로 변환합니다. 가로와 세로 축소 비율이 다릅니다. 패널 회전과 QSPI 전송 속도는 시뮬레이션하지 않습니다.
+
+```bash
+./simulator/build/simulator --board JC3248W535
+./simulator/build/simulator --board WS35B
 ```
 
 화면이 비어 있거나 스킨을 찾지 못하면 현재 폴더에서 `source/skin_images/16bit/skins.bin`을 읽을 수 있는지 확인하세요. 그래픽 세션이 없는 서버에서는 위의 CTest를 사용합니다.

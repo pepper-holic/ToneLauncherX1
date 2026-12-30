@@ -297,3 +297,8 @@ void display_eq_refresh(void)
     }
     show_settings();
 }
+
+bool display_eq_is_dragging(void)
+{
+    return is_dragging && is_open();
+}

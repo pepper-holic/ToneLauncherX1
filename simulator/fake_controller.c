@@ -197,6 +197,10 @@ void control_request_config_reset(uint32_t groups)
 // tonex_params.c. Only the parameters that are read directly have a value here
 #define FAKE_RATE_PARAM         1
 static tModellerParameter fake_params[TONEX_GLOBAL_LAST] = {
+    [TONEX_PARAM_EQ_BASS] = {5, 0, 10, "EQ BASS"},
+    [TONEX_PARAM_EQ_MID] = {5, 0, 10, "EQ MID"},
+    [TONEX_PARAM_EQ_MIDQ] = {0.7f, 0.2f, 3.0f, "EQ MIDQ"},
+    [TONEX_PARAM_EQ_TREBLE] = {5, 0, 10, "EQ TREBLE"},
     [TONEX_PARAM_EQ_BASS_FREQ] = {300, 75, 600, "EQ BFREQ"},
     [TONEX_PARAM_EQ_MID_FREQ] = {750, 150, 5000, "EQ MIDFREQ"},
     [TONEX_PARAM_EQ_TREBLE_FREQ] = {1900, 1000, 4000, "EQ TFREQ"},
@@ -360,8 +364,20 @@ void action_enable_skin_edit(lv_event_t* e)
 }
 void action_keyboard_ok(lv_event_t* e) {}
 void action_preset_description_pressed(lv_event_t* e) {}
-void action_value_clicked(lv_event_t* e) {}
-void action_value_keyboard_ok(lv_event_t* e) {}
+static uint32_t value_entry_requests;
+uint32_t fake_controller_value_entries(void) { return value_entry_requests; }
+void action_value_clicked(lv_event_t* e)
+{
+    value_entry_requests++;
+    char text[24];
+    snprintf(text, sizeof(text), "%g", atof(lv_label_get_text(lv_event_get_target(e))));
+    lv_textarea_set_text(objects.ui_settings_text_entry, text);
+    lv_obj_clear_flag(objects.ui_settings_dialog, LV_OBJ_FLAG_HIDDEN);
+}
+void action_value_keyboard_ok(lv_event_t* e)
+{
+    lv_obj_add_flag(objects.ui_settings_dialog, LV_OBJ_FLAG_HIDDEN);
+}
 
 // the switches are not simulated
 void action_parameter_changed(lv_event_t* e)

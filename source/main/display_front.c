@@ -213,7 +213,7 @@ static void knob_touched(lv_event_t* e)
     {
         display_knob_tapped(knob->value);
     }
-    if (!display_knob_zoom_is_held(e))
+    if (!display_knob_zoom_is_held(e, false))
     {
         return;
     }
@@ -310,6 +310,7 @@ void display_front_add_knob(lv_obj_t* name, lv_obj_t* slider, lv_obj_t* value, i
     lv_obj_set_parent(value, caption);
     lv_obj_set_width(value, VALUE_WIDTH);
     lv_obj_set_ext_click_area(value, 8);
+    display_knob_zoom_bind_value(value);
     set_value_style(value);
     show_knob(knob);
 }

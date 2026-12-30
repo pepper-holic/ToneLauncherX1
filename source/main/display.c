@@ -77,6 +77,7 @@ limitations under the License.
 #include "midi_control.h"
 #include "tonex_params.h"
 #include "platform_common.h"
+#include "display_main.h"
 
 static const char *TAG = "app_display";
 
@@ -205,6 +206,9 @@ void __attribute__((unused, weak)) display_lvgl_touch_cb(lv_indev_drv_t * drv, l
     {
         data->state = LV_INDEV_STATE_REL;
     }
+#if CONFIG_BOARD_AXS15231B
+    display_main_filter_touch(data);
+#endif
 }
 
 /****************************************************************************

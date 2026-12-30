@@ -6,6 +6,7 @@
 #include "display_stage.h"
 #include "preset_favorites.h"
 #include "test_tools.h"
+#include "sim_screen.h"
 #include "tests.h"
 
 #define NOTICE_TIME     3500        // msec, a little longer than it stays
@@ -19,7 +20,10 @@ static int test_list(const char* directory)
     save_screenshot(directory, "1_main");
     uint32_t children = lv_obj_get_child_cnt(lv_scr_act());
 
-    click(106, 418);
+    if (sim_compact)
+        interrupted_click(106, 418, 100, 110);
+    else
+        click(106, 418);
     save_screenshot(directory, "2_list");
     failures += check(lv_obj_get_child_cnt(lv_scr_act()) == children + 1, "List button opens the list");
     click(720, 33);

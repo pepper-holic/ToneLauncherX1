@@ -1,6 +1,8 @@
 /*
  Desktop simulator for the 800x480 UI.
    simulator.exe              interactive window
+   simulator --board WS35B or --board JC3248W535   Linux 480x320 preview
+   simulator --test-compact DIR   test the numeric knob readout
    simulator.exe --manual DIR pictures for the manual
    simulator.exe --test DIR   clicks through the UI, saves screenshots, exit code 0 on success
    simulator.exe --personas N people with different habits, N is the start of the random numbers
@@ -17,6 +19,8 @@
 #include "lvgl.h"
 #include "ui.h"
 #include "display_menu.h"
+#include "display_main.h"
+#include "display_knob_zoom.h"
 #include "fake_controller.h"
 #include "sim_screen.h"
 #include "sim_tick.h"
@@ -31,6 +35,7 @@ lv_point_t sim_pointer;
 bool sim_is_pressed;
 uint32_t sim_test_time;
 static bool is_test;
+bool sim_compact;
 #ifdef _WIN32
 static HWND window;
 tBitmapInfo565 sim_bitmap_info = {
@@ -59,10 +64,16 @@ uint32_t sim_tick_ms(void)
 
 static void flush(lv_disp_drv_t* driver, const lv_area_t* area, lv_color_t* colors)
 {
-    int width = lv_area_get_width(area);
-    for (int y = area->y1; y <= area->y2; y++, colors += width)
+    if (driver->direct_mode)
     {
-        memcpy(&sim_framebuffer[y * WIDTH + area->x1], colors, width * sizeof(lv_color_t));
+        area = driver->draw_ctx->clip_area;
+        colors += area->y1 * WIDTH + area->x1;
+    }
+    int width = lv_area_get_width(area);
+    int stride = driver->direct_mode ? WIDTH : width;
+    for (int y = area->y1; y <= area->y2; y++)
+    {
+        memcpy(&sim_framebuffer[y * WIDTH + area->x1], colors + (y - area->y1) * stride, width * sizeof(lv_color_t));
     }
 #ifdef _WIN32
     if (window != NULL)
@@ -79,6 +90,8 @@ static void read_pointer(lv_indev_drv_t* driver, lv_indev_data_t* data)
 {
     data->point = sim_pointer;
     data->state = sim_is_pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    if (sim_compact)
+        display_main_filter_touch(data);
 }
 
 static void init_ui(void)
@@ -95,6 +108,7 @@ static void init_ui(void)
     display.hor_res = WIDTH;
     display.ver_res = HEIGHT;
     display.draw_buf = &buffer;
+    display.direct_mode = sim_compact && lines == HEIGHT;
     display.flush_cb = flush;
     lv_disp_drv_register(&display);
 
@@ -176,20 +190,29 @@ static int run_window(void)
 }
 
 #else
-static int run_window(void)
+static int run_window(bool compact, bool ws35b)
 {
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
     {
         fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
     }
-    SDL_Window* window = SDL_CreateWindow("Tonex Controller 4.3B Simulator",
-        SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WIDTH, HEIGHT, 0);
-    SDL_Surface* frame = sim_surface();
-    SDL_Surface* screen = window ? SDL_GetWindowSurface(window) : NULL;
+    const int width = compact ? 480 : WIDTH;
+    const int height = compact ? 320 : HEIGHT;
+    const char* title = ws35b ? "Tone Launcher X1 - Waveshare 3.5B (480x320)" :
+                        compact ? "Tone Launcher X1 - JC3248W535 (480x320)" : "Tonex Controller 4.3B Simulator";
+    SDL_Window* window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+        width, height, 0);
+    SDL_Renderer* renderer = window ? SDL_CreateRenderer(window, -1, 0) : NULL;
+    SDL_Texture* frame = renderer ? SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGB565,
+        SDL_TEXTUREACCESS_STREAMING, WIDTH, HEIGHT) : NULL;
     int result = 1;
+    if (compact && frame)
+    {
+        SDL_SetTextureScaleMode(frame, SDL_ScaleModeLinear);
+    }
 
-    while (screen && frame)
+    while (frame)
     {
         SDL_Event event;
         while (SDL_PollEvent(&event))
@@ -206,15 +229,18 @@ static int run_window(void)
         }
         int x, y;
         sim_is_pressed = (SDL_GetMouseState(&x, &y) & SDL_BUTTON_LMASK) != 0;
-        sim_pointer.x = LV_CLAMP(0, x, WIDTH - 1);
-        sim_pointer.y = LV_CLAMP(0, y, HEIGHT - 1);
+        // Map the center of each preview pixel back into the LVGL framebuffer.
+        sim_pointer.x = (2 * LV_CLAMP(0, x, width - 1) + 1) * WIDTH / (2 * width);
+        sim_pointer.y = (2 * LV_CLAMP(0, y, height - 1) + 1) * HEIGHT / (2 * height);
         lv_timer_handler();
         if (dirty)
         {
-            if (SDL_BlitSurface(frame, NULL, screen, NULL) || SDL_UpdateWindowSurface(window))
+            if (SDL_UpdateTexture(frame, NULL, sim_framebuffer, WIDTH * sizeof(lv_color_t)) ||
+                SDL_RenderCopy(renderer, frame, NULL, NULL))
             {
                 break;
             }
+            SDL_RenderPresent(renderer);
             dirty = false;
         }
         SDL_Delay(STEP_MS);
@@ -224,7 +250,8 @@ done:
     {
         fprintf(stderr, "SDL: %s\n", SDL_GetError());
     }
-    SDL_FreeSurface(frame);
+    SDL_DestroyTexture(frame);
+    SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
     return result;
@@ -233,10 +260,25 @@ done:
 
 int main(int argc, char** argv)
 {
+    bool compact_test = argc >= 3 && strcmp(argv[1], "--test-compact") == 0;
+    sim_compact = compact_test;
+#ifndef _WIN32
+    bool ws35b = false;
+    if (argc > 1 && strcmp(argv[1], "--board") == 0)
+    {
+        ws35b = argc == 3 && strcmp(argv[2], "WS35B") == 0;
+        sim_compact = argc == 3 && (ws35b || strcmp(argv[2], "JC3248W535") == 0 || strcmp(argv[2], "JC3248W") == 0);
+        if (!sim_compact && (argc != 3 || strcmp(argv[2], "WS43B") != 0))
+        {
+            fprintf(stderr, "Usage: %s --board WS43B|WS35B|JC3248W535\n", argv[0]);
+            return 2;
+        }
+    }
+#endif
     bool is_english = (argc == 4) && (strcmp(argv[3], "--english") == 0);
     bool is_manual = (argc >= 3) && (strcmp(argv[1], "--manual") == 0);
     bool is_personas = (argc >= 3) && (strcmp(argv[1], "--personas") == 0);
-    is_test = is_personas || is_manual || ((argc >= 3) && (strcmp(argv[1], "--test") == 0));
+    is_test = compact_test || is_personas || is_manual || ((argc >= 3) && (strcmp(argv[1], "--test") == 0));
     setvbuf(stdout, NULL, _IONBF, 0);
     if (is_test)
     {
@@ -245,6 +287,8 @@ int main(int argc, char** argv)
     }
     // their clock starts again at 0, as on a board that is on for 49 days
     sim_test_time = is_personas ? UINT32_MAX - 300000 : 0;
+    if (sim_compact)
+        display_knob_zoom_use_numeric();
     init_ui();
     if (is_personas)
     {
@@ -254,5 +298,13 @@ int main(int argc, char** argv)
     {
         return take_manual_shots(argv[2]);
     }
-    return is_test ? run_tests(argv[2]) : run_window();
+    if (is_test)
+    {
+        return run_tests(argv[2]);
+    }
+#ifdef _WIN32
+    return run_window();
+#else
+    return run_window(sim_compact, ws35b);
+#endif
 }

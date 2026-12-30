@@ -11,6 +11,7 @@
 #include "screens.h"
 #include "usb_comms.h"
 #include "display_knobs.h"
+#include "display_knob_zoom.h"
 #include "display_device.h"
 #include "display_dialog.h"
 #include "display_help.h"
@@ -112,6 +113,7 @@ void display_menu_init(void)
     tab_changed(NULL);
     display_tool_add_line(display_create_tool(bar, "?", "Help", LV_HOR_RES - HEADER_CLOSE_WIDTH - HELP_WIDTH, HELP_WIDTH, BAR_HEIGHT, help_clicked));
     display_tool_add_line(display_create_tool(bar, LV_SYMBOL_CLOSE, "Close", LV_HOR_RES - HEADER_CLOSE_WIDTH, HEADER_CLOSE_WIDTH, BAR_HEIGHT, close_clicked));
+    display_knob_zoom_guard_toolbar(bar);
     lv_obj_add_flag(objects.ui_closeimage, LV_OBJ_FLAG_HIDDEN);
 
     // value entry dialog must stay on top of the new buttons

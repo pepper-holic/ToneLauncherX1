@@ -27,6 +27,24 @@
           ]
         }
       }
+    },
+    {
+      "name": "JC3248W535",
+      "binaryDir": "build_jc3248w",
+      "cacheVariables": {
+        "SDKCONFIG_DEFAULTS": "sdkconfig.defaults;sdkconfig.jc3248w",
+        "SDKCONFIG": "build_jc3248w/sdkconfig",
+        "IDF_TARGET": "esp32s3"
+      }
+    },
+    {
+      "name": "WS35B",
+      "binaryDir": "build_ws35b",
+      "cacheVariables": {
+        "SDKCONFIG_DEFAULTS": "sdkconfig.defaults;sdkconfig.ws35b",
+        "SDKCONFIG": "build_ws35b/sdkconfig",
+        "IDF_TARGET": "esp32s3"
+      }
     }
   ]
 }

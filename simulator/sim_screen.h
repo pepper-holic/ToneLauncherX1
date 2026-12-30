@@ -28,4 +28,5 @@ SDL_Surface* sim_surface(void);
 extern lv_color_t sim_framebuffer[WIDTH * HEIGHT];
 extern lv_point_t sim_pointer;
 extern bool sim_is_pressed;
+extern bool sim_compact;
 extern uint32_t sim_test_time;

@@ -1,6 +1,7 @@
 #ifndef _DISPLAY_ECHO_H
 #define _DISPLAY_ECHO_H
 
+#include <stdbool.h>
 #include "lvgl.h"
 
 typedef enum
@@ -16,5 +17,7 @@ void display_echo_create(tEcho id, lv_coord_t x, lv_coord_t width);
 
 // call regularly. The graphs follow the sliders of the knobs
 void display_echo_refresh(void);
+
+bool display_reverb_is_dragging(void);
 
 #endif

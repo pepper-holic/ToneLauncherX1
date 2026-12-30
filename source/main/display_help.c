@@ -4,6 +4,7 @@
 */
 
 #include "sdkconfig.h"
+#include "board_name.h"
 
 
 #include "esp_app_desc.h"
@@ -68,14 +69,14 @@ void display_about_open(void)
     const char* version = esp_app_get_description()->version;
     const tHelpPage korean = {"톤발사대X1", {
         {"버전", version},
-        {"기기", "ToneX One, Waveshare 4.3B"},
+        {"기기", "ToneX One, " DISPLAY_BOARD_NAME},
         {"포크", "Tonex Controller (Greg Smith)"},
         {"라이선스", "Apache License 2.0"},
         {"글꼴", "Pretendard, SIL OFL 1.1"},
         {"상표", "TONEX는 IK Multimedia의 등록 상표이며, 이 제품은 IK Multimedia와 관계가 없음"}}};
     const tHelpPage english = {"Tone Launcher X1", {
         {"Version", version},
-        {"Devices", "ToneX One, Waveshare 4.3B"},
+        {"Devices", "ToneX One, " DISPLAY_BOARD_NAME},
         {"Fork of", "Tonex Controller (Greg Smith)"},
         {"License", "Apache License 2.0"},
         {"Font", "Pretendard, SIL OFL 1.1"},
