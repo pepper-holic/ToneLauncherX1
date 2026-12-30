@@ -18,6 +18,7 @@
 #include "display_language.h"
 #include "display_main.h"
 #include "display_menu.h"
+#include "display_notice.h"
 #include "display_reset.h"
 #include "display_save.h"
 #include "display_tone_sync.h"
@@ -98,6 +99,7 @@ void display_menu_init(void)
 
     display_main_init();
     display_tone_sync_init();
+    display_notice_init();
 
     lv_obj_t* bar = display_create_bar(objects.settings, LV_VER_RES - BAR_HEIGHT, BAR_HEIGHT, false);
     reset = display_create_tool(bar, LV_SYMBOL_TRASH, "Reset", 0, RESET_WIDTH, BAR_HEIGHT, reset_clicked);

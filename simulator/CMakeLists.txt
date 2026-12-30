@@ -9,7 +9,7 @@ file(GLOB_RECURSE LVGL_SOURCES ${SRC}/components/lvgl__lvgl/src/*.c)
 file(GLOB UI_SOURCES ${UI}/*.c)
 
 add_executable(simulator main.c test_tools.c test_main.c test_save.c test_presets.c test_stage.c test_knobs.c test_settings.c test_features.c test_robust.c test_personas.c manual_shots.c fake_controller.c fake_main_screen.c
-    ${SRC}/main/display_menu.c ${SRC}/main/display_widgets.c ${SRC}/main/display_tool.c ${SRC}/main/display_scene_card.c ${SRC}/main/display_scene_row.c ${SRC}/main/display_save.c
+    ${SRC}/main/display_menu.c ${SRC}/main/display_notice.c ${SRC}/main/display_widgets.c ${SRC}/main/display_tool.c ${SRC}/main/display_scene_card.c ${SRC}/main/display_scene_row.c ${SRC}/main/display_save.c
     ${SRC}/main/display_korean.c ${SRC}/main/display_preset_list.c ${SRC}/main/display_performance.c ${SRC}/main/display_setlist.c ${SRC}/main/display_lock.c ${SRC}/main/display_language.c ${SRC}/main/display_device.c ${SRC}/main/display_reset.c ${SRC}/main/display_details.c ${SRC}/main/display_keyboard.c ${SRC}/main/hangul_input.c ${SRC}/main/display_case.c ${SRC}/main/ui_language.c ${SRC}/main/setlist.c
     ${SRC}/main/display_dialog.c ${SRC}/main/display_cabinet.c ${SRC}/main/display_mic_field.c ${SRC}/main/display_mic_icon.c ${SRC}/main/display_speaker.c ${SRC}/main/mic_perspective.c ${SRC}/main/display_backup.c
     ${SRC}/main/tone_scenes.c ${SRC}/main/tone_memory.c ${SRC}/main/event_log.c ${SRC}/main/display_tone_sync.c ${SRC}/main/solo_boost.c fake_nvs.c ${SRC}/main/display_param.c ${SRC}/main/display_plate.c ${SRC}/main/display_slider.c ${SRC}/main/display_dial.c ${SRC}/main/display_knobs.c ${SRC}/main/display_knob_zoom.c ${SRC}/main/display_knob_tap.c ${SRC}/main/display_toggle.c

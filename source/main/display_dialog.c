@@ -166,7 +166,7 @@ static void toast_deleted(lv_event_t* e)
     }
 }
 
-void display_toast(const char* text)
+lv_obj_t* display_toast(const char* text)
 {
     if (toast != NULL)
     {
@@ -184,6 +184,7 @@ void display_toast(const char* text)
     lv_obj_set_style_pad_ver(toast, 14, LV_PART_MAIN);
     lv_obj_add_event_cb(toast, toast_deleted, LV_EVENT_DELETE, NULL);
 
-    display_create_label(toast, text, COLOR_ON_LIGHT);
+    lv_obj_t* label = display_create_label(toast, text, COLOR_ON_LIGHT);
     lv_obj_del_delayed(toast, TOAST_TIME);
+    return label;
 }

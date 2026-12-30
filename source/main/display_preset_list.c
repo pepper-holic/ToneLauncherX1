@@ -175,6 +175,11 @@ static void help_clicked(lv_event_t* e)
     display_help_open(HELP_LIST);
 }
 
+bool display_preset_list_is_open(void)
+{
+    return overlay != NULL;
+}
+
 void display_preset_list_open(void)
 {
     if (overlay != NULL)

@@ -227,6 +227,11 @@ static void create_presets(void)
     }
 }
 
+bool display_setlist_is_open(void)
+{
+    return overlay != NULL;
+}
+
 void display_setlist_open(void)
 {
     if (overlay != NULL)

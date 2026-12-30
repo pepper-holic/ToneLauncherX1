@@ -27,8 +27,8 @@ bool display_check_preset(uint32_t preset);
 // closes the popup, for LV_EVENT_CLICKED
 void display_dialog_close_clicked(lv_event_t* e);
 
-// short message at the top, that goes away by itself and doesn't block touches. The text is shown as it is
-void display_toast(const char* text);
+// short message at the top, that goes away by itself and doesn't block touches. The text is shown as it is. Returns the label
+lv_obj_t* display_toast(const char* text);
 
 // a choice over the whole width, with its text at the left
 lv_obj_t* display_dialog_add_row(lv_obj_t* dialog, const char* text, uint32_t color, lv_event_cb_t callback);

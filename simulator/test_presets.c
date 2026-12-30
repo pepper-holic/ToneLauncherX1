@@ -1,10 +1,15 @@
 #include "esp_err.h"
 #include "lvgl.h"
+#include "screens.h"
 #include "control.h"
 #include "display_performance.h"
+#include "display_stage.h"
 #include "preset_favorites.h"
 #include "test_tools.h"
 #include "tests.h"
+
+#define NOTICE_TIME     3500        // msec, a little longer than it stays
+#define TAB_AMP_X       550
 
 static int test_list(const char* directory)
 {
@@ -90,6 +95,59 @@ static int test_performance(const char* directory)
     return failures;
 }
 
+static bool is_notice_shown(uint8_t order_index)
+{
+    control_request_preset_index(order_index);
+    run_for(500);
+    bool is_shown = lv_obj_get_child_cnt(lv_layer_sys()) > 0;
+    run_for(NOTICE_TIME);
+    return is_shown;
+}
+
+// a footswitch or MIDI changes the preset, while something hides its name
+static int test_notice(const char* directory)
+{
+    int failures = 0;
+
+    run_for(NOTICE_TIME);
+    failures += check(!is_notice_shown(2), "the main screen shows the preset itself");
+
+    lv_tabview_set_act(objects.ui_settings_tab_view, STAGE_GATE, LV_ANIM_OFF);
+    lv_scr_load(objects.settings);
+    run_for(500);
+    failures += check(lv_obj_get_child_cnt(lv_layer_sys()) == 0, "opening the settings tells nothing");
+    failures += check(is_notice_shown(4), "the settings tell which preset it is now");
+    failures += check(lv_obj_get_child_cnt(lv_layer_sys()) == 0, "but not for long");
+    failures += check(!is_notice_shown(4), "the same preset again is nothing new");
+    control_request_preset_index(2);
+    run_for(500);
+    save_screenshot(directory, "notice");
+    control_request_preset_index(19);
+    run_for(500);
+    save_screenshot(directory, "notice_long_name");
+    failures += check(lv_obj_get_child_cnt(lv_layer_sys()) == 1, "the next one replaces it");
+    click(TAB_AMP_X, 40);
+    failures += check(lv_tabview_get_tab_act(objects.ui_settings_tab_view) == STAGE_AMP, "what lies below can still be touched");
+    run_for(NOTICE_TIME);
+    lv_scr_load(objects.screen1);
+    run_for(500);
+
+    click(106, 418);
+    failures += check(is_notice_shown(3), "the list tells it too");
+    click(720, 33);
+    display_performance_open();
+    run_for(200);
+    failures += check(!is_notice_shown(5), "performance mode shows the preset itself");
+    click(92, 42);
+    failures += check(is_notice_shown(4), "but the setlist hides it");
+    click(740, 33);
+    hold(400, 410, 800);
+    failures += check(!display_performance_is_open() && !is_notice_shown(3), "back on the main screen");
+    control_request_preset_index(4);
+    run_for(200);
+    return failures;
+}
+
 int test_presets(const char* directory)
 {
     int failures = 0;
@@ -97,5 +155,6 @@ int test_presets(const char* directory)
     failures += test_list(directory);
     failures += test_favorites(directory);
     failures += test_performance(directory);
+    failures += test_notice(directory);
     return failures;
 }

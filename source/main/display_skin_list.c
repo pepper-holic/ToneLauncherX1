@@ -146,6 +146,11 @@ static void create_cell(lv_obj_t* list, uint8_t position)
     cells[skin] = cell;
 }
 
+bool display_skin_list_is_open(void)
+{
+    return overlay != NULL;
+}
+
 void display_skin_list_open(void)
 {
     if (overlay != NULL)
