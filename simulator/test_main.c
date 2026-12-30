@@ -12,6 +12,8 @@
 #include "display_performance.h"
 #include "fake_controller.h"
 #include "test_tools.h"
+#include "esp_partition.h"
+#include "skin_image.h"
 #include "tests.h"
 
 #define CHAIN_Y     249
@@ -169,10 +171,55 @@ static int test_skin_list(const char* directory)
     return failures;
 }
 
+// Mutate only the in-memory copy. Leave legacy packs usable for UI tests.
+static int test_skin_blocks(void)
+{
+    const esp_partition_t* part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, 0x40, "skins");
+    if (!part || part->size < 816 || memcmp(part->data, "TLZ4", 4) != 0)
+    {
+        return 0;
+    }
+    tSkinImage main_slot = {0};
+    tSkinImage temporary = {0};
+    lv_img_header_t header;
+    uint8_t* data = part->data;
+    uint32_t offset;
+    memcpy(&offset, data + 800, sizeof(offset));
+    if (!skin_image_open(&main_slot, 0, &header) || offset > part->size - 3)
+    {
+        skin_image_close(&main_slot);
+        return check(false, "first compressed picture is valid");
+    }
+    int failures = 0;
+    uint8_t original[3];
+    memcpy(original, data + offset, sizeof(original));
+    memset(data + offset, 0, sizeof(original));
+    failures += check(!skin_image_open(&temporary, 0, &header), "reject zero match distance");
+    memcpy(data + offset, original, sizeof(original));
+
+    // Version, count, file size, block offset, stored size, raw size, CRC.
+    const size_t fields[] = {8, 16, 24, 800, 804, 808, 812};
+    bool rejected = true;
+    for (size_t i = 0; i < sizeof(fields) / sizeof(fields[0]); i++)
+    {
+        data[fields[i] + 3] ^= 0x80;
+        rejected &= skin_image_open(&temporary, 0, &header) == NULL;
+        data[fields[i] + 3] ^= 0x80;
+    }
+    failures += check(rejected, "reject damaged skin metadata and checksums");
+    failures += check(skin_image_open(&temporary, 0, &header) && temporary.buffer != main_slot.buffer
+        && memcmp(main_slot.buffer, temporary.buffer, 4 + header.w * header.h * 3) == 0,
+        "separate display and thumbnail buffers survive a failed load");
+    skin_image_close(&temporary);
+    skin_image_close(&main_slot);
+    return failures;
+}
+
 static int test_skins(const char* directory)
 {
     int failures = 0;
     bool is_valid = true;
+    failures += test_skin_blocks();
 
     for (uint32_t skin = 0; skin < SKIN_MAX; skin++)
     {

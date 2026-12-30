@@ -22,7 +22,7 @@ from build_skins import MERGED
 ROOT = Path(__file__).resolve().parents[3]
 BINARIES = ROOT / "source" / "skin_images"
 WORKERS = 4
-MAX_FILES = 100
+MAX_FILES = 255
 TRUE_COLOR_ALPHA = 5
 
 # names in the EEZ Studio projects, in the order of the enum in control.h

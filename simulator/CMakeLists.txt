@@ -8,7 +8,7 @@ set(UI ${SRC}/main/ui_generated_800x480land)
 file(GLOB_RECURSE LVGL_SOURCES ${SRC}/components/lvgl__lvgl/src/*.c)
 file(GLOB UI_SOURCES ${UI}/*.c)
 
-add_executable(simulator main.c test_tools.c test_main.c test_save.c test_presets.c test_stage.c test_knobs.c test_settings.c test_features.c test_robust.c test_personas.c manual_shots.c fake_controller.c fake_main_screen.c
+add_executable(simulator skin_partition.c ${SRC}/main/skin_image.c main.c test_tools.c test_main.c test_save.c test_presets.c test_stage.c test_knobs.c test_settings.c test_features.c test_robust.c test_personas.c manual_shots.c fake_controller.c fake_main_screen.c
     ${SRC}/main/display_menu.c ${SRC}/main/display_widgets.c ${SRC}/main/display_tool.c ${SRC}/main/display_scene_card.c ${SRC}/main/display_scene_row.c ${SRC}/main/display_save.c
     ${SRC}/main/display_korean.c ${SRC}/main/display_preset_list.c ${SRC}/main/display_performance.c ${SRC}/main/display_setlist.c ${SRC}/main/display_lock.c ${SRC}/main/display_language.c ${SRC}/main/display_device.c ${SRC}/main/display_reset.c ${SRC}/main/display_details.c ${SRC}/main/display_keyboard.c ${SRC}/main/hangul_input.c ${SRC}/main/display_case.c ${SRC}/main/ui_language.c ${SRC}/main/setlist.c
     ${SRC}/main/display_dialog.c ${SRC}/main/display_cabinet.c ${SRC}/main/display_mic_field.c ${SRC}/main/display_mic_icon.c ${SRC}/main/display_speaker.c ${SRC}/main/mic_perspective.c ${SRC}/main/display_backup.c
@@ -81,6 +81,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_test(NAME ui COMMAND simulator --test "${CMAKE_CURRENT_BINARY_DIR}/pictures")
     add_test(NAME personas COMMAND simulator --personas 1)
     set_tests_properties(ui personas PROPERTIES WORKING_DIRECTORY "${SRC}/..")
+    # mallinfo2 counts glibc's per-thread freelist as live allocations.
+    # Keep the heap-growth assertion independent of the order of UI tests.
+    set_tests_properties(ui PROPERTIES ENVIRONMENT "GLIBC_TUNABLES=glibc.malloc.tcache_count=0")
 endif()
 
 option(SANITIZE "stop at each wrong memory access" OFF)

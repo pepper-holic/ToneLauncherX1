@@ -10,9 +10,6 @@
 #include "control.h"
 #include "skin_image.h"
 
-#define SKINS_FILE      "source/skin_images/16bit/skins.bin"
-#define SKIN_COUNT      SKIN_MAX
-
 typedef struct
 {
     lv_obj_t** icon;
@@ -30,40 +27,7 @@ static const tIcon Icons[] = {
 
 bool fake_controller_show_skin(uint32_t skin)
 {
-    static uint8_t* data;
-    static lv_img_dsc_t image;
-    uint32_t entry[2];
-    FILE* file = fopen(SKINS_FILE, "rb");
-
-    if ((file == NULL) || (skin >= SKIN_COUNT))
-    {
-        printf("no skin %u in %s\n", (unsigned)skin, SKINS_FILE);
-        if (file != NULL)
-        {
-            fclose(file);
-        }
-        return false;
-    }
-    fseek(file, skin * sizeof(entry), SEEK_SET);
-    bool is_read = fread(entry, sizeof(entry), 1, file) == 1;
-    if (is_read)
-    {
-        lv_img_set_src(objects.ui_skin_image, NULL);
-        lv_img_cache_invalidate_src(&image);
-        free(data);
-        data = malloc(entry[1]);
-        fseek(file, entry[0], SEEK_SET);
-        is_read = (data != NULL) && (fread(data, entry[1], 1, file) == 1);
-    }
-    fclose(file);
-    if (is_read)
-    {
-        memcpy(&image.header, data, sizeof(image.header));
-        image.data = data + sizeof(image.header);
-        image.data_size = entry[1] - sizeof(image.header);
-        lv_img_set_src(objects.ui_skin_image, &image);
-    }
-    return is_read && (image.header.h == 133) && (image.data_size == image.header.w * image.header.h * LV_IMG_PX_SIZE_ALPHA_BYTE);
+    return skin < SKIN_MAX && skin_image_show(objects.ui_skin_image, (uint8_t)skin);
 }
 
 void action_effect_icon_clicked(lv_event_t* e)
@@ -93,41 +57,4 @@ void action_effect_icon_clicked(lv_event_t* e)
             lv_obj_add_state(*Icons[i].enable_switch, LV_STATE_CHECKED);
         }
     }
-}
-
-static uint8_t* opened;
-
-const uint8_t* skin_image_open(uint8_t skin, lv_img_header_t* header)
-{
-    uint32_t entry[2];
-    FILE* file = fopen(SKINS_FILE, "rb");
-
-    skin_image_close();
-    if (file == NULL)
-    {
-        return NULL;
-    }
-    fseek(file, skin * sizeof(entry), SEEK_SET);
-    if (fread(entry, sizeof(entry), 1, file) == 1)
-    {
-        opened = malloc(entry[1]);
-        fseek(file, entry[0], SEEK_SET);
-        if (fread(opened, entry[1], 1, file) != 1)
-        {
-            skin_image_close();
-        }
-    }
-    fclose(file);
-    if (opened == NULL)
-    {
-        return NULL;
-    }
-    memcpy(header, opened, sizeof(*header));
-    return opened + sizeof(*header);
-}
-
-void skin_image_close(void)
-{
-    free(opened);
-    opened = NULL;
 }
