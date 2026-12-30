@@ -29,6 +29,14 @@ test('events are described with the preset, the number and the time', () => {
     assert.ok(page.describeEvent({ ...event, TYPE: 2, VALUE: 7, COUNT: 1 }).endsWith('(7)'));
 });
 
+test('a Bluetooth failure tells the step, the reason and the search', () => {
+    const page = load('web/events.js');
+    const event = { TYPE: 13, VALUE: 1, DETAIL: 133 * 256 + 24, COUNT: 2, START: 7, SECONDS: 29 };
+    assert.strictEqual(page.describeEvent(event), '블루투스 연결에 실패함 (이유 1-133, 찾는 데 24초) ×2');
+    assert.strictEqual(page.describeEvent({ ...event, VALUE: 0, DETAIL: 0, COUNT: 1 }), '블루투스 연결에 실패함');
+    assert.strictEqual(page.describeEvent({ ...event, TYPE: 14, VALUE: 0, DETAIL: 40, COUNT: 1 }), '블루투스 장치를 늦게 찾음 (찾는 데 40초)');
+});
+
 test('memory that is nearly used up is told', () => {
     const page = load('web/events.js');
     const memory = { INTERNAL: 45000, BLOCK: 31000, EXTERNAL: 2100000, STACK: 1200, TASK: 'Dsp' };

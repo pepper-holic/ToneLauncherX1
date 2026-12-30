@@ -21,7 +21,8 @@ typedef enum
     LOG_BOOST_LEFT_ON,
     LOG_PEDAL_LOST,
     LOG_BLUETOOTH_LOST,
-    LOG_BLUETOOTH_FAILED,
+    LOG_BLUETOOTH_FAILED,       // value and detail as in bluetooth_log.c
+    LOG_BLUETOOTH_SEARCHED,
     LOG_TYPE_COUNT
 } tLogType;
 
@@ -34,7 +35,7 @@ typedef struct
     uint16_t count;             // of the same event in a row
     uint8_t type;
     uint8_t value;
-    uint16_t reserved;
+    uint16_t detail;            // of the last one. 0 in notes from before there was one
 } tLogEntry;
 
 // call once at startup, before the other tasks
@@ -42,6 +43,7 @@ void event_log_load(void);
 
 // thread safe
 void event_log_add(tLogType type, uint8_t value);
+void event_log_add_detail(tLogType type, uint8_t value, uint16_t detail);
 uint16_t event_log_get_all(tLogEntry* entries);     // newest first, EVENT_LOG_SIZE entries. Returns their number
 uint16_t event_log_get_start(void);
 

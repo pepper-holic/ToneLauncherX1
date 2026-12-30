@@ -116,7 +116,7 @@ static void test_full_log(void)
     }
     for (int index = 0; index < EVENT_LOG_SIZE; index++)
     {
-        event_log_add(LOG_BLUETOOTH_FAILED, (uint8_t)(100 + index % 2));
+        event_log_add_detail(LOG_BLUETOOTH_FAILED, (uint8_t)(100 + index % 2), UINT16_MAX);
     }
     memset(crash_caught.reason, 'x', sizeof(crash_caught.reason) - 1);
     memset(crash_caught.addresses, 0xFF, sizeof(crash_caught.addresses));

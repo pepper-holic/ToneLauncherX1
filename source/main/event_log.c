@@ -77,6 +77,11 @@ void event_log_load(void)
 
 void event_log_add(tLogType type, uint8_t value)
 {
+    event_log_add_detail(type, value, 0);
+}
+
+void event_log_add_detail(tLogType type, uint8_t value, uint16_t detail)
+{
     uint32_t seconds = (uint32_t)(esp_timer_get_time() / MICROSECONDS);
     uint16_t count = 1;
 
@@ -88,11 +93,12 @@ void event_log_add(tLogType type, uint8_t value)
     {
         last->count += last->count < UINT16_MAX;
         last->seconds = seconds;
+        last->detail = detail;
         count = last->count;
     }
     else
     {
-        Log.entries[Log.next] = (tLogEntry){.seconds = seconds, .start = Log.start, .count = 1, .type = (uint8_t)type, .value = value};
+        Log.entries[Log.next] = (tLogEntry){.seconds = seconds, .start = Log.start, .count = 1, .type = (uint8_t)type, .value = value, .detail = detail};
         Log.next = (Log.next + 1) % EVENT_LOG_SIZE;
     }
     portEXIT_CRITICAL(&lock);

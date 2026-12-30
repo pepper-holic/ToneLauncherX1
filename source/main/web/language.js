@@ -199,6 +199,9 @@ const ENGLISH = {
     '페달 연결이 끊김': 'Pedal connection lost',
     '블루투스 연결이 끊김': 'Bluetooth connection lost',
     '블루투스 연결에 실패함': 'Bluetooth connection failed',
+    '블루투스 장치를 늦게 찾음': 'Bluetooth device found late',
+    '찾는 데 {0}초': 'search {0} s',
+    '이유 {0}': 'reason {0}',
     '알 수 없음 ({0})': 'Unknown ({0})',
     '이번에 켠 뒤 {0}': '{0} after this start',
     '{0}번 전에 켰을 때': '{0} starts ago,'

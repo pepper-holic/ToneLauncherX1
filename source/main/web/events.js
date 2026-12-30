@@ -12,14 +12,26 @@ const EVENT_TEXTS = {
     10: 'Boost가 켜진 채로 꺼졌음',
     11: '페달 연결이 끊김',
     12: '블루투스 연결이 끊김',
-    13: '블루투스 연결에 실패함'
+    13: '블루투스 연결에 실패함',
+    14: '블루투스 장치를 늦게 찾음'
 };
 const RESTART_EVENTS = [1, 2];
+const BLUETOOTH_FAILED = 13;
+const BLUETOOTH_SEARCHED = 14;
+
+// as in bluetooth_log.c: the reason and the seconds of the search. Older notes have neither
+function describeBluetooth(event) {
+    const seconds = translate('찾는 데 {0}초', event.DETAIL & 0xFF);
+    if (event.TYPE === BLUETOOTH_SEARCHED) {
+        return ` (${seconds})`;
+    }
+    return event.TYPE === BLUETOOTH_FAILED && event.VALUE > 0 ? ` (${translate('이유 {0}', `${event.VALUE}-${event.DETAIL >> 8}`)}, ${seconds})` : '';
+}
 
 function describeEvent(event) {
     const known = translate(EVENT_TEXTS[event.TYPE] ?? '알 수 없음 ({0})', EVENT_TEXTS[event.TYPE] ? event.VALUE + 1 : event.TYPE);
     // older notes have no reason
-    const text = RESTART_EVENTS.includes(event.TYPE) && event.VALUE > 0 ? `${known} (${event.VALUE})` : known;
+    const text = RESTART_EVENTS.includes(event.TYPE) && event.VALUE > 0 ? `${known} (${event.VALUE})` : known + describeBluetooth(event);
     return event.COUNT > 1 ? `${text} ×${event.COUNT}` : text;
 }
 

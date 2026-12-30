@@ -137,6 +137,7 @@ void web_extras_build_events_json(json_gen_str_t* json)
         json_gen_start_object(json);
         json_gen_obj_set_int(json, "TYPE", entries[index].type);
         json_gen_obj_set_int(json, "VALUE", entries[index].value);
+        json_gen_obj_set_int(json, "DETAIL", entries[index].detail);
         json_gen_obj_set_int(json, "COUNT", entries[index].count);
         json_gen_obj_set_int(json, "START", entries[index].start);
         json_gen_obj_set_int(json, "SECONDS", (int)entries[index].seconds);

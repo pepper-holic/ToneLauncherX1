@@ -45,6 +45,7 @@ limitations under the License.
 #include "main.h"
 #include "control.h"
 #include "bluetooth_name.h"
+#include "bluetooth_log.h"
 #include "event_log.h"
 #include "task_priorities.h"
 #include "midi_control.h"
@@ -80,6 +81,7 @@ static uint8_t MidiCharacteristicUUIDByteReversed[] = {0xF3, 0x6B, 0x10, 0x9D, 0
 #define WATCH_LIMIT                 6                    // intervals without a connection
 #define MAX_DEVICE_NAME_LENGTH      25
 #define MAX_DEVICE_NAMES            10
+#define MICROSECONDS                1000000
 
 // Declare static functions
 static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param);
@@ -824,10 +826,15 @@ static void __attribute__((unused)) gatts_event_handler(esp_gatts_cb_event_t eve
 * RETURN:      
 * NOTES:       
 *****************************************************************************/
-// Starts again from the search. The disconnect event follows
-static void __attribute__((unused)) drop_connection(esp_gatt_if_t gattc_if, uint16_t conn_id)
+static uint32_t get_seconds(void)
 {
-    event_log_add(LOG_BLUETOOTH_FAILED, 0);
+    return (uint32_t)(esp_timer_get_time() / MICROSECONDS);
+}
+
+// Starts again from the search. The disconnect event follows
+static void __attribute__((unused)) drop_connection(esp_gatt_if_t gattc_if, uint16_t conn_id, tBluetoothStep step, uint32_t reason)
+{
+    bluetooth_log_failed(step, reason, get_seconds());
     if (esp_ble_gattc_close(gattc_if, conn_id) != ESP_OK)
     {
         ESP_LOGE(GATTC_TAG, "Close failed");
@@ -883,7 +890,7 @@ static void watch_connection(void* arg)
     if (conn_device_a)
     {
         ESP_LOGW(GATTC_TAG, "Connection got stuck");
-        event_log_add(LOG_BLUETOOTH_FAILED, 0);
+        bluetooth_log_failed(BLUETOOTH_STEP_TIMEOUT, 0, get_seconds());
         esp_ble_gap_disconnect(found_address);
         conn_device_a = false;
         get_service_a = false;
@@ -956,7 +963,7 @@ static void __attribute__((unused)) gattc_profile_a_event_handler(esp_gattc_cb_e
                 //open failed, ignore the first device, connect the second device
                 ESP_LOGE(GATTC_TAG, "connect device failed, status %d", p_data->open.status);
                 conn_device_a = false;
-                event_log_add(LOG_BLUETOOTH_FAILED, 0);
+                bluetooth_log_failed(BLUETOOTH_STEP_OPEN, p_data->open.status, get_seconds());
                 // no disconnect event follows
                 start_scan();
                 break;
@@ -973,7 +980,7 @@ static void __attribute__((unused)) gattc_profile_a_event_handler(esp_gattc_cb_e
             if (mtu_ret)
             {
                 ESP_LOGE(GATTC_TAG, "config MTU error, error code = %x", mtu_ret);
-                drop_connection(gattc_if, p_data->open.conn_id);
+                drop_connection(gattc_if, p_data->open.conn_id, BLUETOOTH_STEP_MTU, mtu_ret);
             }
             break;
 
@@ -990,7 +997,7 @@ static void __attribute__((unused)) gattc_profile_a_event_handler(esp_gattc_cb_e
             if (esp_ble_gattc_search_service(gattc_if, param->cfg_mtu.conn_id, NULL) != ESP_OK)
             {
                 ESP_LOGE(GATTC_TAG, "Failed to start search for UUID");
-                drop_connection(gattc_if, param->cfg_mtu.conn_id);
+                drop_connection(gattc_if, param->cfg_mtu.conn_id, BLUETOOTH_STEP_SERVICES, 0);
             }
             else
             {
@@ -1028,7 +1035,7 @@ static void __attribute__((unused)) gattc_profile_a_event_handler(esp_gattc_cb_e
             if (p_data->search_cmpl.status != ESP_GATT_OK)
             {
                 ESP_LOGE(GATTC_TAG, "Search service failed, error status = %x", p_data->search_cmpl.status);
-                drop_connection(gattc_if, p_data->search_cmpl.conn_id);
+                drop_connection(gattc_if, p_data->search_cmpl.conn_id, BLUETOOTH_STEP_SERVICES, p_data->search_cmpl.status);
                 break;
             }
             
@@ -1109,7 +1116,7 @@ static void __attribute__((unused)) gattc_profile_a_event_handler(esp_gattc_cb_e
 
             if (!is_registered)
             {
-                drop_connection(gattc_if, p_data->search_cmpl.conn_id);
+                drop_connection(gattc_if, p_data->search_cmpl.conn_id, BLUETOOTH_STEP_NO_MIDI, 0);
             }
         
             break;
@@ -1119,7 +1126,7 @@ static void __attribute__((unused)) gattc_profile_a_event_handler(esp_gattc_cb_e
             if (p_data->reg_for_notify.status != ESP_GATT_OK)
             {
                 ESP_LOGE(GATTC_TAG, "reg notify failed, error status =%x", p_data->reg_for_notify.status);
-                drop_connection(gattc_if, gl_profile_tab.conn_id);
+                drop_connection(gattc_if, gl_profile_tab.conn_id, BLUETOOTH_STEP_NOTIFY, p_data->reg_for_notify.status);
                 break;
             }
         
@@ -1190,7 +1197,7 @@ static void __attribute__((unused)) gattc_profile_a_event_handler(esp_gattc_cb_e
 
             if (!is_writing)
             {
-                drop_connection(gattc_if, gl_profile_tab.conn_id);
+                drop_connection(gattc_if, gl_profile_tab.conn_id, BLUETOOTH_STEP_DESCRIPTOR, ret_status);
             }
             break;
         }
@@ -1209,11 +1216,12 @@ static void __attribute__((unused)) gattc_profile_a_event_handler(esp_gattc_cb_e
             if (p_data->write.status != ESP_GATT_OK)
             {
                 ESP_LOGE(GATTC_TAG, "write descr failed, error status = %x", p_data->write.status);
-                drop_connection(gattc_if, gl_profile_tab.conn_id);
+                drop_connection(gattc_if, gl_profile_tab.conn_id, BLUETOOTH_STEP_WRITE, p_data->write.status);
                 break;
             }
             ESP_LOGI(GATTC_TAG, "write descr success");
             ble_central_midi_ready = true;
+            bluetooth_log_ready();
 
             // update UI to show a BT connected
             control_set_bt_status(1);
@@ -1253,6 +1261,10 @@ static void __attribute__((unused)) gattc_profile_a_event_handler(esp_gattc_cb_e
 
             DEBUG_LOG_BT("GATC disconn");
 
+            if (memcmp(p_data->disconnect.remote_bda, found_address, sizeof(found_address)) == 0)
+            {
+                bluetooth_log_disconnected(p_data->disconnect.reason, get_seconds());
+            }
             if (memcmp(p_data->disconnect.remote_bda, gl_profile_tab.remote_bda, 6) == 0)
             {
                 ESP_LOGI(GATTC_TAG, "Device A disconnected");
@@ -1481,6 +1493,7 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                                 {
                                     conn_device_a = true;
                                     idle_intervals = 0;
+                                    bluetooth_log_found(get_seconds());
                                     memcpy(found_address, scan_result->scan_rst.bda, sizeof(found_address));
                                     ESP_LOGI(GATTC_TAG, "Searched device %s", remote_device_names[loop]);
                                     esp_ble_gap_stop_scanning();
@@ -1488,6 +1501,7 @@ static void esp_gap_cb(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *par
                                     if (esp_ble_gattc_open(gl_profile_tab.gattc_if, scan_result->scan_rst.bda, scan_result->scan_rst.ble_addr_type, true) != ESP_OK)
                                     {
                                         ESP_LOGE(GATTC_TAG, "Open failed");
+                                        bluetooth_log_failed(BLUETOOTH_STEP_OPEN, 0, get_seconds());
                                         conn_device_a = false;
                                         start_scan();
                                     }

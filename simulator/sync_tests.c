@@ -4,6 +4,7 @@
 #include <string.h>
 #include "esp_err.h"
 #include "esp_system.h"
+#include "bluetooth_log.h"
 #include "bluetooth_name.h"
 #include "control.h"
 #include "crash_record.h"
@@ -297,6 +298,42 @@ static void test_event_log(void)
     check(is_right && (restart_reason_get() == RESTART_ERROR), "reasons of a restart");
 }
 
+static bool is_newest(tLogType type, uint8_t value, uint16_t detail, uint16_t count)
+{
+    tLogEntry entries[EVENT_LOG_SIZE];
+
+    event_log_get_all(entries);
+    return (entries[0].type == type) && (entries[0].value == value) && (entries[0].detail == detail) && (entries[0].count == count);
+}
+
+static void test_bluetooth_log(void)
+{
+    event_log_add(LOG_PEDAL_LOST, 0);
+    bluetooth_log_failed(BLUETOOTH_STEP_TIMEOUT, 0, 5);
+    check(is_newest(LOG_PEDAL_LOST, 0, 0, 1), "no failure without a footswitch");
+    bluetooth_log_found(24);
+    bluetooth_log_failed(BLUETOOTH_STEP_OPEN, 133, 29);
+    check(is_newest(LOG_BLUETOOTH_FAILED, BLUETOOTH_STEP_OPEN, 133 << 8 | 24, 1), "a failure tells the step, the reason and the search");
+    bluetooth_log_disconnected(22, 29);
+    check(is_newest(LOG_BLUETOOTH_FAILED, BLUETOOTH_STEP_OPEN, 133 << 8 | 24, 1), "the disconnect that follows is no second failure");
+    bluetooth_log_found(31);
+    bluetooth_log_failed(BLUETOOTH_STEP_OPEN, 0x100, 36);
+    check(is_newest(LOG_BLUETOOTH_FAILED, BLUETOOTH_STEP_OPEN, 255 << 8 | 2, 2), "the same step again is one line, with the last reason");
+    bluetooth_log_found(37);
+    bluetooth_log_disconnected(62, 38);
+    check(is_newest(LOG_BLUETOOTH_FAILED, BLUETOOTH_STEP_DISCONNECTED, 62 << 8 | 1, 1), "lost before it was ready");
+    bluetooth_log_found(47);
+    bluetooth_log_ready();
+    check(is_newest(LOG_BLUETOOTH_FAILED, BLUETOOTH_STEP_DISCONNECTED, 62 << 8 | 1, 1), "a short search is nothing to note");
+    bluetooth_log_disconnected(8, 100);
+    check(is_newest(LOG_BLUETOOTH_FAILED, BLUETOOTH_STEP_DISCONNECTED, 62 << 8 | 1, 1), "losing a footswitch that was ready is no failure");
+    bluetooth_log_found(500);
+    bluetooth_log_ready();
+    check(is_newest(LOG_BLUETOOTH_SEARCHED, 0, 255, 1), "a long search is noted, as 255 seconds at most");
+    event_log_load();
+    check(is_newest(LOG_BLUETOOTH_SEARCHED, 0, 255, 1), "it is there after a loss of power");
+}
+
 // the log of version 0.1.3 had 40 entries
 static void test_old_log(void)
 {
@@ -406,6 +443,7 @@ int test_sync(void)
     test_scenes();
     test_boost();
     test_event_log();
+    test_bluetooth_log();
     test_old_log();
     test_crash();
     test_footswitch();
