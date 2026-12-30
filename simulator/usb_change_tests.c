@@ -152,6 +152,31 @@ static void test_load_into_slot(void)
     check(usb_state.toast[0] == 0, "without a message");
     command(USB_COMMAND_LOAD_PRESET_TO_SLOT_A, 40, 0);
     check(usb_state.sent_count == sent + 1, "a preset that doesn't exist is refused");
+
+    // it doesn't arrive: what the pedal still plays is read again, so that undo works
+    memset(payload, 0, sizeof(payload));
+    payload[STATE_LENGTH - TONEX_STATE_OFFSET_END_SLOT_A_PRESET] = 5;
+    payload[STATE_LENGTH - TONEX_STATE_OFFSET_END_CURRENT_SLOT] = A;
+    send_message(0x0306, payload, STATE_LENGTH);
+    send_preset(5, 5);
+    check(tone_snapshot_start_restore(5), "the tone can be undone");
+    tone_snapshot_stop();
+    usb_state.failures_left = 3;
+    sent = usb_state.sent_count;
+    command(USB_COMMAND_LOAD_PRESET_TO_SLOT_A, 4, 0);
+    memset(payload, 0, sizeof(payload));
+    payload[STATE_LENGTH - TONEX_STATE_OFFSET_END_SLOT_A_PRESET] = 5;
+    payload[STATE_LENGTH - TONEX_STATE_OFFSET_END_CURRENT_SLOT] = A;
+    send_message(0x0306, payload, STATE_LENGTH);
+    check(usb_state.sent_count - sent == 5, "after three failed attempts the state and the tone are asked for");
+    send_preset(5, 5);
+    check(tone_snapshot_start_restore(5), "and the tone can still be undone");
+    tone_snapshot_stop();
+
+    // back to the preset before, while another one is on its way
+    command(USB_COMMAND_LOAD_PRESET_TO_SLOT_A, 4, 0);
+    command(USB_COMMAND_LOAD_PRESET_TO_SLOT_A, 5, 0);
+    check(preset_change.preset == 5, "there and back quickly waits for the last one");
     start_at(3);
 }
 
@@ -176,15 +201,18 @@ static void test_commands_during_start(void)
     send_preset(0, 0);
     uint32_t sent = usb_state.sent_count;
     command(USB_COMMAND_SET_PRESET, 6, 0);
+    command(USB_COMMAND_MODIFY_PARAMETER, TONEX_PARAM_CABINET_TYPE, TONEX_CABINET_DISABLED);
     run(5);
-    check((usb_state.sent_count == sent) && (usb_commands_waiting() == 1), "a preset chosen while the names are read waits");
+    check((usb_state.sent_count == sent) && (usb_commands_waiting() == 2), "a preset chosen while the names are read waits");
     for (uint8_t index = 1; index < MAX_PRESETS_TONEX_ONE; index++)
     {
         send_preset(index, index);
     }
     send_preset(3, 50);
+    sent = usb_state.sent_count;
     send_preset(3, 100);
     run(5);
+    check(get_value(TONEX_PARAM_CABINET_TYPE) != TONEX_CABINET_DISABLED, "a knob turned before the first tone is known changes nothing");
     check((usb_commands_waiting() == 0) && (get_sent_byte(TONEX_STATE_OFFSET_END_SLOT_C_PRESET) == 6), "and is selected afterwards");
     answer_preset(6);
     check((usb_state.preset == 6) && (strcmp(usb_state.names[6], "Preset 7") == 0), "with all names in their places");

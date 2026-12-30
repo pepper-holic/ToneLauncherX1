@@ -1574,6 +1574,13 @@ static esp_err_t usb_tonex_one_process_single_message(uint8_t* data, uint16_t le
                         
                         preset_change_details_received();
 
+                        if (!is_synced)
+                        {
+                            // they were set to what the screen showed before the tone was known
+                            usb_commands_clear_values();
+                            solo_boost_pedal_connected();
+                        }
+
                         // make sure we are showing the correct preset as active                
                         control_sync_preset_details(current_preset, preset_name);
 
@@ -1786,7 +1793,7 @@ static void usb_tonex_one_change_preset(uint16_t preset)
 static void usb_tonex_one_load_into_slot(uint16_t preset, Slot slot)
 {
     uint16_t old_preset = usb_tonex_one_get_current_active_preset();
-    bool is_heard = (TonexData->Message.CurrentSlot == slot) && (preset != old_preset);
+    bool is_heard = (TonexData->Message.CurrentSlot == slot) && (preset != usb_tonex_one_get_selected_preset());
 
     ESP_LOGI(TAG, "Loading preset %d to slot %d via MIDI", (int)preset, (int)slot);
     if (is_heard)
@@ -1797,7 +1804,15 @@ static void usb_tonex_one_load_into_slot(uint16_t preset, Slot slot)
     if (usb_tonex_one_set_preset_in_slot(preset, slot, 0, false) != ESP_OK)
     {
         ESP_LOGE(TAG, "Failed to load preset %d", (int)preset);
+        if (is_heard)
+        {
+            preset_change_started(old_preset);
+        }
         state_not_sent();
+        if (is_heard)
+        {
+            usb_tonex_one_request_preset_details(old_preset, 0);
+        }
     }
     else if (is_heard)
     {
@@ -2106,8 +2121,6 @@ static void open_pedal(const cdc_acm_host_device_config_t* config)
 *****************************************************************************/
 void usb_tonex_one_init(class_driver_t* driver_obj)
 {
-    // save the queue handle
-
     // allocate RX buffers in PSRAM
     InputBuffers = heap_caps_malloc(sizeof(tInputBufferEntry) * MAX_INPUT_BUFFERS, MALLOC_CAP_SPIRAM);
     if (InputBuffers == NULL)
@@ -2158,7 +2171,7 @@ void usb_tonex_one_init(class_driver_t* driver_obj)
         // what was touched while the pedal was away must not change its tones now
         usb_commands_clear();
     }
-    // before the first tone is read, no value of the controller means anything. A preset may be chosen already
+    // no value of the controller means anything before the first tone is read. A preset may be chosen already
     usb_commands_clear_values();
     was_connected = true;
 
