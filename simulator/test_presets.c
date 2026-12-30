@@ -142,6 +142,8 @@ static int test_notice(const char* directory)
     control_request_preset_index(2);
     run_for(500);
     save_screenshot(directory, "notice");
+    run_for(1500);
+    failures += check(lv_obj_get_child_cnt(lv_layer_sys()) == 0, "it is gone after two seconds");
     control_request_preset_index(19);
     run_for(500);
     save_screenshot(directory, "notice_long_name");

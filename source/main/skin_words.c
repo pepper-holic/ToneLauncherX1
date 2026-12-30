@@ -97,7 +97,7 @@ const tSkinWords SkinWords[] =
     {" hughes ", AMP_SKIN_HUGHES}, {" kettner ", AMP_SKIN_HUGHES}, {" triamp ", AMP_SKIN_HUGHES}, {" tubemeister ", AMP_SKIN_HUGHES},
     {" grandmeister ", AMP_SKIN_HUGHES}, {" duotone ", AMP_SKIN_HUGHES}, {" randall ", AMP_SKIN_RANDALL}, {" rand ", AMP_SKIN_RANDALL},
     {" satan ", AMP_SKIN_RANDALL}, {" thrasher ", AMP_SKIN_RANDALL}, {" warhead ", AMP_SKIN_RANDALL}, {" brahma ", AMP_SKIN_RANDALL}, {" prs ", AMP_SKIN_PRS},
-    {" paul reed smith ", AMP_SKIN_PRS}, {" archon ", AMP_SKIN_PRS}, {" mt 15 ", AMP_SKIN_PRS}, {" mt 100 ", AMP_SKIN_PRS}, {" hdrx ", AMP_SKIN_PRS},
+    {" paul reed smith ", AMP_SKIN_PRS}, {" archon ", AMP_SKIN_PRS}, {" mt 15 ", AMP_SKIN_PRS}, {" sds m 15 ", AMP_SKIN_PRS}, {" mt 100 ", AMP_SKIN_PRS}, {" hdrx ", AMP_SKIN_PRS},
     {" sonzera ", AMP_SKIN_PRS}, {" hiwatt ", AMP_SKIN_HIWATT}, {" hwat ", AMP_SKIN_HIWATT}, {" dr 103 ", AMP_SKIN_HIWATT}, {" dr 504 ", AMP_SKIN_HIWATT},
     {" sound city ", AMP_SKIN_HIWATT}, {" soundcity ", AMP_SKIN_HIWATT}, {" laney ", AMP_SKIN_LANEY}, {" lionheart ", AMP_SKIN_LANEY},
     {" ironheart ", AMP_SKIN_LANEY}, {" supergroup ", AMP_SKIN_LANEY}, {" vc 30 ", AMP_SKIN_LANEY}, {" klipp ", AMP_SKIN_LANEY},

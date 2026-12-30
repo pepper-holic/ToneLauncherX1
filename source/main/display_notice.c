@@ -15,6 +15,7 @@
 #include "display_widgets.h"
 
 #define REFRESH_PERIOD_MS       100
+#define SHOWN_MS                1500        // shorter than other messages, as it hides what is at the top
 #define NUMBER_LENGTH           12
 #define NOTICE_WIDTH            560
 #define NUMBER_WIDTH            60
@@ -39,6 +40,7 @@ static void show_preset(uint32_t preset)
     lv_obj_t* toast = lv_obj_get_parent(number_label);
     lv_obj_set_style_text_font(number_label, &ui_font_30, LV_PART_MAIN);
     lv_obj_set_width(toast, NOTICE_WIDTH);
+    lv_obj_del_delayed(toast, SHOWN_MS);
 
     lv_obj_t* name_label = lv_label_create(toast);
     lv_label_set_long_mode(name_label, LV_LABEL_LONG_DOT);
