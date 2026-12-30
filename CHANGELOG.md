@@ -10,13 +10,6 @@
 
 맨 앞이 0이면 베타입니다.
 
-## 다음 버전
-- 보드별 리눅스 빌드와 설치, 백업 안내, 그림 85장을 찾아볼 수 있는 목록, 설명서의 3.5인치 부록 추가 (youlsa 님, #12)
-
-In English:
-
-- Guides for building, installing and backing up on Linux for each board, a searchable gallery of the 85 pictures, and an appendix for the 3.5-inch boards in the manual (by youlsa, #12)
-
 ## 0.2.0 (2026-12-30)
 앰프 그림
 - 그림이 85장으로 늘어남. 베이스 앰프를 많이 넣고, 실제 앰프의 모양에 더 가깝게 다시 그림
@@ -48,6 +41,9 @@ In English:
 - 화면이 지글거리거나 울렁거리면 설정 > Global > 기기에서 LCD 픽셀 클록을 170~180으로 올리면 됨
 - 초콜릿이 안 붙으면 폰에 먼저 연결되었는지 확인
 
+설명서
+- 보드별 리눅스 빌드와 설치, 백업 안내, 그림 85장을 찾아볼 수 있는 목록, 설명서의 3.5인치 부록 추가 (youlsa 님, #12)
+
 그림, 이름 찾기, 부드러운 스크롤, 3.5인치 보드는 youlsa 님의 기여가 큽니다.
 
 In English:
@@ -67,6 +63,7 @@ In English:
 - Experimental: the 3.5-inch boards JC3248W535 and Waveshare ESP32-S3-Touch-LCD-3.5B, if you build the firmware yourself. The Waveshare 3.5B was not tried on real hardware
 - If the screen shimmers or wobbles, raise LCD Pixel Clock to 170-180 in Settings, Global, Device
 - If a Chocolate doesn't connect, check whether a phone is connected to it
+- Guides for building, installing and backing up on Linux for each board, a searchable gallery of the 85 pictures, and an appendix for the 3.5-inch boards in the manual (by youlsa, #12)
 
 Many of the pictures, the search by name, the smooth scrolling and the 3.5-inch boards are the work of youlsa.
 
