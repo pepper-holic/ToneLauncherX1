@@ -3,7 +3,7 @@
 
 #include "lvgl.h"
 
-#define SCENE_ROW_HEIGHT        96
+#define SCENE_ROW_HEIGHT        106
 #define SCENE_ROW_LOW_HEIGHT    60
 
 typedef enum

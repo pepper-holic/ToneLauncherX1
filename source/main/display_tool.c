@@ -36,6 +36,14 @@ void display_tool_set_text(lv_obj_t* tool, const char* icon, const char* text)
     lv_label_set_text_fmt(lv_obj_get_child(tool, 0), "%s%s%s", icon, (icon[0] != 0) ? "  " : "", ui_text(text));
 }
 
+void display_tool_light_icon(lv_obj_t* tool, const char* icon, const char* text)
+{
+    lv_obj_t* label = lv_obj_get_child(tool, 0);
+
+    lv_label_set_recolor(label, true);
+    lv_label_set_text_fmt(label, "#%06X %s#  %s", COLOR_ACCENT, icon, ui_text(text));
+}
+
 lv_obj_t* display_create_tool(lv_obj_t* parent, const char* icon, const char* text, lv_coord_t x, lv_coord_t width, lv_coord_t height,
     lv_event_cb_t callback)
 {
@@ -72,6 +80,8 @@ void display_tool_add_line(lv_obj_t* tool)
     lv_coord_t height = lv_obj_get_style_height(tool, LV_PART_MAIN);
     lv_obj_t* line = display_create_box(tool, 0, height / LINE_MARGIN, 1, height - 2 * (height / LINE_MARGIN));
 
+    // held from below, as the padding above grows while the tool is touched
+    lv_obj_align(line, LV_ALIGN_BOTTOM_LEFT, 0, -(height / LINE_MARGIN));
     lv_obj_add_flag(line, LV_OBJ_FLAG_IGNORE_LAYOUT);
     lv_obj_set_style_bg_opa(line, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_bg_color(line, lv_color_hex(COLOR_EDGE), LV_PART_MAIN);

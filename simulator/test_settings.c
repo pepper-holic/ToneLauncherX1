@@ -171,7 +171,7 @@ static int test_reset(const char* directory)
     click(360, 450);
     save_screenshot(directory, "save_settings");
     failures += check(fake_controller_kept_tones() == 0, "Save asks first");
-    click(400, 300);
+    click(400, 335);
     failures += check(fake_controller_kept_tones() == 1, "then the tone is saved");
     return failures;
 }

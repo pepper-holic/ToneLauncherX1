@@ -104,6 +104,7 @@ void display_menu_init(void)
     device = display_create_tool(bar, LV_SYMBOL_SETTINGS, "Device", 0, RESET_WIDTH, BAR_HEIGHT, device_clicked);
     display_tool_add_line(display_create_tool(bar, LV_SYMBOL_REFRESH, "Undo", RESET_WIDTH, UNDO_WIDTH, BAR_HEIGHT, undo_clicked));
     save = display_create_tool(bar, LV_SYMBOL_SAVE, "Save", RESET_WIDTH + UNDO_WIDTH, SAVE_WIDTH, BAR_HEIGHT, save_clicked);
+    display_tool_light_icon(save, LV_SYMBOL_SAVE, "Save");
     display_tool_add_line(save);
     lv_obj_add_event_cb(objects.ui_settings_tab_view, tab_changed, LV_EVENT_VALUE_CHANGED, NULL);
     tab_changed(NULL);

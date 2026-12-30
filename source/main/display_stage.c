@@ -11,6 +11,7 @@
 #define CABLE_WIDTH             3
 #define FRAME_WIDTH             3
 #define FRAME_GAP               2
+#define TEXT_MARGIN             7           // letters move closer together to keep it free
 #define NAME_WITH_DETAIL        13          // how far the name moves up
 
 // percent, the same for all that are off
@@ -149,12 +150,15 @@ static void draw_frame(lv_draw_ctx_t* draw, const lv_area_t* tile)
 static void draw_text(lv_draw_ctx_t* draw, const char* text, const lv_font_t* font, const lv_area_t* tile, lv_coord_t shift, uint32_t color)
 {
     lv_draw_label_dsc_t label;
+    lv_point_t size;
     lv_coord_t top;
 
     lv_draw_label_dsc_init(&label);
     label.font = font;
     label.color = lv_color_hex(color);
     label.align = LV_TEXT_ALIGN_CENTER;
+    lv_txt_get_size(&size, text, font, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    label.letter_space = (size.x > lv_area_get_width(tile) - 2 * TEXT_MARGIN) ? -1 : 0;
     top = (tile->y1 + tile->y2 - font->line_height) / 2 + 1 + shift;
     lv_area_t line = {tile->x1, top, tile->x2, top + font->line_height - 1};
     lv_draw_label(draw, &label, &line, text, NULL);

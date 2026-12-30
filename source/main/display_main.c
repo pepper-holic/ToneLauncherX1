@@ -190,18 +190,31 @@ static void refresh(lv_timer_t* timer)
     }
 }
 
+static int32_t get_pressed_place(void)
+{
+    int32_t place = (press_point.x - chain->coords.x1) * CHAIN_STAGES / lv_obj_get_width(chain);
+
+    return LV_CLAMP(0, place, CHAIN_STAGES - 1);
+}
+
 static void draw_chain(lv_event_t* e)
 {
     lv_draw_ctx_t* draw = lv_event_get_draw_ctx(e);
     const lv_area_t* area = &chain->coords;
     lv_coord_t width = lv_area_get_width(area) / CHAIN_STAGES;
 
+    int32_t pressed = lv_obj_has_state(chain, LV_STATE_PRESSED) ? get_pressed_place() : -1;
+
     display_stage_draw_background(draw, area, area->x2);
-    for (uint32_t index = 0; index < CHAIN_STAGES; index++)
+    for (int32_t index = 0; index < CHAIN_STAGES; index++)
     {
         tStageId id = shown.order[index];
         lv_area_t tile = {area->x1 + index * width + TILE_MARGIN_X, area->y1 + TILE_MARGIN_Y,
             area->x1 + (index + 1) * width - 1 - TILE_MARGIN_X, area->y2 - TILE_MARGIN_Y};
+        if (index == pressed)
+        {
+            lv_area_move(&tile, 0, PRESS_DEPTH);
+        }
         display_stage_draw(draw, id, &tile, false, shown.details[id]);
     }
 }
@@ -216,6 +229,7 @@ static void chain_touched(lv_event_t* e)
     if (code == LV_EVENT_PRESSED)
     {
         press_point = point;
+        lv_obj_invalidate(chain);
         return;
     }
     if ((abs(point.x - press_point.x) > MAX_SWIPE) || (abs(point.y - press_point.y) > MAX_SWIPE))
@@ -223,9 +237,13 @@ static void chain_touched(lv_event_t* e)
         return;
     }
 
-    int32_t place = (press_point.x - chain->coords.x1) * CHAIN_STAGES / lv_obj_get_width(chain);
-    tStageId id = shown.order[LV_CLAMP(0, place, CHAIN_STAGES - 1)];
+    tStageId id = shown.order[get_pressed_place()];
     lv_event_send(get_icon(id), (id == STAGE_EQ) ? LV_EVENT_LONG_PRESSED : code, NULL);
+}
+
+static void chain_released(lv_event_t* e)
+{
+    lv_obj_invalidate(chain);
 }
 
 static void picture_touched(lv_event_t* e)
@@ -259,21 +277,13 @@ static void settings_clicked(lv_event_t* e)
     lv_tabview_set_act(objects.ui_settings_tab_view, HELP_GLOBAL - HELP_FIRST_TAB, LV_ANIM_OFF);
 }
 
-static void save_clicked(lv_event_t* e)
-{
-    display_save_open();
-}
-
 static void create_scenes(void)
 {
     lv_coord_t save_left = LV_HOR_RES - SCREEN_MARGIN - SAVE_WIDTH;
 
     display_scene_row_create(objects.ui_touch_gesture_container,
         &(lv_area_t){SCREEN_MARGIN, SCENES_TOP, save_left - 9, SCENES_TOP + SCENE_ROW_LOW_HEIGHT - 1}, SCENE_ROW_EDIT);
-    lv_obj_t* save = display_create_tool(objects.ui_touch_gesture_container, LV_SYMBOL_SAVE, "Save", save_left, SAVE_WIDTH, SCENE_ROW_LOW_HEIGHT, save_clicked);
-    lv_obj_set_y(save, SCENES_TOP);
-    lv_obj_set_style_bg_opa(save, LV_OPA_COVER, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(save, lv_color_hex(COLOR_BUTTON), LV_PART_MAIN);
+    display_save_create_button(objects.ui_touch_gesture_container, save_left, SCENES_TOP, SAVE_WIDTH, SCENE_ROW_LOW_HEIGHT);
 }
 
 static void arrange_preset(void)
@@ -321,6 +331,8 @@ static void create_chain(void)
     lv_obj_add_event_cb(chain, chain_touched, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(chain, chain_touched, LV_EVENT_SHORT_CLICKED, NULL);
     lv_obj_add_event_cb(chain, chain_touched, LV_EVENT_LONG_PRESSED, NULL);
+    lv_obj_add_event_cb(chain, chain_released, LV_EVENT_RELEASED, NULL);
+    lv_obj_add_event_cb(chain, chain_released, LV_EVENT_PRESS_LOST, NULL);
 }
 
 static void arrange_details(void)

@@ -37,6 +37,8 @@ lv_obj_t* display_create_button(lv_obj_t* parent, const char* text, lv_coord_t w
     lv_obj_set_style_border_width(button, 1, LV_PART_MAIN);
     lv_obj_set_style_border_color(button, lv_color_hex(COLOR_EDGE), LV_PART_MAIN);
     lv_obj_set_style_pad_all(button, 0, LV_PART_MAIN);
+    // the content is centered, so it moves by half of it
+    lv_obj_set_style_pad_top(button, 2 * PRESS_DEPTH, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_add_event_cb(button, callback, LV_EVENT_CLICKED, NULL);
 
     lv_obj_t* label = display_create_label(button, text, COLOR_TEXT);

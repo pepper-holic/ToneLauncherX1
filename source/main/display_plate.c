@@ -85,5 +85,6 @@ void display_plate_add_button(const char* name, lv_coord_t x, lv_coord_t width, 
 
     lv_obj_align(create_name(plate, name), LV_ALIGN_CENTER, 0, 0);
     lv_obj_add_flag(plate, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_pad_top(plate, 2 * PRESS_DEPTH, LV_PART_MAIN | LV_STATE_PRESSED);
     lv_obj_add_event_cb(plate, callback, LV_EVENT_CLICKED, NULL);
 }

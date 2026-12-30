@@ -63,6 +63,7 @@ void display_scene_card_create(tSceneCard* card, lv_obj_t* parent, const char* n
     card->box = display_create_box(parent, x, 0, width, height);
     display_style_sunken(card->box);
     lv_obj_add_flag(card->box, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_pad_top(card->box, PRESS_DEPTH, LV_PART_MAIN | LV_STATE_PRESSED);
 
     // the frame lies around the card, so it takes no room
     lv_obj_set_style_outline_width(card->box, 1, LV_PART_MAIN);

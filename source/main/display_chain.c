@@ -6,6 +6,7 @@
 #include "screens.h"
 #include "display_chain.h"
 #include "display_stage.h"
+#include "display_widgets.h"
 
 #define TILE_MARGIN_X           4
 #define TILE_MARGIN_Y           8
@@ -15,6 +16,7 @@ static lv_obj_t* tabs;
 static lv_obj_t* chain;
 static uint8_t order[TAB_COUNT];            // tab at each place, from left to right
 static uint32_t shown_lamps;
+static int32_t pressed_place = -1;
 
 static uint32_t get_lamps(void)
 {
@@ -56,6 +58,10 @@ static void draw_chain(lv_event_t* e)
     {
         lv_area_t place = {area->x1 + index * width + TILE_MARGIN_X, area->y1 + TILE_MARGIN_Y,
             area->x1 + (index + 1) * width - 1 - TILE_MARGIN_X, area->y2 - TILE_MARGIN_Y};
+        if ((int32_t)index == pressed_place)
+        {
+            lv_area_move(&place, 0, PRESS_DEPTH);
+        }
         display_stage_draw(draw, order[index], &place, order[index] == lv_tabview_get_tab_act(tabs), NULL);
     }
 }
@@ -66,13 +72,30 @@ static void show_stage(uint32_t place)
     lv_obj_invalidate(chain);
 }
 
-static void chain_clicked(lv_event_t* e)
+static int32_t get_touched_place(void)
 {
     lv_point_t point;
 
     lv_indev_get_point(lv_indev_get_act(), &point);
     int32_t place = (point.x - chain->coords.x1) * TAB_COUNT / lv_obj_get_width(chain);
-    show_stage(LV_CLAMP(0, place, TAB_COUNT - 1));
+    return LV_CLAMP(0, place, TAB_COUNT - 1);
+}
+
+static void chain_clicked(lv_event_t* e)
+{
+    show_stage(get_touched_place());
+}
+
+static void chain_pressed(lv_event_t* e)
+{
+    pressed_place = get_touched_place();
+    lv_obj_invalidate(chain);
+}
+
+static void chain_released(lv_event_t* e)
+{
+    pressed_place = -1;
+    lv_obj_invalidate(chain);
 }
 
 // to the neighbor in the chain, which is not always the next tab
@@ -120,6 +143,9 @@ void display_chain_create(lv_obj_t* tab_view)
     lv_obj_clear_flag(chain, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_event_cb(chain, draw_chain, LV_EVENT_DRAW_MAIN, NULL);
     lv_obj_add_event_cb(chain, chain_clicked, LV_EVENT_CLICKED, NULL);
+    lv_obj_add_event_cb(chain, chain_pressed, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(chain, chain_released, LV_EVENT_RELEASED, NULL);
+    lv_obj_add_event_cb(chain, chain_released, LV_EVENT_PRESS_LOST, NULL);
 
     lv_obj_clear_flag(content, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_GESTURE_BUBBLE);
     lv_obj_add_event_cb(content, content_swiped, LV_EVENT_GESTURE, NULL);

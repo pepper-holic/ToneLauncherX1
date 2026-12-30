@@ -13,6 +13,8 @@ lv_obj_t* display_create_bar(lv_obj_t* parent, lv_coord_t y, lv_coord_t height, 
 // Icon and text next to each other. The icon can be "". Child 0 is the label
 lv_obj_t* display_create_tool(lv_obj_t* parent, const char* icon, const char* text, lv_coord_t x, lv_coord_t width, lv_coord_t height,
     lv_event_cb_t callback);
+// the icon in the accent color, for the one that saves
+void display_tool_light_icon(lv_obj_t* tool, const char* icon, const char* text);
 void display_tool_set_text(lv_obj_t* tool, const char* icon, const char* text);
 
 // large icon above the text

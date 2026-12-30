@@ -136,7 +136,7 @@ static void setlist_clicked(lv_event_t* e)
 
 static void lock_clicked(lv_event_t* e)
 {
-    display_lock_open(objects.screen1, BUTTON_HEIGHT + SCREEN_MARGIN);
+    display_lock_open(objects.screen1, BUTTON_HEIGHT);
 }
 
 // left and right of the large number

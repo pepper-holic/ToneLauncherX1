@@ -7,6 +7,9 @@
 
 #define CORNER_RADIUS           2           // machined, not soft
 
+// how far something moves down while it is touched
+#define PRESS_DEPTH             2
+
 #define COLOR_BACKGROUND        0x101010
 #define COLOR_PANEL             0x212021
 #define COLOR_BUTTON            0x313031

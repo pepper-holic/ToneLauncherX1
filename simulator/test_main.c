@@ -11,10 +11,13 @@
 #include "display_help.h"
 #include "display_performance.h"
 #include "fake_controller.h"
+#include "sim_screen.h"
 #include "test_tools.h"
 #include "tests.h"
 
 #define CHAIN_Y     249
+#define SETTINGS_BAR_Y 425
+#define UNDO_LINE_X 140
 #define TILE(place) (50 + 100 * (place))
 
 // without Post: Gate, Comp, Mod, Delay, EQ, Amp, Cab, Reverb
@@ -250,6 +253,63 @@ static int test_keyboard(const char* directory)
     return failures;
 }
 
+// first row of the line left of a button in the bar of the settings
+static int find_line_top(int x)
+{
+    int y = SETTINGS_BAR_Y;
+
+    // its color changes while the button is touched
+    while ((y < HEIGHT) && (sim_framebuffer[y * WIDTH + x].full == sim_framebuffer[(y - 1) * WIDTH + x].full))
+    {
+        y++;
+    }
+    return y;
+}
+
+// too short for a long press
+static void touch(int x, int y)
+{
+    sim_pointer.x = (lv_coord_t)x;
+    sim_pointer.y = (lv_coord_t)y;
+    sim_is_pressed = true;
+    run_for(150);
+}
+
+// what is touched moves down, but nothing else, and nothing stays behind
+static int test_press(const char* directory)
+{
+    int failures = 0;
+
+    for (int count = 0; count < 2; count++)
+    {
+        touch(TILE(DELAY), CHAIN_Y);
+        failures += check(is_screen_complete(), "a touched effect is drawn completely");
+        release();
+        failures += check(is_screen_complete(), "and after letting go");
+    }
+
+    hold(TILE(DELAY), CHAIN_Y, 800);
+    run_for(200);
+    int top = find_line_top(UNDO_LINE_X);
+    touch(UNDO_LINE_X + 80, 450);
+    save_screenshot(directory, "press_undo");
+    failures += check((top < HEIGHT) && (find_line_top(UNDO_LINE_X) == top), "the line next to a touched button stays");
+    failures += check(is_screen_complete(), "a touched button is drawn completely");
+    release();
+    failures += check(is_screen_complete(), "and after letting it go");
+    display_dialog_close();
+    run_for(200);
+    failures += check(lv_obj_get_child_cnt(lv_layer_top()) == 0, "nothing covers the tabs");
+
+    touch(TILE(GATE), 40);
+    failures += check(is_screen_complete(), "a touched tab is drawn completely");
+    release();
+    failures += check(is_screen_complete(), "and the page that it opens");
+    lv_scr_load(objects.screen1);
+    run_for(200);
+    return failures;
+}
+
 int test_main(const char* directory)
 {
     int failures = 0;
@@ -258,6 +318,7 @@ int test_main(const char* directory)
     failures += test_chain(directory);
     failures += test_buttons(directory);
     failures += test_skins(directory);
+    failures += test_press(directory);
 
     // as before, for the tests that follow
     lv_obj_clear_state(objects.ui_amp_enable_switch, LV_STATE_CHECKED);
