@@ -22,10 +22,22 @@ Also: undo, backup of all tones, tap tempo, footswitches, Bluetooth and wired MI
 
 It can't add tone models (use ToneX Editor), and it doesn't process sound.
 
-## What you need
+## Supported boards
+
+Select a model for photos and connector locations. Resolutions are in landscape orientation.
+
+| Board | Screen | Installation and checks |
+|---|---|---|
+| [Waveshare ESP32-S3-Touch-LCD-4.3B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3B) | 800×480 | Default · web installer · tested on hardware |
+| [Guition JC3248W535](https://done.land/components/microcontroller/families/esp/esp32/developmentboards/esp32-s3/guitionjc3248w535/) | 480×320 | Experimental · build locally · display and touch tested on hardware |
+| [Waveshare ESP32-S3-Touch-LCD-3.5B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5B) | 480×320 | Experimental · build and simulator checked · hardware pending |
+
+For **3.5-inch boards**, follow the [Linux board guide](docs/Linux.md). The wiring diagram, web installer and release ZIP below are for **4.3B**. Keep the 4.3B 9 V wiring away from the compact boards.
+
+## What you need (4.3B)
 
 - **IK Multimedia ToneX One**
-- **Waveshare ESP32-S3-Touch-LCD-4.3B**. Check the **B** at the end. The firmware of the install page works on this board only. (Two 3.5-inch boards are experimental, you have to [build it yourself](#experimental-35-inch-builds))
+- **Waveshare ESP32-S3-Touch-LCD-4.3B**. Check the **B** suffix. The firmware of the install page works on this board only, the plain 4.3 model is unsupported.
 - **9 V DC supply with 1 A or more**, connected to the screw terminals of the board
 - **USB-C cable that carries data**, from the board to the pedal
 
@@ -41,6 +53,8 @@ flowchart LR
 The board powers the pedal, so the pedal needs no supply of its own. The sound never passes through the board.
 
 ## Install
+
+**4.3B only.** For a compact model, use the [Linux guide](docs/Linux.md).
 
 You need a computer with Chrome or Edge, and no other program.
 
@@ -124,9 +138,19 @@ For CCs over Bluetooth, first switch on "Receive MIDI CC over Bluetooth" on the 
 
 More is in the [manual](manual/ToneLauncherX1_Manual.pdf). If it still doesn't work, open an issue with your version (Settings, Global, Device, About), what you did and what happened. A photo helps.
 
+## When the picture looks wrong
+
+The picture has no effect on sound. The controller reads the preset name and uses a built-in table of ToneNET titles to refine some matches offline. For example, `Friedman® BE-100 Deluxe HBE` selects a Friedman picture. `Plattinos MASA 2C+ 808` shows Mesa Mark Wood even though the name mentions a boost.
+
+Tap the picture to override the choice for that exact name. Renaming a preset gives it a different key. Tap **By name** to restore automatic selection.
+
+[Browse 85 pictures](docs/skins.md) · [Matching and packing skins](source/skin_images/ToneNET.en.md)
+
 ## Build it yourself
 
 ### Linux (Docker)
+
+[Board selection, backups, flashing and recovery](docs/Linux.md) · [Linux simulator](simulator/README.en.md)
 
 Run from the repository root with access to Docker. The first build downloads the ESP-IDF 6.1 image and dependencies.
 

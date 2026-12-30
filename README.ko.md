@@ -22,10 +22,22 @@
 
 Tone Model은 넣을 수 없고(ToneX Editor를 쓰세요), 소리를 직접 처리하지는 않습니다.
 
-## 준비물
+## 지원 보드
+
+보드 이름을 누르면 사진과 단자 배치를 확인할 수 있습니다. 해상도는 가로로 사용할 때 기준입니다.
+
+| 보드 | 화면 | 설치와 확인 범위 |
+|---|---|---|
+| [Waveshare ESP32-S3-Touch-LCD-4.3B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3B) | 800×480 | 기본 모델 · 웹 설치 · 실기 확인 |
+| [Guition JC3248W535](https://done.land/components/microcontroller/families/esp/esp32/developmentboards/esp32-s3/guitionjc3248w535/) | 480×320 | 실험용 · 직접 빌드 · 실기 화면과 터치 확인 |
+| [Waveshare ESP32-S3-Touch-LCD-3.5B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5B) | 480×320 | 실험용 · 빌드와 시뮬레이터 확인 · 실기 확인 전 |
+
+**3.5인치**는 [보드별 Linux 설치 안내](docs/Linux.ko.md)를 따르세요. 아래 전원 연결도, 웹 설치 페이지와 배포 ZIP은 **4.3B용**입니다. 3.5인치 보드에 4.3B의 9 V 배선을 적용하지 마세요.
+
+## 준비물 (4.3B)
 
 - **IK Multimedia ToneX One**
-- **Waveshare ESP32-S3-Touch-LCD-4.3B**. 끝에 **B**가 있는지 꼭 확인하세요. 설치 페이지의 펌웨어는 이 보드에서만 됩니다. (3.5인치 보드 두 가지는 실험 단계이고 [직접 빌드](#35인치-보드-실험용-빌드)해야 합니다)
+- **Waveshare ESP32-S3-Touch-LCD-4.3B**. 끝에 **B**가 있는지 꼭 확인하세요. 설치 페이지의 펌웨어는 이 보드에서만 됩니다. B가 없는 4.3 모델은 지원하지 않습니다.
 - **9 V DC, 1 A 이상 전원**. 보드의 나사 단자에 연결합니다.
 - **데이터가 되는 USB-C 케이블**. 보드와 페달을 연결합니다.
 
@@ -41,6 +53,8 @@ flowchart LR
 페달은 보드에서 전원을 받으므로 따로 전원이 필요 없습니다. 소리는 보드를 지나가지 않습니다.
 
 ## 설치
+
+**4.3B 전용입니다.** 3.5인치는 [Linux 안내](docs/Linux.ko.md)를 따르세요.
 
 PC의 크롬이나 엣지만 있으면 됩니다. 따로 받을 프로그램은 없습니다.
 
@@ -124,9 +138,19 @@ M-Vave 초콜릿 같은 블루투스 MIDI 풋스위치는 저절로 연결됩니
 
 더 자세한 것은 [설명서](manual/톤발사대X1_사용설명서.pdf)에 있습니다. 그래도 안 되면 버전(설정 → Global → 기기 → 정보), 한 일, 생긴 일을 Issues에 적어 주세요. 사진이 있으면 좋습니다.
 
+## 앰프 그림이 다르게 보일 때
+
+그림은 소리에 영향을 주지 않습니다. 프리셋 이름에서 앰프나 페달을 찾고, 일부 이름은 기기에 저장한 ToneNET 제목 표로 보정합니다. 인터넷 연결은 필요 없습니다. 예를 들어 `Friedman® BE-100 Deluxe HBE`는 Friedman 계열을, `Plattinos MASA 2C+ 808`은 부스터 대신 Mesa Mark Wood를 표시합니다.
+
+그림을 눌러 직접 고르면 같은 이름에 그 선택을 우선합니다. 이름을 바꾸면 다른 항목으로 취급합니다. **이름으로**를 누르면 자동 선택으로 돌아갑니다.
+
+[그림 85장 보기](docs/skins.md) · [이름 판정과 스킨 제작](source/skin_images/ToneNET.md)
+
 ## 직접 빌드
 
 ### Linux (Docker)
+
+[보드 선택, 백업, USB 기록과 복구](docs/Linux.ko.md) · [Linux 시뮬레이터](simulator/README.md)
 
 Docker를 실행할 수 있는 계정으로 저장소 루트에서 실행합니다. 첫 실행에는 ESP-IDF 6.1 이미지와 의존성을 내려받습니다.
 

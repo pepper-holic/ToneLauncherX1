@@ -10,6 +10,13 @@
 
 맨 앞이 0이면 베타입니다.
 
+## 다음 버전
+- 보드별 리눅스 빌드와 설치, 백업 안내, 그림 85장을 찾아볼 수 있는 목록, 설명서의 3.5인치 부록 추가 (youlsa 님, #12)
+
+In English:
+
+- Guides for building, installing and backing up on Linux for each board, a searchable gallery of the 85 pictures, and an appendix for the 3.5-inch boards in the manual (by youlsa, #12)
+
 ## 0.2.0 (2026-12-30)
 앰프 그림
 - 그림이 85장으로 늘어남. 베이스 앰프를 많이 넣고, 실제 앰프의 모양에 더 가깝게 다시 그림

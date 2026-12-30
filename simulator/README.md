@@ -19,13 +19,12 @@ C 파일 수정 후에는 빌드와 CTest 명령을 다시 실행합니다. 자�
 
 ### 디스플레이 없이 테스트하기
 
-CTest는 기본 시험 10개를 창 없이 실행합니다. [펌웨어 빌드](../README.ko.md#직접-빌드) 후 `source/managed_components/`에 JSON 파서, 생성기와 jsmn이 있으면 CMake 설정과 빌드를 다시 실행하세요. 열 번째 시험인 `control_tests`가 추가됩니다.
+CTest는 기본 시험 10개를 창 없이 실행합니다. [펌웨어 빌드](../README.ko.md#직접-빌드) 후 `source/managed_components/`에 JSON 파서, 생성기와 jsmn이 있으면 CMake 설정과 빌드를 다시 실행하세요. 선택 시험인 `control_tests`가 추가됩니다.
 
 | 시험 이름 | 확인하는 내용 |
 |---|---|
 | `module_tests` | 톤 데이터, 백업, MIDI, 한글 등 펌웨어 로직 |
 | `update_tests` | OTA 파일 검사, 전송 중단, 롤백 확정 |
-| `flush_tests` | 화면 그림을 패널로 보내는 순서 |
 | `io_tests` | 입출력 칩과 전송 실패 |
 | `feedback_tests` | MIDI 컨트롤러로 되돌려 보내는 값 |
 | `usb_tests` | 가상 페달 메시지, 손상된 데이터, 재연결 |
@@ -35,6 +34,16 @@ CTest는 기본 시험 10개를 창 없이 실행합니다. [펌웨어 빌드](.
 | `ui` | 순서대로 화면 조작, 글자 표시, `simulator/build/pictures/`에 화면 저장 |
 | `ui_compact` | 3.5인치 노브 숫자 표시, 그래프 조작, 화면 전환 중 터치 끊김 |
 | `personas` | 조작 습관이 다른 다섯 사용자의 반복 입력 |
+
+### PR을 보내기 전에
+
+변경한 기능부터 확인하고 전체 CTest를 한 번 더 실행합니다. `module_tests`는 수동 그림 선택, 제목 정규화, Friedman과 808 보정 사례를 검사합니다. `ui_compact`는 화면 전환 중 터치가 잠깐 끊기는 입력도 재현합니다.
+
+```bash
+ctest --test-dir simulator/build -R '^(module_tests|ui_compact|ui)$' --output-on-failure
+```
+
+[일반 화면](../manual/images/knob-wide.png)과 [3.5인치 화면](../manual/images/knob-compact.png)을 비교하세요. 두 캡처는 모두 LVGL 좌표 기준입니다. 실제 보드에서는 노브에서 아래로 끌어도 다른 버튼이 눌리지 않는지, 그래프의 점을 움직인 뒤 손을 떼고 화면을 바꿀 수 있는지 확인하세요. PR에는 보드명과 실기에서 확인한 범위를 적습니다.
 
 USB만 시험하려면 `ctest --test-dir simulator/build --output-on-failure -R '^usb_tests$'`를 실행합니다. 실패한 시험만 재실행하려면 전체 CTest 명령 끝에 `--rerun-failed`를 붙입니다. 자세한 로그는 `simulator/build/Testing/Temporary/LastTest.log`에 있습니다.
 
@@ -98,6 +107,10 @@ Visual Studio Build Tools(C++ 워크로드)가 필요합니다. 아래 명령은
 메인 화면(신호 체인, Scene, Tap tempo 포함), 프리셋 목록과 즐겨찾기, 공연 모드, 설정 화면 이동, 톤 되돌리기와 초기화 확인 창이 동작합니다. 노브, EQ Freq, Mics, Scenes, Boost도 동작하며 보낸 값은 콘솔에 표시됩니다. 스킨 편집은 모양만 보입니다.
 
 자동 테스트는 `test_presets.c`(목록, 공연 모드), `test_settings.c`(설정 화면, 되돌리기, 초기화), `test_knobs.c`(노브), `test_features.c`(Mics, Scenes), `test_robust.c`(무작위 터치, 메모리 누수, 글자 깨짐과 넘침)에 있습니다. 앞 시험이 남긴 상태를 이어 쓰므로 순서를 바꾸면 안 됩니다.
+
+## 설명서 화면 다시 만들기
+
+그림 목록은 `pictures.bmp`, 노브 비교는 `zoom_turned.bmp`를 사용합니다. 앞의 Linux 캡처 명령으로 별도 폴더에 화면을 저장합니다. 두 언어의 `pictures.bmp`를 PNG로 변환해 각각 `manual/images/`와 `manual/images_english/`에 넣습니다. 노브는 `--test`와 `--test-compact`로 각각 캡처하세요. 영문은 명령 끝에 `--english`를 붙입니다. PDF를 만들려면 Chrome, Pretendard, Node.js와 Playwright가 필요합니다. `python3 manual/build.py`를 실행한 후 두 언어 모두 `All pages fit`이 나오는지 확인합니다. 이 명령은 PDF 두 개를 다시 씁니다.
 
 ## 웹 설정 화면과 설치 페이지
 

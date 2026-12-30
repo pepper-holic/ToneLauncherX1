@@ -31,7 +31,7 @@ After editing C files, repeat the build command. Run the configure command again
 
 ## Test without a display
 
-CTest sets the working directory and runs ten suites without opening a window. After a firmware build has fetched the JSON parser, generator and jsmn under `source/managed_components/`, repeat the CMake configure and build commands to include a tenth suite, `control_tests`.
+CTest sets the working directory and runs ten suites without opening a window. After a firmware build has fetched the JSON parser, generator and jsmn under `source/managed_components/`, repeat the CMake configure and build commands to include the optional suite `control_tests`.
 
 ```bash
 ctest --test-dir simulator/build --output-on-failure -j 6
@@ -41,7 +41,6 @@ ctest --test-dir simulator/build --output-on-failure -j 6
 |---|---|
 | `module_tests` | Tone data, backups, MIDI, text and other firmware logic |
 | `update_tests` | OTA validation, interrupted writes and rollback confirmation |
-| `flush_tests` | How pictures get to the panel |
 | `io_tests` | The input and output chips, and failed transfers |
 | `feedback_tests` | What MIDI controllers hear back |
 | `usb_tests` | Simulated pedal messages, damaged data and reconnection |
@@ -51,6 +50,16 @@ ctest --test-dir simulator/build --output-on-failure -j 6
 | `ui` | Ordered touch interactions, layout and screenshots in `simulator/build/pictures/` |
 | `ui_compact` | Numeric knob feedback, graph drags and interrupted touches across screen changes |
 | `personas` | Five simulated users with reproducible input sequences |
+
+### Before opening a pull request
+
+Start with the affected suites and finish with the full CTest run. `module_tests` checks manual picture choices, normalization, Friedman and 808 matches. `ui_compact` simulates brief touch interruptions across screen changes.
+
+```bash
+ctest --test-dir simulator/build -R '^(module_tests|ui_compact|ui)$' --output-on-failure
+```
+
+Compare the [standard](../manual/images_english/knob-wide.png) and [compact](../manual/images_english/knob-compact.png) views in LVGL coordinates. On hardware, drag a knob down across another button and check that it stays inactive. Drag a graph point, release, then switch screens. Report the board and hardware checks in the PR.
 
 To run only USB tests, use `ctest --test-dir simulator/build --output-on-failure -R '^usb_tests$'`. To repeat failed tests, append `--rerun-failed` to the full command. See `simulator/build/Testing/Temporary/LastTest.log` for details.
 
@@ -74,6 +83,10 @@ mkdir -p simulator/build/{manual-ko,manual-en}
 ```
 
 Use `--test` instead of `--manual` for the automated UI sequence and its screenshots. Keep the steps within this suite in order because later checks use state left by earlier steps.
+
+## Refresh manual screenshots
+
+The Linux commands above capture the picture list in `pictures.bmp`. Convert each to PNG and put it in `manual/images/` or `manual/images_english/`. For the knob comparison use `zoom_turned.bmp` from `--test` and `--test-compact` respectively. Append `--english` for English. With Chrome, Pretendard, Node.js and Playwright installed, run `python3 manual/build.py` to replace both PDFs. Check for two occurrences of `All pages fit`.
 
 ## Web settings and installer
 
