@@ -107,7 +107,22 @@ static void test_tonenet_catalog(void)
     check((skin_match_name("EV 5050 II Gain Test") == AMP_SKIN_5150)
         && (skin_match_name("MES MKIICP LD Lead Test") == AMP_SKIN_MESAMARKV), "model rules outside the catalog");
     check((skin_match_name("Perfect Marshall") == AMP_SKIN_FRIEDMANN)
-        && (skin_match_name("perfect marshall") == AMP_SKIN_JCM), "only exact titles use ToneNET corrections");
+        && (skin_match_name("perfect marshall") == AMP_SKIN_FRIEDMANN)
+        && (skin_match_name("PERFECTMARSHALL") == AMP_SKIN_FRIEDMANN)
+        && (skin_match_name("Perfect-Marshall") == AMP_SKIN_FRIEDMANN)
+        && (skin_match_name("  Perfect   Marshall! ") == AMP_SKIN_FRIEDMANN)
+        && (skin_match_name("Perfect\u2122 Marshall\u00ae") == AMP_SKIN_FRIEDMANN),
+        "ToneNET ignores case, spacing and punctuation");
+    check((skin_match_name("Perfect Marshall 2") == AMP_SKIN_JCM)
+        && (skin_match_name("Perfect Marshall\ud55c\uae00") == AMP_SKIN_JCM),
+        "ToneNET retains digits and non-Latin letters");
+    check((skin_match_name("Perfect Marshall                 ") == AMP_SKIN_FRIEDMANN)
+        && (skin_match_name("Perfect Marshall                  ") == AMP_SKIN_JCM),
+        "ToneNET checks the 33-byte limit before removing spaces");
+    check((skin_match_name("Krank Rev 1") == AMP_SKIN_DIEZEL)
+        && (skin_match_name("KRANK REV1") == AMP_SKIN_MODERNBLACKPLEXI)
+        && (skin_match_name("krankrev1") == AMP_SKIN_TONEXAMPBLACK),
+        "ambiguous ToneNET keys require the original spelling");
     static const struct
     {
         const char* name;
