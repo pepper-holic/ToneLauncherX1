@@ -185,20 +185,20 @@ static void test_effect_reset(void)
     check(usb_state.origins == 1, "the first tones are saved once");
     send_knob(TONEX_PARAM_EQ_BASS, 9);
     send_knob(TONEX_PARAM_COMP_THRESHOLD, 9);
-    usb_state.commands[usb_state.command_count++] = (tUSBMessage){.Command = USB_COMMAND_RESET_EFFECT, .Payload = TONE_EFFECT_EQ};
+    usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_RESET_EFFECT, .Payload = TONE_EFFECT_EQ});
     run(TONEX_PARAM_LAST + 5);
     check(get_value(TONEX_PARAM_EQ_BASS) == 3 + TONEX_PARAM_EQ_BASS, "the EQ is as it was read at first");
     check(get_value(TONEX_PARAM_COMP_THRESHOLD) == 9, "Comp keeps its changes");
-    usb_state.commands[usb_state.command_count++] = (tUSBMessage){.Command = USB_COMMAND_RESET_EFFECT, .Payload = TONE_EFFECT_ALL};
+    usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_RESET_EFFECT, .Payload = TONE_EFFECT_ALL});
     run(TONEX_PARAM_LAST + 5);
     check((get_value(0) == 3) && (get_value(TONEX_PARAM_COMP_THRESHOLD) == 3 + TONEX_PARAM_COMP_THRESHOLD)
         && (get_value(TONEX_PARAM_LAST - 1) == 3 + TONEX_PARAM_LAST - 1), "then the whole preset is");
 
     send_knob(TONEX_PARAM_EQ_BASS, 8);
-    usb_state.commands[usb_state.command_count++] = (tUSBMessage){.Command = USB_COMMAND_KEEP_TONE};
+    usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_KEEP_TONE});
     run(5);
     send_knob(TONEX_PARAM_EQ_BASS, 2);
-    usb_state.commands[usb_state.command_count++] = (tUSBMessage){.Command = USB_COMMAND_RESET_EFFECT, .Payload = TONE_EFFECT_EQ};
+    usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_RESET_EFFECT, .Payload = TONE_EFFECT_EQ});
     run(TONEX_PARAM_LAST + 5);
     check(usb_state.is_kept_by_user && (get_value(TONEX_PARAM_EQ_BASS) == 8), "a tone that was saved is the one that comes back");
 }
@@ -272,8 +272,7 @@ static void test_damage(void)
         }
         if (rand() % 10 == 0)
         {
-            usb_state.commands[0] = (tUSBMessage){(uint8_t)(rand() % 13), (uint32_t)(rand() % 140), (float)(rand() % 100)};
-            usb_state.command_count = 1;
+            usb_commands_add(&(tUSBMessage){(uint8_t)(rand() % 13), (uint32_t)(rand() % 140), (float)(rand() % 100)});
         }
         usb_state.send_fails = rand() % 20 == 0;
         receive(packet, size, (rand() % 5 == 0) ? 64 : 4096);
@@ -290,9 +289,9 @@ static void test_damage(void)
     check(is_finite, "all values are numbers after damaged messages");
 
     // silence, then the pedal answers again
-    usb_state.command_count = 0;
+    usb_commands_clear();
     usb_tonex_one_deinit();
-    usb_tonex_one_init(&driver, &usb_state);
+    usb_tonex_one_init(&driver);
     usb_state.is_synced = false;
     start_pedal(7);
     check(usb_state.is_synced && (usb_state.preset == 7) && (get_value(0) == 100), "works again after connecting it again");
@@ -307,8 +306,7 @@ static tToneMemoryResult get_question(void)
 
 static void answer(uint16_t preset, uint8_t value)
 {
-    usb_state.commands[0] = (tUSBMessage){.Command = USB_COMMAND_ANSWER_TONE_SYNC, .Payload = ((uint32_t)preset << 8) | value};
-    usb_state.command_count = 1;
+    usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_ANSWER_TONE_SYNC, .Payload = ((uint32_t)preset << 8) | value});
     run(2);
 }
 
@@ -316,7 +314,7 @@ static void test_tone_sync(void)
 {
     tone_memory_load();
     usb_tonex_one_deinit();
-    usb_tonex_one_init(&driver, &usb_state);
+    usb_tonex_one_init(&driver);
     start_pedal(3);
     check(get_question() == TONE_MEMORY_SAME, "nothing to ask at the first start");
     send_knob(5, 42);
@@ -356,8 +354,7 @@ static void test_quick_change(void)
     send_preset(3, 100);
     run(100);
     send_knob(5, 42);
-    usb_state.commands[0] = (tUSBMessage){.Command = USB_COMMAND_SET_PRESET, .Payload = 4};
-    usb_state.command_count = 1;
+    usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_SET_PRESET, .Payload = 4});
     run(1);
     send_state(4, STATE_LENGTH);
     send_preset(4, 4);
@@ -377,14 +374,100 @@ static void test_quick_change(void)
     send_knob(5, 44);
     usb_tonex_one_deinit();
     check(usb_state.memory_saves == saves + 1, "and when the pedal is unplugged");
-    usb_tonex_one_init(&driver, &usb_state);
+    usb_tonex_one_init(&driver);
+}
+
+// the pedal is slow, and a knob is turned all the time
+static void test_waiting_commands(void)
+{
+    tUSBMessage taken;
+
+    usb_commands_clear();
+    bool is_added = true;
+    for (int turn = 0; turn < 1000; turn++)
+    {
+        for (uint32_t index = 0; index < TONEX_GLOBAL_LAST; index++)
+        {
+            is_added &= usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_MODIFY_PARAMETER, .Payload = index, .PayloadFloat = (float)turn});
+        }
+    }
+    bool is_last = is_added && (usb_commands_waiting() == TONEX_GLOBAL_LAST);
+    while (usb_commands_take(&taken))
+    {
+        is_last &= taken.PayloadFloat == 999;
+    }
+    check(is_last, "the last value of each knob is never lost");
+
+    usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_MODIFY_PARAMETER, .Payload = 5, .PayloadFloat = 1});
+    usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_SET_PRESET, .Payload = 5});
+    usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_SET_PRESET, .Payload = 6});
+    usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_MODIFY_PARAMETER, .Payload = 5, .PayloadFloat = 2});
+    bool is_ordered = usb_commands_take(&taken) && (taken.PayloadFloat == 1);
+    is_ordered &= usb_commands_take(&taken) && (taken.Command == USB_COMMAND_SET_PRESET) && (taken.Payload == 6);
+    is_ordered &= usb_commands_take(&taken) && (taken.PayloadFloat == 2) && !usb_commands_take(&taken);
+    check(is_ordered, "a value stays with its preset, and only the last of several presets is loaded");
+
+    usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_MODIFY_PARAMETER, .Payload = TONEX_GLOBAL_BPM, .PayloadFloat = 100});
+    usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_MODIFY_PARAMETER, .Payload = TONEX_GLOBAL_TEMPO_SOURCE, .PayloadFloat = 1});
+    usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_MODIFY_PARAMETER, .Payload = TONEX_GLOBAL_BPM, .PayloadFloat = 120});
+    is_ordered = usb_commands_take(&taken) && (taken.Payload == TONEX_GLOBAL_TEMPO_SOURCE)
+        && usb_commands_take(&taken) && (taken.PayloadFloat == 120) && !usb_commands_take(&taken);
+    check(is_ordered, "a tempo stays behind the change of its source");
+    usb_commands_clear();
+
+    uint32_t added = 0;
+    while (usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_RESTORE_TONE}))
+    {
+        added++;
+    }
+    check((added >= TONEX_GLOBAL_LAST) && (usb_commands_waiting() == added), "too many commands are refused");
+    usb_commands_clear();
+    check(!usb_commands_take(&taken), "nothing is left for a pedal that was plugged in again");
 }
 
 static void command(uint8_t kind, uint32_t value, float number)
 {
-    usb_state.commands[0] = (tUSBMessage){.Command = kind, .Payload = value, .PayloadFloat = number};
-    usb_state.command_count = 1;
+    usb_commands_add(&(tUSBMessage){.Command = kind, .Payload = value, .PayloadFloat = number});
     run(1);
+}
+
+static uint8_t get_state_byte(uint16_t offset_from_end)
+{
+    return TonexData->Message.PedalData.StateData[TonexData->Message.PedalData.StateDataLength - offset_from_end];
+}
+
+static void test_globals(void)
+{
+    start_pedal(3);
+    run(100);
+    usb_state.toggle_bypass = 1;
+    command(USB_COMMAND_SET_PRESET, 3, 0);
+    check(get_state_byte(TONEX_STATE_OFFSET_END_BYPASS_MODE) == 1, "the same preset again switches to bypass, if it is set like this");
+    command(USB_COMMAND_MODIFY_PARAMETER, TONEX_GLOBAL_BPM, 120);
+    check(get_state_byte(TONEX_STATE_OFFSET_END_BYPASS_MODE) == 1, "the tempo doesn't change the bypass");
+    command(USB_COMMAND_MODIFY_PARAMETER, TONEX_GLOBAL_BYPASS, 0);
+    check(get_state_byte(TONEX_STATE_OFFSET_END_BYPASS_MODE) == 0, "bypass off");
+    command(USB_COMMAND_MODIFY_PARAMETER, TONEX_GLOBAL_BYPASS, 1);
+    check(get_state_byte(TONEX_STATE_OFFSET_END_BYPASS_MODE) == 1, "bypass on");
+    usb_state.toggle_bypass = 0;
+
+    const uint16_t globals[] = {TONEX_GLOBAL_BPM, TONEX_GLOBAL_INPUT_TRIM, TONEX_GLOBAL_MASTER_VOLUME};
+    bool is_told = true;
+    for (int index = 0; index < 3; index++)
+    {
+        usb_state.toast[0] = 0;
+        usb_state.send_fails = true;
+        command(USB_COMMAND_MODIFY_PARAMETER, globals[index], 1);
+        is_told &= usb_state.toast[0] != 0;
+        usb_state.send_fails = false;
+    }
+    check(is_told, "a setting of the pedal that doesn't arrive is told too");
+    usb_state.toast[0] = 0;
+    usb_state.failures_left = 3;
+    command(USB_COMMAND_SET_AB_SLOTS, (5 << 8) | 6, 0);
+    check(usb_state.toast[0] != 0, "also a change of the slots");
+    send_state(3, STATE_LENGTH);
+    send_preset(3, 100);
 }
 
 // the pedal doesn't take a message
@@ -394,7 +477,7 @@ static void test_failed_sending(void)
 
     tone_memory_load();
     usb_tonex_one_deinit();
-    usb_tonex_one_init(&driver, &usb_state);
+    usb_tonex_one_init(&driver);
     start_pedal(3);
     run(100);
 
@@ -454,19 +537,27 @@ int main(int argc, char** argv)
     tone_backup_load();
     tone_origin_load();
     tonex_common_preallocate_memory();
-    usb_tonex_one_init(&driver, &usb_state);
+    // touched before the pedal was there: a knob has no tone yet, but the preset is meant
+    usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_MODIFY_PARAMETER, .Payload = 0, .PayloadFloat = 42});
+    usb_commands_add(&(tUSBMessage){.Command = USB_COMMAND_SET_PRESET, .Payload = 3});
+    usb_tonex_one_init(&driver);
+    check(usb_commands_waiting() == 1, "a knob that was turned before the pedal was there doesn't change its tone");
     test_start();
     test_pedal_knobs();
     test_long_name();
     test_effect_reset();
     usb_tonex_one_deinit();
-    usb_tonex_one_init(&driver, &usb_state);
+    usb_tonex_one_init(&driver);
     test_knob_during_start();
     test_tone_sync();
     test_quick_change();
+    test_waiting_commands();
     test_failed_sending();
     usb_tonex_one_deinit();
-    usb_tonex_one_init(&driver, &usb_state);
+    usb_tonex_one_init(&driver);
+    test_globals();
+    usb_tonex_one_deinit();
+    usb_tonex_one_init(&driver);
     start_pedal(3);
     test_wrong_lengths();
     test_damage();

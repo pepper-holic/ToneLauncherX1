@@ -28,28 +28,6 @@ void xSemaphoreGive(SemaphoreHandle_t mutex)
     usb_state.lock_errors += usb_state.locks != 0;
 }
 
-uint32_t uxQueueMessagesWaiting(QueueHandle_t queue) { return usb_state.command_count; }
-void xQueueReset(QueueHandle_t queue) { usb_state.command_count = 0; }
-int xQueuePeek(QueueHandle_t queue, void* item, uint32_t ticks)
-{
-    if (usb_state.command_count == 0)
-    {
-        return 0;
-    }
-    memcpy(item, usb_state.commands, sizeof(tUSBMessage));
-    return pdPASS;
-}
-int xQueueReceive(QueueHandle_t queue, void* item, uint32_t ticks)
-{
-    if (xQueuePeek(queue, item, ticks) != pdPASS)
-    {
-        return 0;
-    }
-    usb_state.command_count--;
-    memmove(usb_state.commands, &usb_state.commands[1], usb_state.command_count * sizeof(tUSBMessage));
-    return pdPASS;
-}
-
 esp_err_t usb_host_get_active_config_descriptor(usb_device_handle_t device, const usb_config_desc_t** config)
 {
     static const usb_config_desc_t none;
@@ -81,7 +59,7 @@ esp_err_t cdc_acm_host_data_tx_blocking(cdc_acm_dev_hdl_t device, const uint8_t*
     return usb_state.send_fails ? ESP_FAIL : ESP_OK;
 }
 
-uint32_t control_get_config_item_int(uint32_t item) { return (item == CONFIG_ITEM_TONE_SYNC) ? usb_state.tone_sync : (item == CONFIG_ITEM_SAVE_PRESET_TO_SLOT) ? SAVE_PRESET_SLOT_C : 0; }
+uint32_t control_get_config_item_int(uint32_t item) { return (item == CONFIG_ITEM_TOGGLE_BYPASS) ? usb_state.toggle_bypass : (item == CONFIG_ITEM_TONE_SYNC) ? usb_state.tone_sync : (item == CONFIG_ITEM_SAVE_PRESET_TO_SLOT) ? SAVE_PRESET_SLOT_C : 0; }
 void control_sync_preset_name(uint16_t index, char* name)
 {
     usb_state.bad_presets += index >= USB_PRESETS;

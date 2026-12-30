@@ -5,15 +5,12 @@
 #include "usb_comms.h"
 
 #define USB_PRESETS     20
-#define USB_COMMANDS    10
 
 typedef struct
 {
     uint32_t time_ms;
     int locks;
     uint32_t lock_errors;
-    tUSBMessage commands[USB_COMMANDS];
-    uint32_t command_count;
     cdc_acm_data_callback_t receive;
     uint8_t sent[1200];
     size_t sent_length;
@@ -31,6 +28,7 @@ typedef struct
     bool is_kept_by_user;
     uint32_t memory_saves;
     uint32_t tone_sync;
+    uint32_t toggle_bypass;
     bool is_synced;
     char toast[80];
 } tUsbState;

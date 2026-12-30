@@ -20,10 +20,6 @@ typedef void* SemaphoreHandle_t;
 #define ESP_ERROR_CHECK(result) ((void)(result))
 
 uint32_t xTaskGetTickCount(void);
-int xQueueReceive(QueueHandle_t queue, void* item, uint32_t ticks);
-int xQueuePeek(QueueHandle_t queue, void* item, uint32_t ticks);
-uint32_t uxQueueMessagesWaiting(QueueHandle_t queue);
-void xQueueReset(QueueHandle_t queue);
 
 // one thread only: these check that each lock is given back
 SemaphoreHandle_t xSemaphoreCreateMutex(void);

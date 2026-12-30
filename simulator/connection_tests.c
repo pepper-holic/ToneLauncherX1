@@ -115,7 +115,7 @@ esp_err_t usb_host_get_active_config_descriptor(usb_device_handle_t device, cons
     return ESP_OK;
 }
 
-void usb_tonex_one_init(class_driver_t* driver, QueueHandle_t queue)
+void usb_tonex_one_init(class_driver_t* driver)
 {
     starts++;
     open_pedals++;
@@ -123,13 +123,14 @@ void usb_tonex_one_init(class_driver_t* driver, QueueHandle_t queue)
 }
 void usb_tonex_one_deinit(void) { open_pedals--; }
 void usb_tonex_one_handle(class_driver_t* driver) {}
-void usb_midi_device_init(class_driver_t* driver, uint16_t vendor, uint16_t product, uint16_t interface, QueueHandle_t queue) {}
+void usb_midi_device_init(class_driver_t* driver, uint16_t vendor, uint16_t product, uint16_t interface) {}
 void usb_midi_device_deinit(void) {}
 void tonex_common_preallocate_memory(void) {}
 void control_set_usb_status(uint32_t status) { is_lost_reported = status == 0; }
 void control_set_usb_hub_status(uint32_t status) {}
 void control_reset_sync_complete(void) {}
 void midi_feedback_mark_parameter_source(midi_feedback_source_t source, uint16_t param, float value) {}
+void midi_feedback_clear_parameter_source(midi_feedback_source_t source, uint16_t param, float value) {}
 void midi_feedback_queue_parameter(midi_feedback_source_t source, uint16_t param, float value) {}
 void event_log_add(uint8_t event, uint16_t detail) {}
 

@@ -32,13 +32,13 @@ add_executable(update_tests update_tests.c ${SRC}/main/firmware_update.c)
 target_include_directories(update_tests PRIVATE stubs_ota stubs ${SRC}/main)
 
 # data from the pedal. usb_tests.c includes usb_tonex_one.c
-add_executable(usb_tests usb_tests.c usb_stubs.c fake_nvs.c ${SRC}/main/usb_tonex_common.c ${SRC}/main/tonex_params.c ${SRC}/main/message_reassembler.c
+add_executable(usb_tests usb_tests.c usb_stubs.c fake_nvs.c ${SRC}/main/usb_commands.c ${SRC}/main/usb_tonex_common.c ${SRC}/main/tonex_params.c ${SRC}/main/message_reassembler.c
     ${SRC}/main/utf8_text.c ${SRC}/main/tone_snapshot.c ${SRC}/main/tone_backup.c ${SRC}/main/tone_origin.c ${SRC}/main/tone_scenes.c ${SRC}/main/tone_memory.c ${SRC}/main/tone_sync.c ${SRC}/main/solo_boost.c ${SRC}/main/event_log.c ${SRC}/main/ui_language.c)
 target_include_directories(usb_tests PRIVATE stubs_usb stubs . ${SRC}/main ${SRC}/components/lvgl__lvgl)
 target_compile_definitions(usb_tests PRIVATE LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE _CRT_SECURE_NO_WARNINGS)
 
 # the USB plug and the WiFi. connection_tests.c includes usb_comms.c
-add_executable(connection_tests connection_tests.c ${SRC}/main/wifi_access.c)
+add_executable(connection_tests connection_tests.c ${SRC}/main/usb_commands.c ${SRC}/main/wifi_access.c)
 target_include_directories(connection_tests PRIVATE stubs_connection stubs_control stubs stubs_usb . ${SRC}/main ${SRC}/components/lvgl__lvgl)
 target_compile_definitions(connection_tests PRIVATE LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE _CRT_SECURE_NO_WARNINGS)
 

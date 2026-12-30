@@ -45,7 +45,6 @@ static const char *TAG = "app_midi_device";
 ** Static vars
 */
 static midi_dev_hdl_t midi_dev;
-static QueueHandle_t input_queue;
 static uint8_t midi_serial_channel = 0;
 static SemaphoreHandle_t midi_dev_mutex;
 
@@ -180,7 +179,7 @@ void usb_midi_device_handle(class_driver_t* driver_obj)
 * RETURN:      
 * NOTES:       
 *****************************************************************************/
-void usb_midi_device_init(class_driver_t* driver_obj, uint16_t vendor_id, uint16_t product_id, uint16_t interface_index, QueueHandle_t comms_queue)
+void usb_midi_device_init(class_driver_t* driver_obj, uint16_t vendor_id, uint16_t product_id, uint16_t interface_index)
 {
     if (midi_dev_mutex == NULL)
     {
@@ -192,9 +191,6 @@ void usb_midi_device_init(class_driver_t* driver_obj, uint16_t vendor_id, uint16
         }
     }
 
-    // save the queue handle
-    input_queue = comms_queue;
-    
     if (!midi_host_is_installed()) 
     {
         // install Midi host driver

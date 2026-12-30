@@ -57,6 +57,7 @@ limitations under the License.
 #include "usb/cdc_acm_host.h"
 #include "driver/i2c_master.h"
 #include "usb_comms.h"
+#include "usb_commands.h"
 #include "usb_tonex_common.h"
 #include "usb_tonex_one.h"
 #include "control.h"
@@ -191,7 +192,6 @@ static tTonexData* TonexData;
 static char preset_name[TONEX_ONE_RESP_OFFSET_PRESET_NAME_LEN + 1];
 static uint8_t* TxBuffer;
 static uint8_t* FramedBuffer;
-static QueueHandle_t input_queue;
 static uint8_t boot_init_needed = 0;
 static uint8_t boot_global_request = 0;
 static uint8_t boot_preset_request = 0;
@@ -208,9 +208,10 @@ static tMessageReassembler reassembler;
 */
 static TonexStatus usb_tonex_one_parse(uint8_t* message, uint16_t inlength);
 static esp_err_t usb_tonex_one_set_active_slot(Slot newSlot);
-static esp_err_t usb_tonex_one_set_preset_in_slot(uint16_t preset, Slot newSlot, uint8_t selectSlot);
+static esp_err_t usb_tonex_one_set_preset_in_slot(uint16_t preset, Slot newSlot, uint8_t selectSlot, bool can_toggle_bypass);
 static esp_err_t usb_tonex_one_set_ab_slots(uint16_t preset_a, uint16_t preset_b);
 static uint16_t usb_tonex_one_get_current_active_preset(void);
+static Slot usb_tonex_one_slot_for_saving_preset(void);
 
 
 /****************************************************************************
@@ -501,7 +502,7 @@ static esp_err_t __attribute__((unused)) usb_tonex_one_set_active_slot(Slot newS
 * RETURN:      
 * NOTES:       
 *****************************************************************************/
-static esp_err_t usb_tonex_one_set_preset_in_slot(uint16_t preset, Slot newSlot, uint8_t selectSlot)
+static esp_err_t usb_tonex_one_set_preset_in_slot(uint16_t preset, Slot newSlot, uint8_t selectSlot, bool can_toggle_bypass)
 {
     uint16_t framed_length;
     
@@ -539,7 +540,7 @@ static esp_err_t usb_tonex_one_set_preset_in_slot(uint16_t preset, Slot newSlot,
     //Removed now, allowing config from UI. TonexData->Message.PedalData.StateData[TonexData->Message.PedalData.StateDataLength - TONEX_STATE_OFFSET_END_DIRECT_MONITOR] = 1;
 
     // check if setting same preset twice will set bypass
-    if (control_get_config_item_int(CONFIG_ITEM_TOGGLE_BYPASS))
+    if (can_toggle_bypass && control_get_config_item_int(CONFIG_ITEM_TOGGLE_BYPASS))
     {
         if (selectSlot && (TonexData->Message.CurrentSlot == newSlot) && (preset == usb_tonex_one_get_current_active_preset()))
         {
@@ -719,7 +720,8 @@ static bool usb_tonex_one_handle_rx(const uint8_t* data, size_t data_len, void* 
 *****************************************************************************/
 static esp_err_t usb_tonex_one_modify_global(uint16_t global_val, float value)
 {
-    esp_err_t res = ESP_FAIL;
+    esp_err_t res = ESP_OK;
+    bool needs_state = true;
     float scaled_value;
 
     switch (global_val)
@@ -730,7 +732,7 @@ static esp_err_t usb_tonex_one_modify_global(uint16_t global_val, float value)
             if (TonexData->Message.PedalData.StateData[TonexData->Message.PedalData.StateDataLength - TONEX_STATE_OFFSET_END_TEMPO_SOURCE] != 0)
             {
                 // modify the preset value
-                usb_tonex_one_send_preset_tempo(value);
+                res = usb_tonex_one_send_preset_tempo(value);
             }
             else
             {
@@ -783,16 +785,16 @@ static esp_err_t usb_tonex_one_modify_global(uint16_t global_val, float value)
             // So, scaling the One's values to match the big Tonex
             scaled_value = ((value + 40.0f) / 43.0f) * 10.0f;
 
-            usb_tonex_one_send_master_volume(scaled_value);
+            needs_state = false;
+            res = usb_tonex_one_send_master_volume(scaled_value);
+            if (res == ESP_OK)
+            {
+                // wait a little
+                vTaskDelay(20);
 
-            // wait a little
-            vTaskDelay(20);
-
-            // read value back to update the UI
-            usb_tonex_one_request_master_volume();
-
-            // bit of a hack here. Return fail code, so caller can avoid sending the state data unneccessarily
-            res = ESP_FAIL;
+                // read value back to update the UI
+                res = usb_tonex_one_request_master_volume();
+            }
         } break;
 
         case TONEX_GLOBAL_DIRECT_MONITOR:
@@ -801,6 +803,17 @@ static esp_err_t usb_tonex_one_modify_global(uint16_t global_val, float value)
             TonexData->Message.PedalData.StateData[TonexData->Message.PedalData.StateDataLength - TONEX_STATE_OFFSET_END_DIRECT_MONITOR] = (uint8_t)value;
             res = ESP_OK;
         } break;
+
+        default:
+        {
+            needs_state = false;
+        } break;
+    }
+
+    if (needs_state && (res == ESP_OK))
+    {
+        // the preset that is active already, as this sends the whole state
+        res = usb_tonex_one_set_preset_in_slot(usb_tonex_one_get_current_active_preset(), usb_tonex_one_slot_for_saving_preset(), 1, false);
     }
 
     return res;
@@ -1436,7 +1449,7 @@ static esp_err_t usb_tonex_one_process_single_message(uint8_t* data, uint16_t le
                     {
                         // if we have messages waiting in the queue, it will trigger another
                         // change that will overwrite this one. Skip the UI refresh to save time
-                        if (uxQueueMessagesWaiting(input_queue) == 0)
+                        if (usb_commands_waiting() == 0)
                         {
                             // signal to refresh param UI with Globals
                             UI_RefreshParameterValues();
@@ -1520,7 +1533,7 @@ static esp_err_t usb_tonex_one_process_single_message(uint8_t* data, uint16_t le
 
                         // if we have messages waiting in the queue, it will trigger another
                         // change that will overwrite this one. Skip the UI refresh to save time
-                        if (uxQueueMessagesWaiting(input_queue) == 0)
+                        if (usb_commands_waiting() == 0)
                         {
                             // signal to refresh param UI
                             UI_RefreshParameterValues();
@@ -1567,7 +1580,7 @@ static esp_err_t usb_tonex_one_process_single_message(uint8_t* data, uint16_t le
                 case TYPE_PARAM_CHANGED:
                 {
                     // the value is already stored. Nothing of an earlier message may be handled again
-                    if (uxQueueMessagesWaiting(input_queue) == 0)
+                    if (usb_commands_waiting() == 0)
                     {
                         UI_RefreshParameterValues();
                         control_update_footswitch_leds();
@@ -1660,6 +1673,13 @@ static bool usb_tonex_one_change_parameter(uint16_t index, float value)
     return true;
 }
 
+// the state was changed here already, so take it from the pedal again
+static void state_not_sent(void)
+{
+    show_not_sent();
+    usb_tonex_one_request_state();
+}
+
 static void usb_tonex_one_change_preset(uint16_t preset)
 {
     uint16_t old_preset = usb_tonex_one_get_current_active_preset();
@@ -1667,11 +1687,9 @@ static void usb_tonex_one_change_preset(uint16_t preset)
     tone_sync_preset_leaving(preset);
     tone_snapshot_preset_changing(preset);
 
-    if (usb_tonex_one_set_preset_in_slot(preset, usb_tonex_one_slot_for_saving_preset(), 1) != ESP_OK)
+    if (usb_tonex_one_set_preset_in_slot(preset, usb_tonex_one_slot_for_saving_preset(), 1, true) != ESP_OK)
     {
-        // the slots were changed here already, so take them from the pedal again
-        show_not_sent();
-        usb_tonex_one_request_state();
+        state_not_sent();
         usb_tonex_one_request_preset_details(old_preset, 0);
     }
 }
@@ -1710,7 +1728,6 @@ static void usb_tonex_one_restore_next_parameter(void)
 void usb_tonex_one_handle(class_driver_t* driver_obj)
 {        
     tUSBMessage message;
-    tUSBMessage next_message;
 
     if (!is_synced && (pdTICKS_TO_MS(xTaskGetTickCount()) - last_message_time > SYNC_TIMEOUT_MS))
     {
@@ -1756,42 +1773,9 @@ void usb_tonex_one_handle(class_driver_t* driver_obj)
             }
 
             // check for any input messages
-            if (xQueueReceive(input_queue, (void*)&message, 0) == pdPASS)
+            if (usb_commands_take(&message))
             {
-                ESP_LOGI(TAG, "Got Input message: %d. Queue: %d", message.Command, uxQueueMessagesWaiting(input_queue));
-
-                // check if the next commands in the input queue would change the same item as this message.
-                // if so, no point in processing as it will be overwritten shortly.
-                while (uxQueueMessagesWaiting(input_queue) != 0)
-                {
-                    // get a copy of the next message without removing it from the queue
-                    if (xQueuePeek(input_queue, (void*)&next_message, 0) == pdPASS)
-                    {
-                        // only the same kind of command can replace this one: a preset number can equal a parameter
-                        // index, and a preset change must not drop a queued save, slot or global change
-                        if ((next_message.Command == message.Command)
-                          && ((message.Command == USB_COMMAND_SET_PRESET)
-                            || ((message.Command == USB_COMMAND_MODIFY_PARAMETER) && (next_message.Payload == message.Payload))))
-                        {
-                            // don't send the current mesage. Instead, receive this next one properly and pull it off the queue
-                            // so it can be processed (or overwritten again by another message in the queue still)
-                            xQueueReceive(input_queue, (void*)&message, 0);
-
-                            // debug
-                            //ESP_LOGW(TAG, "Input message consumed");
-                        }
-                        else
-                        {
-                            // this next message is not the same, exit loop and send it
-                            break;
-                        }
-                    }
-                    else
-                    {
-                        // something went wrong with the Peek, don't get stuck in loop
-                        break;
-                    }
-                }
+                ESP_LOGI(TAG, "Got Input message: %d. Queue: %d", message.Command, usb_commands_waiting());
 
                 // process it
                 switch (message.Command)
@@ -1809,9 +1793,10 @@ void usb_tonex_one_handle(class_driver_t* driver_obj)
                         if (message.Payload < MAX_PRESETS_TONEX_ONE)
                         {
                             ESP_LOGI(TAG, "Loading preset %d to Slot A via MIDI CC 120", (int)message.Payload);
-                            if (usb_tonex_one_set_preset_in_slot(message.Payload, A, 0) != ESP_OK)
+                            if (usb_tonex_one_set_preset_in_slot(message.Payload, A, 0, true) != ESP_OK)
                             {
                                 ESP_LOGE(TAG, "Failed to load preset %d to Slot A", (int)message.Payload);
+                                state_not_sent();
                             }
                         }
                         else
@@ -1825,9 +1810,10 @@ void usb_tonex_one_handle(class_driver_t* driver_obj)
                         if (message.Payload < MAX_PRESETS_TONEX_ONE)
                         {
                             ESP_LOGI(TAG, "Loading preset %d to Slot B via MIDI CC 121", (int)message.Payload);
-                            if (usb_tonex_one_set_preset_in_slot(message.Payload, B, 0) != ESP_OK)
+                            if (usb_tonex_one_set_preset_in_slot(message.Payload, B, 0, true) != ESP_OK)
                             {
                                 ESP_LOGE(TAG, "Failed to load preset %d to Slot B", (int)message.Payload);
+                                state_not_sent();
                             }
                         }
                         else
@@ -1848,6 +1834,7 @@ void usb_tonex_one_handle(class_driver_t* driver_obj)
                             if (usb_tonex_one_set_ab_slots(preset_a, preset_b) != ESP_OK)
                             {
                                 ESP_LOGE(TAG, "Failed to set AB slots A:%d B:%d", (int)preset_a, (int)preset_b);
+                                state_not_sent();
                             }
                         }
                         else
@@ -1867,14 +1854,9 @@ void usb_tonex_one_handle(class_driver_t* driver_obj)
                         }
                         else if (message.Payload < TONEX_GLOBAL_LAST)
                         {
-                            // modify the global
-                            if (usb_tonex_one_modify_global(message.Payload, message.PayloadFloat) == ESP_OK)
+                            if (usb_tonex_one_modify_global(message.Payload, message.PayloadFloat) != ESP_OK)
                             {
-                                // debug
-                                //usb_tonex_one_dump_state(&TonexData->Message.PedalData.TonexStateData);
-
-                                // send it by setting the same preset active again, which sends the state data
-                                usb_tonex_one_set_preset_in_slot(usb_tonex_one_get_current_active_preset(), usb_tonex_one_slot_for_saving_preset(), 1);
+                                state_not_sent();
                             }
                         }
                         else
@@ -2012,10 +1994,9 @@ static void open_pedal(const cdc_acm_host_device_config_t* config)
 * RETURN:      
 * NOTES:       
 *****************************************************************************/
-void usb_tonex_one_init(class_driver_t* driver_obj, QueueHandle_t comms_queue)
+void usb_tonex_one_init(class_driver_t* driver_obj)
 {
     // save the queue handle
-    input_queue = comms_queue;
 
     // allocate RX buffers in PSRAM
     InputBuffers = heap_caps_malloc(sizeof(tInputBufferEntry) * MAX_INPUT_BUFFERS, MALLOC_CAP_SPIRAM);
@@ -2064,8 +2045,10 @@ void usb_tonex_one_init(class_driver_t* driver_obj, QueueHandle_t comms_queue)
     if (was_connected)
     {
         // what was touched while the pedal was away must not change its tones now
-        xQueueReset(input_queue);
+        usb_commands_clear();
     }
+    // before the first tone is read, no value of the controller means anything. A preset may be chosen already
+    usb_commands_clear_values();
     was_connected = true;
 
     TonexData = heap_caps_malloc(sizeof(tTonexData), MALLOC_CAP_SPIRAM);

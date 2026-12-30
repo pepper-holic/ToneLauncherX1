@@ -49,6 +49,7 @@ limitations under the License.
 #include "usb_midi_device.h"
 #include "control.h"
 #include "event_log.h"
+#include "usb_commands.h"
 #include "task_priorities.h"
 #include "display.h"
 
@@ -84,7 +85,6 @@ static const char *TAG = "app_usb";
 static TaskHandle_t daemon_task_hdl;
 static TaskHandle_t class_driver_task_hdl;
 static uint8_t AmpModellerType = AMP_MODELLER_NONE;
-static QueueHandle_t usb_input_queue;
 static usb_slot_t slots[USB_MAX_SLOTS] = {0};
 static uint8_t addr_q[USB_ADDR_Q_LEN] = {0};
 static uint8_t addr_q_n = 0;
@@ -363,7 +363,7 @@ void class_driver_task(void *arg)
                 }
                 AmpModellerType = AMP_MODELLER_TONEX_ONE;
 
-                usb_tonex_one_init(&s->drv, usb_input_queue);
+                usb_tonex_one_init(&s->drv);
 
                 s->device_type = DEVICE_TYPE_MODELLER;
             }
@@ -377,7 +377,7 @@ void class_driver_task(void *arg)
                     ESP_LOGI(TAG, "Found USB Midi device");
                     DEBUG_LOG_USB("USB Midi detected");
 
-                    usb_midi_device_init(&s->drv, dd->idVendor, dd->idProduct, midi_interface_index, usb_input_queue);
+                    usb_midi_device_init(&s->drv, dd->idVendor, dd->idProduct, midi_interface_index);
 
                     s->device_type = DEVICE_TYPE_MIDI_CONTROLLER;
                     control_set_usb_hub_status(1);
@@ -549,20 +549,13 @@ void usb_set_preset(uint32_t preset)
 {
     tUSBMessage message;
 
-    if (usb_input_queue == NULL)
-    {
-        ESP_LOGE(TAG, "usb_set_preset queue null");            
-    }
-    else
-    {
-        message.Command = USB_COMMAND_SET_PRESET;
-        message.Payload = preset;
+    message.Command = USB_COMMAND_SET_PRESET;
+    message.Payload = preset;
 
-        // send to queue
-        if (xQueueSend(usb_input_queue, (void*)&message, 0) != pdPASS)
-        {
-            ESP_LOGE(TAG, "usb_set_preset queue send failed!");            
-        }
+    // send to queue
+    if (!usb_commands_add(&message))
+    {
+        ESP_LOGE(TAG, "usb_set_preset queue send failed!");
     }
 }
 
@@ -577,7 +570,7 @@ void usb_request_tone_restore(void)
 {
     tUSBMessage message = {.Command = USB_COMMAND_RESTORE_TONE};
 
-    if ((usb_input_queue == NULL) || (xQueueSend(usb_input_queue, (void*)&message, 0) != pdPASS))
+    if (!usb_commands_add(&message))
     {
         ESP_LOGE(TAG, "usb_request_tone_restore queue send failed!");
     }
@@ -587,7 +580,7 @@ static void send_simple_command(uint8_t command)
 {
     tUSBMessage message = {.Command = command};
 
-    if ((usb_input_queue == NULL) || (xQueueSend(usb_input_queue, (void*)&message, 0) != pdPASS))
+    if (!usb_commands_add(&message))
     {
         ESP_LOGE(TAG, "command %d queue send failed!", (int)command);
     }
@@ -607,7 +600,7 @@ void usb_request_effect_reset(uint8_t effect)
 {
     tUSBMessage message = {.Command = USB_COMMAND_RESET_EFFECT, .Payload = effect};
 
-    if ((usb_input_queue == NULL) || (xQueueSend(usb_input_queue, (void*)&message, 0) != pdPASS))
+    if (!usb_commands_add(&message))
     {
         ESP_LOGE(TAG, "usb_request_effect_reset queue send failed!");
     }
@@ -622,7 +615,7 @@ void usb_answer_tone_sync(uint16_t preset, uint8_t answer)
 {
     tUSBMessage message = {.Command = USB_COMMAND_ANSWER_TONE_SYNC, .Payload = ((uint32_t)preset << 8) | answer};
 
-    if ((usb_input_queue == NULL) || (xQueueSend(usb_input_queue, (void*)&message, 0) != pdPASS))
+    if (!usb_commands_add(&message))
     {
         ESP_LOGE(TAG, "usb_answer_tone_sync queue send failed!");
     }
@@ -632,7 +625,7 @@ void usb_request_scene(uint16_t preset, uint8_t scene)
 {
     tUSBMessage message = {.Command = USB_COMMAND_LOAD_SCENE, .Payload = ((uint32_t)preset << 8) | scene};
 
-    if ((usb_input_queue == NULL) || (xQueueSend(usb_input_queue, (void*)&message, 0) != pdPASS))
+    if (!usb_commands_add(&message))
     {
         ESP_LOGE(TAG, "usb_request_scene queue send failed!");
     }
@@ -656,27 +649,20 @@ void usb_modify_parameter_from_source(uint16_t index, float value, midi_feedback
 
     ESP_LOGI(TAG, "usb_modify_parameter: %d, %f", (int)index, value);            
 
-    if (usb_input_queue == NULL)
+    message.Command = USB_COMMAND_MODIFY_PARAMETER;
+    message.Payload = index;
+    message.PayloadFloat = value;
+    midi_feedback_mark_parameter_source(source, index, value);
+
+    // send to queue
+    if (!usb_commands_add(&message))
     {
-        ESP_LOGE(TAG, "usb_modify_parameter queue null");            
+        ESP_LOGE(TAG, "usb_modify_parameter queue send failed!");
+        midi_feedback_clear_parameter_source(source, index, value);
     }
     else
     {
-        message.Command = USB_COMMAND_MODIFY_PARAMETER;
-        message.Payload = index;
-        message.PayloadFloat = value;
-        midi_feedback_mark_parameter_source(source, index, value);
-
-        // send to queue
-        if (xQueueSend(usb_input_queue, (void*)&message, 0) != pdPASS)
-        {
-            ESP_LOGE(TAG, "usb_modify_parameter queue send failed!");            
-            midi_feedback_clear_parameter_source(source, index, value);
-        }
-        else
-        {
-            midi_feedback_queue_parameter(source, index, value);
-        }
+        midi_feedback_queue_parameter(source, index, value);
     }
 }
 
@@ -691,20 +677,13 @@ void usb_load_preset_to_slot_a(uint32_t preset)
 {
     tUSBMessage message;
 
-    if (usb_input_queue == NULL)
-    {
-        ESP_LOGE(TAG, "usb_load_preset_to_slot_a queue null");            
-    }
-    else
-    {
-        message.Command = USB_COMMAND_LOAD_PRESET_TO_SLOT_A;
-        message.Payload = preset;
+    message.Command = USB_COMMAND_LOAD_PRESET_TO_SLOT_A;
+    message.Payload = preset;
 
-        // send to queue
-        if (xQueueSend(usb_input_queue, (void*)&message, 0) != pdPASS)
-        {
-            ESP_LOGE(TAG, "usb_load_preset_to_slot_a queue send failed!");            
-        }
+    // send to queue
+    if (!usb_commands_add(&message))
+    {
+        ESP_LOGE(TAG, "usb_load_preset_to_slot_a queue send failed!");
     }
 }
 
@@ -719,20 +698,13 @@ void usb_load_preset_to_slot_b(uint32_t preset)
 {
     tUSBMessage message;
 
-    if (usb_input_queue == NULL)
-    {
-        ESP_LOGE(TAG, "usb_load_preset_to_slot_b queue null");            
-    }
-    else
-    {
-        message.Command = USB_COMMAND_LOAD_PRESET_TO_SLOT_B;
-        message.Payload = preset;
+    message.Command = USB_COMMAND_LOAD_PRESET_TO_SLOT_B;
+    message.Payload = preset;
 
-        // send to queue
-        if (xQueueSend(usb_input_queue, (void*)&message, 0) != pdPASS)
-        {
-            ESP_LOGE(TAG, "usb_load_preset_to_slot_b queue send failed!");            
-        }
+    // send to queue
+    if (!usb_commands_add(&message))
+    {
+        ESP_LOGE(TAG, "usb_load_preset_to_slot_b queue send failed!");
     }
 }
 
@@ -747,20 +719,13 @@ void usb_set_ab_slots(uint32_t preset_a, uint32_t preset_b)
 {
     tUSBMessage message;
 
-    if (usb_input_queue == NULL)
-    {
-        ESP_LOGE(TAG, "usb_set_ab_slots queue null");
-    }
-    else
-    {
-        message.Command = USB_COMMAND_SET_AB_SLOTS;
-        message.Payload = ((preset_a & 0xFF) << 8) | (preset_b & 0xFF);
+    message.Command = USB_COMMAND_SET_AB_SLOTS;
+    message.Payload = ((preset_a & 0xFF) << 8) | (preset_b & 0xFF);
 
-        // send to queue
-        if (xQueueSend(usb_input_queue, (void*)&message, 0) != pdPASS)
-        {
-            ESP_LOGE(TAG, "usb_set_ab_slots queue send failed!");
-        }
+    // send to queue
+    if (!usb_commands_add(&message))
+    {
+        ESP_LOGE(TAG, "usb_set_ab_slots queue send failed!");
     }
 }
 
@@ -775,20 +740,13 @@ void usb_save_preset(void)
 {
     tUSBMessage message;
 
-    if (usb_input_queue == NULL)
-    {
-        ESP_LOGE(TAG, "usb_save_preset queue null");            
-    }
-    else
-    {
-        message.Command = USB_COMMAND_SAVE_PRESET;
-        message.Payload = 0;
+    message.Command = USB_COMMAND_SAVE_PRESET;
+    message.Payload = 0;
 
-        // send to queue
-        if (xQueueSend(usb_input_queue, (void*)&message, 0) != pdPASS)
-        {
-            ESP_LOGE(TAG, "usb_save_preset queue send failed!");            
-        }
+    // send to queue
+    if (!usb_commands_add(&message))
+    {
+        ESP_LOGE(TAG, "usb_save_preset queue send failed!");
     }
 }
 
@@ -858,13 +816,6 @@ void init_usb_comms(void)
 {
     // init USB
     SemaphoreHandle_t signaling_sem = xSemaphoreCreateBinary();
-
-    // create queue for commands from other threads
-    usb_input_queue = xQueueCreate(10, sizeof(tUSBMessage));
-    if (usb_input_queue == NULL)
-    {
-        ESP_LOGE(TAG, "Failed to create usb input queue!");
-    }
 
     // reserve DMA capable large contiguous memory blocks
     tonex_common_preallocate_memory();
