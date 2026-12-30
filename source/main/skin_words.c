@@ -61,7 +61,7 @@ const tSkinWords SkinWords[] =
     {" ada mp ", AMP_SKIN_RACK}, {" mp 1 ", AMP_SKIN_RACK}, {" cae 3 ", AMP_SKIN_RACK}, {" custom audio amplifiers ", AMP_SKIN_RACK},
     {" jmp 1 ", AMP_SKIN_RACK}, {" quad preamp ", AMP_SKIN_RACK}, {" katana ", AMP_SKIN_RACK}, {" valvestate ", AMP_SKIN_RACK},
     {" seymour duncan convertible ", AMP_SKIN_RACK}, {" power station ", AMP_SKIN_RACK}, {" transistor ", AMP_SKIN_RACK},
-    {" red seven ", AMP_SKIN_REDSEVEN}, {" redseven ", AMP_SKIN_REDSEVEN}, {" h 100 ", AMP_SKIN_REDSEVEN}, {" hybrid 100 ", AMP_SKIN_REDSEVEN},
+    {" red seven ", AMP_SKIN_REDSEVEN}, {" redseven ", AMP_SKIN_REDSEVEN},
     {" fryette ", AMP_SKIN_TONEXAMPBLACK}, {" frye ", AMP_SKIN_TONEXAMPBLACK}, {" deliverance ", AMP_SKIN_TONEXAMPBLACK}, {" deliv ", AMP_SKIN_TONEXAMPBLACK},
     {" vht ", AMP_SKIN_TONEXAMPBLACK}, {" vh pit ", AMP_SKIN_TONEXAMPBLACK}, {" pittbull ", AMP_SKIN_TONEXAMPBLACK}, {" pitbull ", AMP_SKIN_TONEXAMPBLACK},
     {" sig x ", AMP_SKIN_TONEXAMPBLACK}, {" omega ", AMP_SKIN_TONEXAMPBLACK}, {" lerxst ", AMP_SKIN_TONEXAMPBLACK}, {" granophyre ", AMP_SKIN_TONEXAMPBLACK},
@@ -150,7 +150,7 @@ const tSkinWords SkinWords[] =
     {" ac 15 ", AMP_SKIN_AC30}, {" ac 50 ", AMP_SKIN_AC30}, {" ac 10 ", AMP_SKIN_AC30}, {" ac 4 ", AMP_SKIN_AC30}, {" top boost ", AMP_SKIN_AC30},
     {" topboost ", AMP_SKIN_AC30}, {" top hat ", AMP_SKIN_AC30}, {" night train ", AMP_SKIN_AC30}, {" supro ", AMP_SKIN_SUPRO},
     {" silvertone ", AMP_SKIN_SUPRO}, {" valco ", AMP_SKIN_SUPRO}, {" airline ", AMP_SKIN_SUPRO}, {" dr z ", AMP_SKIN_DRZ},
-    {" drz ", AMP_SKIN_DRZ}, {" maz 18 ", AMP_SKIN_DRZ}, {" maz 38 ", AMP_SKIN_DRZ}, {" z wreck ", AMP_SKIN_DRZ},
+    {" drz ", AMP_SKIN_DRZ}, {" maz 18 ", AMP_SKIN_DRZ}, {" maz 38 ", AMP_SKIN_DRZ}, {" z wreck ", AMP_SKIN_DRZ}, {" zwreck ", AMP_SKIN_DRZ},
     {" trainwreck ", AMP_SKIN_ELEGANTBLUE}, {" train wreck ", AMP_SKIN_ELEGANTBLUE}, {" morgan ", AMP_SKIN_ELEGANTBLUE},
     {" tone king ", AMP_SKIN_ELEGANTBLUE}, {" carr ", AMP_SKIN_ELEGANTBLUE}, {" badger ", AMP_SKIN_ELEGANTBLUE}, {" cornford ", AMP_SKIN_ELEGANTBLUE},
     {" divided by 13 ", AMP_SKIN_ELEGANTBLUE}, {" driftwood ", AMP_SKIN_WHITEMODERN},
@@ -220,8 +220,8 @@ const tSkinWords SkinWords[] =
     {" wells ", AMP_SKIN_WOODAMP}, {" music man ", AMP_SKIN_WOODAMP}, {" musicman ", AMP_SKIN_WOODAMP}, {" muscmn ", AMP_SKIN_WOODAMP},
     {" mman ", AMP_SKIN_WOODAMP}, {" suhr ", AMP_SKIN_ELEGANTBLUE}, {" suhr badger ", AMP_SKIN_ELEGANTBLUE}, {" sir ombre ", AMP_SKIN_ELEGANTBLUE},
     {" hombre ", AMP_SKIN_ELEGANTBLUE}, {" dr zee ", AMP_SKIN_DRZ}, {" dz ", AMP_SKIN_DRZ}, {" dz mz ", AMP_SKIN_DRZ},
-    {" maz ", AMP_SKIN_DRZ}, {" mz 38 ", AMP_SKIN_ELEGANTBLUE}, {" z 28 ", AMP_SKIN_ELEGANTBLUE}, {" js zee ", AMP_SKIN_ELEGANTBLUE},
-    {" z 80 ", AMP_SKIN_ELEGANTBLUE}, {" wreck ", AMP_SKIN_ELEGANTBLUE}, {" express 60 ", AMP_SKIN_ELEGANTBLUE}, {" rocket 45 ", AMP_SKIN_ELEGANTBLUE},
+    {" maz ", AMP_SKIN_DRZ}, {" mz 38 ", AMP_SKIN_DRZ}, {" z 28 ", AMP_SKIN_DRZ}, {" js zee ", AMP_SKIN_DRZ},
+    {" z 80 ", AMP_SKIN_DRZ}, {" wreck ", AMP_SKIN_ELEGANTBLUE}, {" express 60 ", AMP_SKIN_ELEGANTBLUE}, {" rocket 45 ", AMP_SKIN_ELEGANTBLUE},
     {" ac 80 ", AMP_SKIN_ELEGANTBLUE}, {" mrgn ", AMP_SKIN_ELEGANTBLUE}, {" morg ", AMP_SKIN_ELEGANTBLUE}, {" tk imp ", AMP_SKIN_ELEGANTBLUE},
     {" imperial ", AMP_SKIN_ELEGANTBLUE}, {" twn king ", AMP_SKIN_ELEGANTBLUE}, {" king imp ", AMP_SKIN_ELEGANTBLUE}, {" d 13 ", AMP_SKIN_ELEGANTBLUE},
     {" ftr 37 ", AMP_SKIN_ELEGANTBLUE}, {" 13 ftr ", AMP_SKIN_ELEGANTBLUE}, {" slmr ", AMP_SKIN_ELEGANTBLUE}, {" salamander ", AMP_SKIN_ELEGANTBLUE},
@@ -313,6 +313,8 @@ const tSkinWords SkinWords[] =
     {" helix ", AMP_SKIN_RACK}, {" hx stomp ", AMP_SKIN_RACK}, {" axe fx ", AMP_SKIN_RACK}, {" fm 3 ", AMP_SKIN_RACK}, {" ndsp ", AMP_SKIN_RACK},
     {" neural dsp ", AMP_SKIN_RACK}, {" archetype ", AMP_SKIN_RACK}, {" archertype ", AMP_SKIN_RACK}, {" amplitube ", AMP_SKIN_RACK},
     {" uad ", AMP_SKIN_RACK}, {" kemper ", AMP_SKIN_RACK}, {" quad cortex ", AMP_SKIN_RACK}, {" line 6 ", AMP_SKIN_RACK},
+    // also the power of many other amps, so every brand is before it
+    {" h 100 ", AMP_SKIN_REDSEVEN}, {" hybrid 100 ", AMP_SKIN_REDSEVEN},
     // pedals
     {" mxr red ", PEDAL_SKIN_MXRSINGLERED}, {" mxr double black ", PEDAL_SKIN_MXRDOUBLEBLACK},
     {" mxr gold ", PEDAL_SKIN_MXRSINGLEGOLD}, {" bodyrez ", PEDAL_SKIN_MXRSINGLEGOLD},
@@ -375,6 +377,7 @@ const tSkinWords SkinBrands[] =
     {"victory", AMP_SKIN_VICTORY}, {"powerball", AMP_SKIN_ENGL}, {"fireball", AMP_SKIN_ENGL}, {"dumble", AMP_SKIN_JBDUMBLE1},
     {"peavey", AMP_SKIN_5150}, {"orange", AMP_SKIN_ORANGEOR120}, {"rockerverb", AMP_SKIN_ORANGEOR120}, {"roland", AMP_SKIN_ROLANDJAZZ},
     {"darkglass", AMP_SKIN_DARKGLASS}, {"aguilar", AMP_SKIN_AGUILAR}, {"synergy", AMP_SKIN_RACK}, {"screamer", PEDAL_SKIN_IBANEZGREEN},
+    {"egnater", AMP_SKIN_EGNATER}, {"redseven", AMP_SKIN_REDSEVEN},
 };
 
 const uint32_t SkinBrandsCount = sizeof(SkinBrands) / sizeof(SkinBrands[0]);

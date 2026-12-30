@@ -87,6 +87,10 @@ static void test_names_of_tonenet(void)
         {"Tone Hammer 500: Marked", AMP_SKIN_AGUILAR}, {"Little Mark III", AMP_SKIN_MARKBASS}, {"Ampeg B15 Clean", AMP_SKIN_AMPEGB15}, {"Ampeg SVT-2 Pro Flt", AMP_SKIN_AMPEGPRO},
         {"Ampg SVCL DR Full", AMP_SKIN_AMPEGCL}, {"Ampeg SVT-VR Clean", AMP_SKIN_AMPEGVR}, {"Ampg SV3 DR Dark", AMP_SKIN_AMPEGPRO}, {"Ampeg SVT", AMP_SKIN_AMPEGCHROME}, {"Orange AD200B Growl", AMP_SKIN_ORANGEBASS}, {"Orange OR120 Crunch", AMP_SKIN_ORANGEOR120}, {"GK 800RB BW  PUNKSANS", AMP_SKIN_GALLIEN},
         {"H100 Clean Alkemy 2", AMP_SKIN_REDSEVEN}, {"H100 Modern+ MC2 (Amp)", AMP_SKIN_REDSEVEN}, {"Egnt SL2 HG Fat", AMP_SKIN_EGNATER}, {"DrZ Wrck HG Gritty", AMP_SKIN_DRZ},
+        {"H100 Lead", AMP_SKIN_REDSEVEN}, {"H100 + TS9", AMP_SKIN_REDSEVEN}, {"Marshall H100", AMP_SKIN_JCM}, {"JVM410H 100W", AMP_SKIN_JCM}, {"Hiwatt H100", AMP_SKIN_HIWATT},
+        {"5150H 100W", AMP_SKIN_5150}, {"Friedman BE100H 100w", AMP_SKIN_FRIEDMANN}, {"Orange Hybrid 100", AMP_SKIN_ORANGEOR120}, {"RedSeven H100", AMP_SKIN_REDSEVEN},
+        {"Z28 Clean", AMP_SKIN_DRZ}, {"MZ38 Crunch", AMP_SKIN_DRZ}, {"JS Zee", AMP_SKIN_DRZ}, {"Zwreck Lead", AMP_SKIN_DRZ}, {"Trainwreck Express", AMP_SKIN_ELEGANTBLUE},
+        {"Egnatr Lead", AMP_SKIN_EGNATER}, {"DZ VH4", AMP_SKIN_DIEZEL},
         {"A To Z", AMP_SKIN_DRZ}, {"Orange TH100", AMP_SKIN_ORANGEOR120}, {"Laney GH100L", AMP_SKIN_LANEY},
         {"360 Deal", AMP_SKIN_ACOUSTIC}, {"Trce 250 CL Soft", AMP_SKIN_TRACE}, {"Virtual Reality", AMP_SKIN_AMPEGVR}, {"Muscle Flex", AMP_SKIN_AMPEGB15},
     };
