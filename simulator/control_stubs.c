@@ -38,6 +38,10 @@ SemaphoreHandle_t xSemaphoreCreateMutex(void) { return &fake_system; }
 int xSemaphoreTake(SemaphoreHandle_t mutex, uint32_t ticks)
 {
     fake_system.lock_errors += fake_system.locks != 0;
+    if (fake_system.is_locked)
+    {
+        return 0;
+    }
     fake_system.locks++;
     return pdTRUE;
 }
@@ -114,7 +118,6 @@ void usb_modify_parameter(uint16_t index, float value)
 }
 void usb_modify_parameter_from_source(uint16_t index, float value, midi_feedback_source_t source) { usb_modify_parameter(index, value); }
 
-void wifi_request_sync(uint8_t type, void* arg1, void* arg2) {}
 void midi_delete_bluetooth_bonds(void) { fake_system.bonds_deleted++; }
 void midi_feedback_request_snapshot(void) {}
 void midi_feedback_clear_pending_sources(void) {}
@@ -148,7 +151,15 @@ esp_err_t SX1509_Init(i2c_master_bus_handle_t bus, SemaphoreHandle_t mutex, uint
 esp_err_t SX1509_gpioMode(uint8_t pin, uint8_t mode) { return ESP_OK; }
 esp_err_t SX1509_digitalRead(uint8_t pin, uint8_t* value) { *value = ((fake_system.switches >> pin) & 1) == 0; return (pin < 16) ? ESP_OK : ESP_FAIL; }
 esp_err_t SX1509_getPinValues(uint16_t* values) { *values = (uint16_t)~fake_system.switches; return ESP_OK; }
-esp_err_t CH422G_read_input(uint8_t pin, uint8_t* value) { *value = ((fake_system.onboard >> pin) & 1) == 0; return ESP_OK; }
+esp_err_t CH422G_read_input(uint8_t pin, uint8_t* value)
+{
+    if (fake_system.failed_inputs & (1 << pin))
+    {
+        return ESP_FAIL;
+    }
+    *value = ((fake_system.onboard >> pin) & 1) == 0;
+    return ESP_OK;
+}
 esp_err_t CH422G_read_all_input(uint16_t* values) { *values = 0; return ESP_OK; }
 
 int fake_heap_blocks;

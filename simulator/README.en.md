@@ -24,7 +24,7 @@ After editing C files, repeat the build command. Run the configure command again
 
 ## Test without a display
 
-CTest sets the working directory and runs six suites without opening a window. After a firmware build has fetched the JSON parser, generator and jsmn under `source/managed_components/`, repeat the CMake configure and build commands to include a seventh suite, `control_tests`.
+CTest sets the working directory and runs nine suites without opening a window. After a firmware build has fetched the JSON parser, generator and jsmn under `source/managed_components/`, repeat the CMake configure and build commands to include a tenth suite, `control_tests`.
 
 ```bash
 ctest --test-dir simulator/build --output-on-failure -j 6
@@ -34,6 +34,9 @@ ctest --test-dir simulator/build --output-on-failure -j 6
 |---|---|
 | `module_tests` | Tone data, backups, MIDI, text and other firmware logic |
 | `update_tests` | OTA validation, interrupted writes and rollback confirmation |
+| `flush_tests` | How pictures get to the panel |
+| `io_tests` | The input and output chips, and failed transfers |
+| `feedback_tests` | What MIDI controllers hear back |
 | `usb_tests` | Simulated pedal messages, damaged data and reconnection |
 | `connection_tests` | Plugging the pedal out and in, and when the WiFi stops |
 | `control_tests` (optional) | Settings, presets, setlists, web backup restore, footswitches and MIDI |
@@ -68,7 +71,7 @@ Use `--test` instead of `--manual` for the automated UI sequence and its screens
 These tests run separately from CTest. With Node.js (tested on 22), run `node simulator/web/server.js`, open [the simulated settings page](http://127.0.0.1:8123/) and stop with Ctrl+C. The tests below start their own fixtures.
 
 ```bash
-node --test simulator/web/{backup,events,settings,update}.test.js
+node --test simulator/web/{backup,events,settings,update,fonts}.test.js
 ```
 
 The real firmware check skips if `source/build_ws43b/TonexController.bin` is missing. Build the firmware first to include it.

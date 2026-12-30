@@ -48,6 +48,7 @@ limitations under the License.
 #include "main.h"
 #include "wifi_config.h"
 #include "wifi_access.h"
+#include "web_origin.h"
 #include "web_extras.h"
 #include "midi_actions.h"
 #include "utf8_text.h"
@@ -79,7 +80,8 @@ limitations under the License.
 #define MAX_LOCATER_PACKET      200
 #define LOCATER_PORT            12106
 #define LOCATER_TIMER_MSEC      3000        // ticks
-#define WIFI_QUEUE_WRITE_TIMEOUT 8000       // msec   
+#define WIFI_STA_WAIT_MS        15000       // a router can take the connection, but never give an address
+#define MAX_HOST_LENGTH         80
 
 #ifndef CONFIG_HTTPD_MAX_CLIENTS
 #define CONFIG_HTTPD_MAX_CLIENTS 16
@@ -92,25 +94,12 @@ static tWifiAccess access_point;
 static httpd_handle_t http_server = NULL;
 static httpd_config_t http_config = HTTPD_DEFAULT_CONFIG();
 static EventGroupHandle_t s_wifi_event_group;
-static QueueHandle_t wifi_input_queue;
 static uint8_t presetIndexes[MAX_SUPPORTED_PRESETS];
 
 static esp_err_t ws_handler(httpd_req_t *req);
 static esp_err_t embedded_files_handler(httpd_req_t *req);
 static void wifi_kill_all(void);
 static void wifi_build_config_json(void);
-
-enum WiFivents
-{
-    EVENT_SYNC_PRESET_NAME
-};
-
-typedef struct
-{
-    uint8_t Event;
-    uint32_t Value;
-    char Text[MAX_TEXT_LENGTH];
-} tWiFiMessage;
 
 typedef struct
 {
@@ -123,7 +112,6 @@ typedef struct
     jparse_ctx_t jctx;
     json_gen_str_t jstr;
     httpd_ws_frame_t ws_rsp;
-    char PresetNames[MAX_SUPPORTED_PRESETS][MAX_PRESET_NAME_LENGTH];
     char wifi_ssid[MAX_WIFI_SSID_PW];
     char wifi_password[MAX_WIFI_SSID_PW];
     char TempBuffer[MAX_TEMP_BUFFER];
@@ -147,13 +135,31 @@ static const httpd_uri_t embedded_uri =
 	.user_ctx = NULL
 };
 
+static esp_err_t check_origin(httpd_req_t* req)
+{
+    char origin[MAX_HOST_LENGTH];
+    char host[MAX_HOST_LENGTH] = "";
+    esp_err_t err = httpd_req_get_hdr_value_str(req, "Origin", origin, sizeof(origin));
+
+    httpd_req_get_hdr_value_str(req, "Host", host, sizeof(host));
+    // one that is too long is cut off, and doesn't fit the host then
+    if (web_origin_is_allowed((err == ESP_ERR_NOT_FOUND) ? NULL : origin, host))
+    {
+        return ESP_OK;
+    }
+    ESP_LOGW(TAG, "Page of another site refused");
+    httpd_resp_send_err(req, HTTPD_403_FORBIDDEN, NULL);
+    return ESP_FAIL;
+}
+
 static const httpd_uri_t ws = {
     .uri        = "/ws",
     .method     = HTTP_GET,
     .handler    = ws_handler,
     .user_ctx   = NULL,
     .is_websocket = true,
-    .handle_ws_control_frames = true
+    .handle_ws_control_frames = true,
+    .ws_pre_handshake_cb = check_origin
 };
 
 // web page for config
@@ -164,74 +170,6 @@ static esp_err_t stop_webserver(void);
 static void wifi_init_sta(void);
 static tWebConfigData* pWebConfig;
 static tLocaterData LocaterData;
-
-/****************************************************************************
-* NAME:        
-* DESCRIPTION: 
-* PARAMETERS:  
-* RETURN:      
-* NOTES:       
-*****************************************************************************/
-static uint8_t process_wifi_command(tWiFiMessage* message)
-{
-    //debug ESP_LOGI(TAG, "command %d", message->Event);
-
-    // check what we got
-    switch (message->Event)
-    {
-        case EVENT_SYNC_PRESET_NAME:
-        {
-            // save preset details
-            memcpy((void*)pWebConfig->PresetNames[message->Value], (void*)message->Text, MAX_PRESET_NAME_LENGTH - 1);
-
-            // debug
-            //ESP_LOGE(TAG, "Preset sync index %d name, %s", message->Value,  pWebConfig->PresetNames[message->Value]);
-        } break;
-    }
-
-    return 1;
-}
-
-/****************************************************************************
-* NAME:        
-* DESCRIPTION: 
-* PARAMETERS:  
-* RETURN:      
-* NOTES:       
-*****************************************************************************/
-void wifi_request_sync(uint8_t type, void* arg1, void* arg2)
-{
-    tWiFiMessage message;
-
-    ESP_LOGI(TAG, "wifi_request_sync");            
-
-    switch (type)
-    {
-        case WIFI_SYNC_TYPE_PRESET_NAME:
-        {
-            message.Event = EVENT_SYNC_PRESET_NAME;
-
-            // get preset name
-            sprintf(message.Text, "%d: ", *(int*)arg2 + usb_get_first_preset_index_for_connected_modeller());
-            strncat(message.Text, arg1, MAX_PRESET_NAME_LENGTH - 1);
-
-            // get preset index
-            message.Value = *(uint32_t*)arg2;
-        } break;
-
-        default:
-        {
-            ESP_LOGE(TAG, "Unknown sync type %d", (int)type);
-            return;
-        }
-    }
-
-    // send to queue
-    if (xQueueSend(wifi_input_queue, (void*)&message, pdMS_TO_TICKS(WIFI_QUEUE_WRITE_TIMEOUT)) != pdPASS)
-    {
-        ESP_LOGE(TAG, "wifi_request_sync queue send failed!");            
-    }
-}
 
 /****************************************************************************
 * NAME:        
@@ -510,8 +448,13 @@ static void wifi_build_preset_names_json(uint8_t* presetIndexes, uint8_t indexCo
     {
         uint8_t preset_index = presetIndexes[i];
         char preset_index_string[5];
+        char name[MAX_PRESET_NAME_LENGTH];
+        char text[MAX_PRESET_NAME_LENGTH + 8];
+
+        control_get_preset_name(preset_index, name);
+        snprintf(text, sizeof(text), "%u: %s", (unsigned)(preset_index + usb_get_first_preset_index_for_connected_modeller()), name);
         sprintf(preset_index_string, "%d", preset_index);
-        json_gen_obj_set_string(&pWebConfig->jstr, preset_index_string, pWebConfig->PresetNames[preset_index]);
+        json_gen_obj_set_string(&pWebConfig->jstr, preset_index_string, text);
     }
     json_gen_pop_object(&pWebConfig->jstr);
 
@@ -1598,7 +1541,7 @@ static void wifi_init_sta(void)
                                            WIFI_CONNECTED_BIT | WIFI_FAIL_BIT,
                                            pdFALSE,
                                            pdFALSE,
-                                           portMAX_DELAY);
+                                           pdMS_TO_TICKS(WIFI_STA_WAIT_MS));
 
     // xEventGroupWaitBits() returns the bits before the call returned, hence we can test which event actually
     // happened. 
@@ -1612,7 +1555,7 @@ static void wifi_init_sta(void)
     }
     else
     {
-        ESP_LOGE(TAG, "UNEXPECTED EVENT");
+        ESP_LOGW(TAG, "No address yet, going on without it");
     }
 }
 
@@ -1836,7 +1779,6 @@ static void send_locater_broadcast(void)
 *****************************************************************************/
 static void wifi_config_task(void *arg)
 {
-    tWiFiMessage message;
     uint32_t tick_timer;
     uint8_t wifi_mode = control_get_config_item_int(CONFIG_ITEM_WIFI_MODE);
     uint32_t locater_timer;
@@ -1856,12 +1798,12 @@ static void wifi_config_task(void *arg)
         ESP_LOGE(TAG, "Failed to allocate pWebConfig buffer!");
 
         heap_caps_print_heap_info(MALLOC_CAP_SPIRAM);
+        vTaskDelete(NULL);
         return;
     }
 
     // init mem
     memset((void*)pWebConfig, 0, sizeof(tWebConfigData));
-    sprintf(pWebConfig->PresetNames[0], "1");
 
     memset((void*)&LocaterData, 0, sizeof(LocaterData));
     LocaterData.sock = -1;
@@ -1937,13 +1879,6 @@ static void wifi_config_task(void *arg)
             wifi_kill_all();
         }
 
-        // check for any input messages
-        if (xQueueReceive(wifi_input_queue, (void*)&message, pdMS_TO_TICKS(100)) == pdPASS)
-        {
-            // process it
-            process_wifi_command(&message);
-        }
-
         // check locater timer
         if ((xTaskGetTickCount() - locater_timer) > LOCATER_TIMER_MSEC)
         {
@@ -1955,7 +1890,7 @@ static void wifi_config_task(void *arg)
             locater_timer = xTaskGetTickCount();
         }
 
-		vTaskDelay(pdMS_TO_TICKS(1));
+        vTaskDelay(pdMS_TO_TICKS(100));
 	}
 }
 
@@ -1968,12 +1903,5 @@ static void wifi_config_task(void *arg)
 *****************************************************************************/
 void wifi_config_init(void)
 {
-    // create queue for commands from other threads
-    wifi_input_queue = xQueueCreate(25, sizeof(tWiFiMessage));
-    if (wifi_input_queue == NULL)
-    {
-        ESP_LOGE(TAG, "Failed to create WiFi input queue!");
-    }
-
     xTaskCreatePinnedToCore(wifi_config_task, "WIFI", WIFI_CONFIG_TASK_STACK_SIZE, NULL, WIFI_TASK_PRIORITY, NULL, 0);
 }

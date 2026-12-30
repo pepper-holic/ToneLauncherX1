@@ -71,6 +71,7 @@ limitations under the License.
 #include "skin_merge.h"
 #include "display_slider.h"
 #include "CH422G.h"
+#include "kept_messages.h"
 #include "control.h"
 #include "task_priorities.h" 
 #include "midi_control.h"
@@ -106,7 +107,8 @@ enum UIElements
     UI_ELEMENT_PARAMETERS,
     UI_ELEMENT_TOAST,
     UI_ELEMENT_DEBUG_TEXT,
-    UI_ELEMENT_USB_HUB_STATUS
+    UI_ELEMENT_USB_HUB_STATUS,
+    UI_ELEMENT_COUNT
 };
 
 enum UIAction
@@ -144,6 +146,7 @@ typedef struct __attribute__ ((packed))
 
 
 static QueueHandle_t ui_update_queue;
+static tKeptMessages kept_updates;              // that didn't fit into the queue
 static SemaphoreHandle_t I2CMutexHandle;
 static SemaphoreHandle_t lvgl_mux = NULL;
 static lv_disp_drv_t* disp_drv; 
@@ -437,6 +440,24 @@ void display_lvgl_unlock(void)
 * RETURN:      
 * NOTES:       
 *****************************************************************************/
+static bool is_same_element(const void* first, const void* second)
+{
+    return ((const tUIUpdate*)first)->ElementID == ((const tUIUpdate*)second)->ElementID;
+}
+
+// also called by the display task itself, so it can't wait
+static void send_update(const tUIUpdate* update)
+{
+    if (xQueueSend(ui_update_queue, (const void*)update, 0) == pdPASS)
+    {
+        kept_messages_forget(&kept_updates, update);
+    }
+    else if (!kept_messages_add(&kept_updates, update))
+    {
+        ESP_LOGE(TAG, "UI Update queue send failed!");
+    }
+}
+
 void UI_SetUSBStatus(uint8_t state)
 {
     tUIUpdate ui_update;
@@ -447,10 +468,7 @@ void UI_SetUSBStatus(uint8_t state)
     ui_update.Value = state;
 
     // send to queue
-    if (xQueueSend(ui_update_queue, (void*)&ui_update, 0) != pdPASS)
-    {
-        ESP_LOGE(TAG, "UI Update queue send failed!");            
-    }
+    send_update(&ui_update);
 }
 
 /****************************************************************************
@@ -470,10 +488,7 @@ void UI_SetBTStatus(uint8_t state)
     ui_update.Value = state;
 
     // send to queue
-    if (xQueueSend(ui_update_queue, (void*)&ui_update, 0) != pdPASS)
-    {
-        ESP_LOGE(TAG, "UI Update queue send failed!");            
-    }
+    send_update(&ui_update);
 }
 
 /****************************************************************************
@@ -493,10 +508,7 @@ void UI_SetWiFiStatus(uint8_t state)
     ui_update.Value = state;
 
     // send to queue
-    if (xQueueSend(ui_update_queue, (void*)&ui_update, 0) != pdPASS)
-    {
-        ESP_LOGE(TAG, "UI Update queue send failed!");            
-    }
+    send_update(&ui_update);
 }
 
 /****************************************************************************
@@ -516,10 +528,7 @@ void UI_SetUSBHubStatus(uint8_t state)
     ui_update.Value = state;
 
     // send to queue
-    if (xQueueSend(ui_update_queue, (void*)&ui_update, 0) != pdPASS)
-    {
-        ESP_LOGE(TAG, "UI Update queue send failed!");            
-    }
+    send_update(&ui_update);
 }
 
 /****************************************************************************
@@ -540,10 +549,7 @@ void UI_SetPresetLabel(uint16_t index, char* name)
     strncat(ui_update.Text, name, MAX_UI_TEXT - 1);
 
     // send to queue
-    if (xQueueSend(ui_update_queue, (void*)&ui_update, 0) != pdPASS)
-    {
-        ESP_LOGE(TAG, "UI Update queue send failed!");            
-    }
+    send_update(&ui_update);
 }
 
 
@@ -561,13 +567,10 @@ __attribute__((unused)) void UI_ShowToast(char* text)
     // build command
     ui_update.ElementID = UI_ELEMENT_TOAST;
     ui_update.Action = UI_ACTION_NONE;
-    strncpy(ui_update.Text, text, MAX_UI_TEXT - 1);
+    snprintf(ui_update.Text, sizeof(ui_update.Text), "%s", text);
 
     // send to queue
-    if (xQueueSend(ui_update_queue, (void*)&ui_update, 0) != pdPASS)
-    {
-        ESP_LOGE(TAG, "UI Update queue send failed!");            
-    }
+    send_update(&ui_update);
 }
 
 /****************************************************************************
@@ -587,10 +590,7 @@ void UI_SetBankIndex(uint16_t index)
     ui_update.Value = index;
 
     // send to queue
-    if (xQueueSend(ui_update_queue, (void*)&ui_update, 0) != pdPASS)
-    {
-        ESP_LOGE(TAG, "UI Update queue send failed!");            
-    }
+    send_update(&ui_update);
 }
 
 /****************************************************************************
@@ -610,10 +610,7 @@ void UI_SetAmpSkin(uint16_t index)
     ui_update.Value = index;
 
     // send to queue
-    if (xQueueSend(ui_update_queue, (void*)&ui_update, 0) != pdPASS)
-    {
-        ESP_LOGE(TAG, "UI Update queue send failed!");            
-    }
+    send_update(&ui_update);
 }
 
 /****************************************************************************
@@ -630,13 +627,10 @@ void UI_SetPresetDescription(char* text)
     // build command
     ui_update.ElementID = UI_ELEMENT_PRESET_DESCRIPTION;
     ui_update.Action = UI_ACTION_SET_ENTRY_TEXT;
-    strncpy(ui_update.Text, text, MAX_UI_TEXT - 1);
+    snprintf(ui_update.Text, sizeof(ui_update.Text), "%s", text);
 
     // send to queue
-    if (xQueueSend(ui_update_queue, (void*)&ui_update, 0) != pdPASS)
-    {
-        ESP_LOGE(TAG, "UI Update queue send failed!");            
-    }
+    send_update(&ui_update);
 }
 
 /****************************************************************************
@@ -653,13 +647,10 @@ void UI_SetDebugText(char* text)
     // build command
     ui_update.ElementID = UI_ELEMENT_DEBUG_TEXT;
     ui_update.Action = UI_ACTION_SET_DEBUG_TEXT;
-    strncpy(ui_update.Text, text, MAX_UI_TEXT - 1);
+    snprintf(ui_update.Text, sizeof(ui_update.Text), "%s", text);
 
     // send to queue
-    if (xQueueSend(ui_update_queue, (void*)&ui_update, 0) != pdPASS)
-    {
-        ESP_LOGE(TAG, "UI Update queue send failed!");            
-    }
+    send_update(&ui_update);
 }
 
 /****************************************************************************
@@ -678,10 +669,7 @@ void UI_RefreshParameterValues(void)
     ui_update.ElementID = UI_ELEMENT_PARAMETERS;
     
     // send to queue
-    if (xQueueSend(ui_update_queue, (void*)&ui_update, 0) != pdPASS)
-    {
-        ESP_LOGE(TAG, "UI Update parameters send failed!. Queued: %d", uxQueueMessagesWaiting(ui_update_queue));            
-    }
+    send_update(&ui_update);
 }
 
     
@@ -1252,6 +1240,10 @@ void display_task(void *arg)
             {
                 update_ui_element(&ui_update);
             }
+            for (uint8_t count = 0; (count < UI_ELEMENT_COUNT) && kept_messages_take(&kept_updates, &ui_update); count++)
+            {
+                update_ui_element(&ui_update);
+            }
 
             if (is_refresh_postponed && !display_slider_is_turning())
             {
@@ -1313,6 +1305,10 @@ void display_init(i2c_master_bus_handle_t bus_handle, SemaphoreHandle_t I2CMutex
     if (ui_update_queue == NULL)
     {
         ESP_LOGE(TAG, "Failed to create UI update queue!");
+    }
+    if (!kept_messages_init(&kept_updates, sizeof(tUIUpdate), UI_ELEMENT_COUNT, is_same_element))
+    {
+        ESP_LOGE(TAG, "No memory for kept updates");
     }
 
     lvgl_mux = xSemaphoreCreateRecursiveMutex();

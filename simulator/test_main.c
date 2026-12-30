@@ -14,6 +14,7 @@
 #include "sim_screen.h"
 #include "test_tools.h"
 #include "tests.h"
+#include "ui_language.h"
 
 #define CHAIN_Y     249
 #define SETTINGS_BAR_Y 425
@@ -34,6 +35,13 @@ static int test_chain(const char* directory)
     click(TILE(CAB), CHAIN_Y);
     failures += check(lv_dropdown_get_selected(objects.ui_cabinet_model_dropdown) == 2, "a tap switches the cabinet off");
     click(TILE(CAB), CHAIN_Y);
+    uint16_t type = lv_dropdown_get_selected(objects.ui_cabinet_model_dropdown);
+    lv_dropdown_set_selected(objects.ui_cabinet_model_dropdown, TONEX_CABINET_VIR);
+    click(TILE(CAB), CHAIN_Y);
+    failures += check(lv_dropdown_get_selected(objects.ui_cabinet_model_dropdown) == TONEX_CABINET_DISABLED, "also a VIR cabinet");
+    click(TILE(CAB), CHAIN_Y);
+    failures += check(lv_dropdown_get_selected(objects.ui_cabinet_model_dropdown) == TONEX_CABINET_VIR, "which is a VIR cabinet again after the next tap");
+    lv_dropdown_set_selected(objects.ui_cabinet_model_dropdown, type);
     click(TILE(GATE), CHAIN_Y);
     click(TILE(DELAY), CHAIN_Y);
     run_for(200);
@@ -233,6 +241,11 @@ static bool is_typed(const char* const* names, int count, const char* expected)
 
 static int test_keyboard(const char* directory)
 {
+    if (ui_language_is_english())
+    {
+        // it starts with the letters of the language
+        tap_keys((const char* const[]){"한글"}, 1);
+    }
     lv_textarea_set_text(objects.ui_preset_details_text_area, "");
     int failures = check(TYPED("한글 톤", "ㅎ", "ㅏ", "ㄴ", "ㄱ", "ㅡ", "ㄹ", " ", "ㅌ", "ㅗ", "ㄴ"), "typing Korean");
     save_screenshot(directory, "main_keyboard_korean");

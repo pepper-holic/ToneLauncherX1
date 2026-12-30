@@ -1,4 +1,5 @@
 // Footswitches and MIDI, from the switch to the request for the pedal
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -216,6 +217,113 @@ static void test_random_midi(void)
     check((fake_system.lock_errors == 0) && (fake_system.locks == 0), "each lock was given back");
 }
 
+static void test_binary_mode(void)
+{
+    tFootswitchHandler handler = {.footswitch_single_reader = &footswitch_read_single_onboard};
+    const uint8_t pins[] = {FOOTSWITCH_1, FOOTSWITCH_2};
+
+    fake_system.preset = FAKE_NO_PRESET;
+    fake_system.onboard = (1 << pins[0]) | (1 << pins[1]);
+    footswitch_handle_quad_binary(&handler);
+    control_drain();
+    check(fake_system.preset == 3, "two of four switches are preset 3 in binary");
+
+    bool is_quiet = true;
+    uint32_t requests = fake_system.preset_requests;
+    for (int index = 0; index < 2; index++)
+    {
+        fake_system.failed_inputs = 1 << pins[index];
+        footswitch_handle_quad_binary(&handler);
+        control_drain();
+        is_quiet &= fake_system.preset_requests == requests;
+    }
+    fake_system.failed_inputs = 0;
+    footswitch_handle_quad_binary(&handler);
+    control_drain();
+    check(is_quiet && (fake_system.preset_requests == requests), "a switch that can't be read doesn't select another preset");
+    fake_system.onboard = 0;
+    footswitch_handle_quad_binary(&handler);
+    control_drain();
+    check(fake_system.preset == 0, "all released is the first preset");
+}
+
+static void hold_reset(uint32_t* timer, int passes)
+{
+    for (int pass = 0; pass < passes; pass++)
+    {
+        footswitch_check_reset(timer);
+    }
+    control_drain();
+}
+
+static void test_reset_by_foot(void)
+{
+    uint32_t timer = 0;
+
+    fake_system.restarts = 0;
+    control_set_config_item_int(CONFIG_ITEM_MIDI_CHANNEL, 9);
+    control_drain();
+    fake_system.onboard = 1 << FOOTSWITCH_1;
+    fake_system.toast[0] = 0;
+    hold_reset(&timer, BUTTON_FACTORY_RESET_WARNING - 1);
+    check(fake_system.toast[0] == 0, "holding the first switch for a moment shows nothing");
+    hold_reset(&timer, 1);
+    check(fake_system.toast[0] != 0, "then it warns of the reset");
+    fake_system.failed_inputs = 1 << FOOTSWITCH_1;
+    hold_reset(&timer, 1000);
+    fake_system.failed_inputs = 0;
+    fake_system.onboard = 0;
+    hold_reset(&timer, 1);
+    fake_system.onboard = 1 << FOOTSWITCH_1;
+    hold_reset(&timer, BUTTON_FACTORY_RESET_TIME - 1);
+    check((fake_system.restarts == 0) && (control_get_config_item_int(CONFIG_ITEM_MIDI_CHANNEL) == 9), "letting go in time keeps the settings");
+    hold_reset(&timer, 100);
+    check((fake_system.restarts == 1) && (control_get_config_item_int(CONFIG_ITEM_MIDI_CHANNEL) != 9), "holding on resets them, once");
+    fake_system.onboard = 0;
+}
+
+static void test_values_in_use(void)
+{
+    const uint8_t values[] = {0, 1, MIDI_BOOL_TOGGLE, 127};
+    float usual[4][128];
+    uint32_t bad_values = fake_system.bad_values;
+    bool is_same = true;
+    int refused = 0;
+
+    // what is sent for each number, first as usual, then while the values are in use
+    for (int pass = 0; pass < 2; pass++)
+    {
+        fake_system.is_locked = pass == 1;
+        for (int index = 0; index < 4; index++)
+        {
+            for (int cc = 0; cc < 128; cc++)
+            {
+                uint32_t changes = fake_system.param_changes;
+                esp_err_t err = midi_helper_tonex_adjust_param_via_midi((uint8_t)cc, values[index], MIDI_FEEDBACK_SOURCE_USB);
+                float value = (fake_system.param_changes != changes) ? fake_system.value : NAN;
+
+                if (pass == 0)
+                {
+                    usual[index][cc] = value;
+                }
+                else if (isnan(value))
+                {
+                    refused += !isnan(usual[index][cc]);
+                    is_same &= isnan(usual[index][cc]) || (err != ESP_OK);
+                }
+                else
+                {
+                    is_same &= value == usual[index][cc];
+                }
+            }
+            control_drain();
+        }
+    }
+    fake_system.is_locked = false;
+    check(is_same && (fake_system.bad_values == bad_values), "no wrong value is sent while the values are in use elsewhere");
+    check(refused > 0, "what depends on them is refused instead");
+}
+
 void test_inputs(void)
 {
     control_set_usb_status(1);
@@ -226,4 +334,7 @@ void test_inputs(void)
     test_same_parameter();
     test_chocolate();
     test_random_midi();
+    test_binary_mode();
+    test_reset_by_foot();
+    test_values_in_use();
 }

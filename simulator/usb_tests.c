@@ -530,6 +530,8 @@ static void test_failed_sending(void)
     check((usb_state.preset == 4) && (usb_tonex_one_get_current_active_preset() == 4), "and stays at the one of the pedal");
 }
 
+#include "usb_change_tests.c"
+
 int main(int argc, char** argv)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -556,6 +558,9 @@ int main(int argc, char** argv)
     usb_tonex_one_deinit();
     usb_tonex_one_init(&driver);
     test_globals();
+    usb_tonex_one_deinit();
+    usb_tonex_one_init(&driver);
+    test_changes();
     usb_tonex_one_deinit();
     usb_tonex_one_init(&driver);
     start_pedal(3);

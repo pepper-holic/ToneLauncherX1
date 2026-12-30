@@ -241,6 +241,7 @@ static void test_boost(void)
     params[TONEX_GLOBAL_MASTER_VOLUME].Max = 3;
     params[TONEX_GLOBAL_MASTER_VOLUME].Min = -40;
     *volume = -10;
+    solo_boost_pedal_connected();
     solo_boost_set(true);
     solo_boost_load();
     *volume = 0;

@@ -85,6 +85,8 @@ static const uint8_t ToneOnePresetByteMarker[] = {0xB9, 0x04, 0xB9, 0x02, 0xBC, 
 // lengths of preset name and drive character
 #define TONEX_ONE_RESP_OFFSET_PRESET_NAME_LEN       33      // the last byte of the marker above
 #define SYNC_TIMEOUT_MS                             5000
+#define CHANGE_TIMEOUT_MS                           1500        // the pedal answers a preset change much sooner
+#define CHANGE_ATTEMPTS                             3
 #define TONEX_ONE_CDC_INTERFACE_INDEX               0
 #define PARAM_CHANGED_LENGTH                        10          // start marker, index, 0x88 and a float
 #define PRESET_TEMPO_LENGTH                         12          // start marker, 2 times 0x88 and a float
@@ -184,9 +186,21 @@ typedef struct
 } tInputBufferEntry;
 
 
+// a preset that was selected, until the pedal has sent its tone
+typedef struct
+{
+    bool is_waiting;
+    bool is_state_received;
+    bool is_asked_again;
+    uint16_t preset;
+    uint32_t since_ms;
+    uint8_t attempts;
+} tPresetChange;
+
 /*
 ** Static vars
 */
+static tPresetChange preset_change;
 static cdc_acm_dev_hdl_t cdc_dev;
 static tTonexData* TonexData;
 static char preset_name[TONEX_ONE_RESP_OFFSET_PRESET_NAME_LEN + 1];
@@ -211,6 +225,7 @@ static esp_err_t usb_tonex_one_set_active_slot(Slot newSlot);
 static esp_err_t usb_tonex_one_set_preset_in_slot(uint16_t preset, Slot newSlot, uint8_t selectSlot, bool can_toggle_bypass);
 static esp_err_t usb_tonex_one_set_ab_slots(uint16_t preset_a, uint16_t preset_b);
 static uint16_t usb_tonex_one_get_current_active_preset(void);
+static uint16_t usb_tonex_one_get_selected_preset(void);
 static Slot usb_tonex_one_slot_for_saving_preset(void);
 
 
@@ -515,7 +530,8 @@ static esp_err_t usb_tonex_one_set_preset_in_slot(uint16_t preset, Slot newSlot,
     message[6] = TonexData->Message.PedalData.StateDataLength & 0xFF;
     message[7] = (TonexData->Message.PedalData.StateDataLength >> 8) & 0xFF;
 
-    switch (control_get_config_item_int(CONFIG_ITEM_SAVE_PRESET_TO_SLOT))
+    // only loading into a slot leaves the mode of the pedal as it is
+    switch (selectSlot ? control_get_config_item_int(CONFIG_ITEM_SAVE_PRESET_TO_SLOT) : SAVE_PRESET_SLOT_CURRENT)
     {
         // force pedal to A/B or Stomp mode. 0 here = A/B mode, 1 = stomp mode
         // thanks to Riccardo for finding
@@ -540,9 +556,11 @@ static esp_err_t usb_tonex_one_set_preset_in_slot(uint16_t preset, Slot newSlot,
     //Removed now, allowing config from UI. TonexData->Message.PedalData.StateData[TonexData->Message.PedalData.StateDataLength - TONEX_STATE_OFFSET_END_DIRECT_MONITOR] = 1;
 
     // check if setting same preset twice will set bypass
-    if (can_toggle_bypass && control_get_config_item_int(CONFIG_ITEM_TOGGLE_BYPASS))
+    if (selectSlot && can_toggle_bypass && control_get_config_item_int(CONFIG_ITEM_TOGGLE_BYPASS))
     {
-        if (selectSlot && (TonexData->Message.CurrentSlot == newSlot) && (preset == usb_tonex_one_get_current_active_preset()))
+        uint8_t selected_slot = TonexData->Message.PedalData.StateData[TonexData->Message.PedalData.StateDataLength - TONEX_STATE_OFFSET_END_CURRENT_SLOT];
+
+        if ((selected_slot == newSlot) && (preset == usb_tonex_one_get_selected_preset()))
         {
             // are we in bypass mode?
             if (TonexData->Message.PedalData.StateData[TonexData->Message.PedalData.StateDataLength - TONEX_STATE_OFFSET_END_BYPASS_MODE] == 1)
@@ -567,9 +585,7 @@ static esp_err_t usb_tonex_one_set_preset_in_slot(uint16_t preset, Slot newSlot,
         }
     }
 
-    TonexData->Message.CurrentSlot = newSlot;
-
-  
+    // the slot and the presets in "Message" change when the pedal confirms them
     // set the preset index into the slot position
     switch (newSlot)
     {
@@ -711,6 +727,42 @@ static bool usb_tonex_one_handle_rx(const uint8_t* data, size_t data_len, void* 
     return false;
 }
 
+// the pedal may not have confirmed it yet
+static uint16_t usb_tonex_one_get_selected_preset(void)
+{
+    return preset_change.is_waiting ? preset_change.preset : usb_tonex_one_get_current_active_preset();
+}
+
+static void preset_change_started(uint16_t preset)
+{
+    preset_change = (tPresetChange){.is_waiting = true, .preset = preset, .since_ms = pdTICKS_TO_MS(xTaskGetTickCount())};
+}
+
+static void preset_change_state_received(uint16_t active_preset)
+{
+    if (!preset_change.is_waiting)
+    {
+        return;
+    }
+    if (preset_change.is_asked_again)
+    {
+        // the change may not have arrived, so the pedal decides
+        preset_change.is_asked_again = false;
+        preset_change.preset = active_preset;
+        usb_tonex_one_request_preset_details(active_preset, 0);
+    }
+    // when presets change quickly, this can still be the one before
+    preset_change.is_state_received = active_preset == preset_change.preset;
+}
+
+static void preset_change_details_received(void)
+{
+    if (preset_change.is_state_received)
+    {
+        preset_change.is_waiting = false;
+    }
+}
+
 /****************************************************************************
 * NAME:        
 * DESCRIPTION: 
@@ -739,7 +791,6 @@ static esp_err_t usb_tonex_one_modify_global(uint16_t global_val, float value)
                 // modify the global BPM value in state packet
                 memcpy((void*)&TonexData->Message.PedalData.StateData[TonexData->Message.PedalData.StateDataLength - TONEX_STATE_OFFSET_END_BPM], (void*)&value, sizeof(float));
             }
-            res = ESP_OK;
         } break;
 
         case TONEX_GLOBAL_INPUT_TRIM:
@@ -787,7 +838,11 @@ static esp_err_t usb_tonex_one_modify_global(uint16_t global_val, float value)
 
             needs_state = false;
             res = usb_tonex_one_send_master_volume(scaled_value);
-            if (res == ESP_OK)
+            if (res != ESP_OK)
+            {
+                solo_boost_send_failed();
+            }
+            else
             {
                 // wait a little
                 vTaskDelay(20);
@@ -812,8 +867,8 @@ static esp_err_t usb_tonex_one_modify_global(uint16_t global_val, float value)
 
     if (needs_state && (res == ESP_OK))
     {
-        // the preset that is active already, as this sends the whole state
-        res = usb_tonex_one_set_preset_in_slot(usb_tonex_one_get_current_active_preset(), usb_tonex_one_slot_for_saving_preset(), 1, false);
+        // this sends the whole state, so a preset that was just selected must stay selected
+        res = usb_tonex_one_set_preset_in_slot(usb_tonex_one_get_selected_preset(), usb_tonex_one_slot_for_saving_preset(), 1, false);
     }
 
     return res;
@@ -1425,6 +1480,7 @@ static esp_err_t usb_tonex_one_process_single_message(uint8_t* data, uint16_t le
 
                     TonexData->TonexState = COMMS_STATE_READY;   
 
+                    preset_change_state_received(current_preset);
                     tone_sync_preset_leaving(current_preset);
 
                     // values that are still being sent belong to the old preset
@@ -1516,6 +1572,8 @@ static esp_err_t usb_tonex_one_process_single_message(uint8_t* data, uint16_t le
                     {
                         ESP_LOGI(TAG, "Received State Update. Current slot: %d. Preset: %d", (int)TonexData->Message.CurrentSlot, (int)current_preset);
                         
+                        preset_change_details_received();
+
                         // make sure we are showing the correct preset as active                
                         control_sync_preset_details(current_preset, preset_name);
 
@@ -1570,6 +1628,7 @@ static esp_err_t usb_tonex_one_process_single_message(uint8_t* data, uint16_t le
                     // flag that we need to do the boot init procedure
                     boot_init_needed = 1;
                     is_synced = false;
+                    preset_change.is_waiting = false;
                     boot_global_request = 1;
                     boot_preset_request = 0;
 
@@ -1680,17 +1739,69 @@ static void state_not_sent(void)
     usb_tonex_one_request_state();
 }
 
+// the answer to a preset change was lost, or the change itself
+static void preset_change_check(void)
+{
+    uint32_t now = pdTICKS_TO_MS(xTaskGetTickCount());
+
+    if (!preset_change.is_waiting || (now - preset_change.since_ms < CHANGE_TIMEOUT_MS))
+    {
+        return;
+    }
+    if (preset_change.attempts >= CHANGE_ATTEMPTS)
+    {
+        preset_change.is_waiting = false;
+        show_not_sent();
+        return;
+    }
+    ESP_LOGW(TAG, "No answer to preset %d, asking again", (int)preset_change.preset);
+    preset_change.attempts++;
+    preset_change.since_ms = now;
+    preset_change.is_asked_again = true;
+    preset_change.is_state_received = false;
+    usb_tonex_one_request_state();
+}
+
 static void usb_tonex_one_change_preset(uint16_t preset)
 {
     uint16_t old_preset = usb_tonex_one_get_current_active_preset();
+    bool is_waiting = preset_change.is_waiting;
 
     tone_sync_preset_leaving(preset);
     tone_snapshot_preset_changing(preset);
 
     if (usb_tonex_one_set_preset_in_slot(preset, usb_tonex_one_slot_for_saving_preset(), 1, true) != ESP_OK)
     {
+        preset_change_started(old_preset);
         state_not_sent();
         usb_tonex_one_request_preset_details(old_preset, 0);
+    }
+    else if (is_waiting || (preset != old_preset))
+    {
+        // the same preset again only switches the bypass, its tone may not be sent again
+        preset_change_started(preset);
+    }
+}
+
+static void usb_tonex_one_load_into_slot(uint16_t preset, Slot slot)
+{
+    uint16_t old_preset = usb_tonex_one_get_current_active_preset();
+    bool is_heard = (TonexData->Message.CurrentSlot == slot) && (preset != old_preset);
+
+    ESP_LOGI(TAG, "Loading preset %d to slot %d via MIDI", (int)preset, (int)slot);
+    if (is_heard)
+    {
+        tone_sync_preset_leaving(preset);
+        tone_snapshot_preset_changing(preset);
+    }
+    if (usb_tonex_one_set_preset_in_slot(preset, slot, 0, false) != ESP_OK)
+    {
+        ESP_LOGE(TAG, "Failed to load preset %d", (int)preset);
+        state_not_sent();
+    }
+    else if (is_heard)
+    {
+        preset_change_started(preset);
     }
 }
 
@@ -1728,6 +1839,13 @@ static void usb_tonex_one_restore_next_parameter(void)
 void usb_tonex_one_handle(class_driver_t* driver_obj)
 {        
     tUSBMessage message;
+
+    if (TonexData == NULL)
+    {
+        // there was no memory for it
+        vTaskDelay(pdMS_TO_TICKS(100));
+        return;
+    }
 
     if (!is_synced && (pdTICKS_TO_MS(xTaskGetTickCount()) - last_message_time > SYNC_TIMEOUT_MS))
     {
@@ -1772,8 +1890,8 @@ void usb_tonex_one_handle(class_driver_t* driver_obj)
                 break;
             }
 
-            // check for any input messages
-            if (usb_commands_take(&message))
+            // While the names are read, the answer to a command would be taken for the next name
+            if (is_synced && usb_commands_take(&message))
             {
                 ESP_LOGI(TAG, "Got Input message: %d. Queue: %d", message.Command, usb_commands_waiting());
 
@@ -1792,12 +1910,7 @@ void usb_tonex_one_handle(class_driver_t* driver_obj)
                     {
                         if (message.Payload < MAX_PRESETS_TONEX_ONE)
                         {
-                            ESP_LOGI(TAG, "Loading preset %d to Slot A via MIDI CC 120", (int)message.Payload);
-                            if (usb_tonex_one_set_preset_in_slot(message.Payload, A, 0, true) != ESP_OK)
-                            {
-                                ESP_LOGE(TAG, "Failed to load preset %d to Slot A", (int)message.Payload);
-                                state_not_sent();
-                            }
+                            usb_tonex_one_load_into_slot(message.Payload, A);
                         }
                         else
                         {
@@ -1809,12 +1922,7 @@ void usb_tonex_one_handle(class_driver_t* driver_obj)
                     {
                         if (message.Payload < MAX_PRESETS_TONEX_ONE)
                         {
-                            ESP_LOGI(TAG, "Loading preset %d to Slot B via MIDI CC 121", (int)message.Payload);
-                            if (usb_tonex_one_set_preset_in_slot(message.Payload, B, 0, true) != ESP_OK)
-                            {
-                                ESP_LOGE(TAG, "Failed to load preset %d to Slot B", (int)message.Payload);
-                                state_not_sent();
-                            }
+                            usb_tonex_one_load_into_slot(message.Payload, B);
                         }
                         else
                         {
@@ -1836,6 +1944,7 @@ void usb_tonex_one_handle(class_driver_t* driver_obj)
                                 ESP_LOGE(TAG, "Failed to set AB slots A:%d B:%d", (int)preset_a, (int)preset_b);
                                 state_not_sent();
                             }
+                            preset_change_started(preset_a);
                         }
                         else
                         {
@@ -1939,6 +2048,7 @@ void usb_tonex_one_handle(class_driver_t* driver_obj)
 
             if (is_synced)
             {
+                preset_change_check();
                 tone_sync_run(usb_tonex_one_get_current_active_preset(), pdTICKS_TO_MS(xTaskGetTickCount()));
             }
         } break;
@@ -2041,6 +2151,7 @@ void usb_tonex_one_init(class_driver_t* driver_obj)
     solo_boost_pedal_connected();
     tone_backup_stop();
     is_synced = false;
+    preset_change.is_waiting = false;
 
     if (was_connected)
     {

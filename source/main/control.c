@@ -55,6 +55,7 @@ limitations under the License.
 #include "crash_record.h"
 #include "esp_app_desc.h"
 #include "solo_boost.h"
+#include "kept_messages.h"
 #include "tone_memory.h"
 #include "tone_sync.h"
 #include "setlist.h"
@@ -299,14 +300,19 @@ typedef struct
     uint32_t USBHubStatus;
 } tControlData;
 
+#define MAX_KEPT_REQUESTS       32
+
 static const char *TAG = "app_control";
 static QueueHandle_t control_input_queue;
+static tKeptMessages kept_requests;             // that didn't fit into the queue
 static tControlData ControlData;
 
 static uint8_t PresetIndexForOrderValue(uint8_t value);
 static esp_err_t SaveUserData(void);
 static esp_err_t ResetConfig(uint32_t groups);
 static uint8_t LoadUserData(void);
+
+static uint8_t process_control_command(tControlMessage* message);
 
 static bool report_save(esp_err_t err)
 {
@@ -439,6 +445,16 @@ static void save_last_changes(void)
     }
 }
 
+static void handle_kept_requests(void)
+{
+    tControlMessage message;
+
+    while (kept_messages_take(&kept_requests, (void*)&message))
+    {
+        process_control_command(&message);
+    }
+}
+
 static void set_language(tLanguage language)
 {
     bool was_english = ui_language_is_english();
@@ -449,6 +465,7 @@ static void set_language(tLanguage language)
     }
     else if (ui_language_is_english() != was_english)
     {
+        handle_kept_requests();
         save_last_changes();
         esp_restart();
     }
@@ -536,9 +553,6 @@ static uint8_t process_control_command(tControlMessage* message)
         {
             memcpy((void*)ControlData.PresetNames[message->Value], (void*)message->Text, MAX_PRESET_NAME_LENGTH);
             ControlData.PresetNames[message->Value][MAX_PRESET_NAME_LENGTH - 1] = 0;
-
-            // update web UI
-            wifi_request_sync(WIFI_SYNC_TYPE_PRESET_NAME, (void*)ControlData.PresetNames[message->Value], (void*)&message->Value);
         } break;
 
         case EVENT_SET_PRESET_DETAILS:
@@ -615,6 +629,7 @@ static uint8_t process_control_command(tControlMessage* message)
             if (is_saved && (message->Value != 0))
             {
                 ESP_LOGI(TAG, "Config save rebooting");
+                handle_kept_requests();
                 save_last_changes();
                 vTaskDelay(10);
                 esp_restart();
@@ -1681,26 +1696,28 @@ void control_set_preset_user_text(uint8_t preset, const char* text)
 * RETURN:      
 * NOTES:       
 *****************************************************************************/
-void control_request_save_favorites(void)
+static bool is_same_request(const void* first, const void* second)
 {
-    tControlMessage message;
+    const tControlMessage* message = (const tControlMessage*)first;
+    const tControlMessage* other = (const tControlMessage*)second;
 
-    message.Event = EVENT_SAVE_FAVORITES;
-
-    if (xQueueSend(control_input_queue, (void*)&message, 0) != pdPASS)
-    {
-        ESP_LOGE(TAG, "control_request_save_favorites queue send failed!");
-    }
+    return (message->Event == other->Event) && (message->Value == other->Value);
 }
 
+// The caller can't wait, but nothing may be lost: a save would be missing after the next start
 static void request_event(uint8_t event, uint32_t value)
 {
     tControlMessage message = {.Event = event, .Value = value};
 
-    if (xQueueSend(control_input_queue, (void*)&message, 0) != pdPASS)
+    if ((xQueueSend(control_input_queue, (void*)&message, 0) != pdPASS) && !kept_messages_add(&kept_requests, (void*)&message))
     {
         ESP_LOGE(TAG, "Queue send of event %d failed!", (int)event);
     }
+}
+
+void control_request_save_favorites(void)
+{
+    request_event(EVENT_SAVE_FAVORITES, 0);
 }
 
 void control_request_save_setlist(void)
@@ -1763,32 +1780,17 @@ void control_request_save_event_log(void)
 
 void control_request_save_tone_backup(void)
 {
-    tControlMessage message = {.Event = EVENT_SAVE_TONE_BACKUP};
-
-    if (xQueueSend(control_input_queue, (void*)&message, 0) != pdPASS)
-    {
-        ESP_LOGE(TAG, "control_request_save_tone_backup queue send failed!");
-    }
+    request_event(EVENT_SAVE_TONE_BACKUP, 0);
 }
 
 void control_request_save_tone_origin(bool is_by_user)
 {
-    tControlMessage message = {.Event = EVENT_SAVE_TONE_ORIGIN, .Value = is_by_user};
-
-    if (xQueueSend(control_input_queue, (void*)&message, 0) != pdPASS)
-    {
-        ESP_LOGE(TAG, "control_request_save_tone_origin queue send failed!");
-    }
+    request_event(EVENT_SAVE_TONE_ORIGIN, is_by_user);
 }
 
 void control_request_save_scenes(uint16_t preset)
 {
-    tControlMessage message = {.Event = EVENT_SAVE_SCENES, .Value = preset};
-
-    if (xQueueSend(control_input_queue, (void*)&message, 0) != pdPASS)
-    {
-        ESP_LOGE(TAG, "control_request_save_scenes queue send failed!");
-    }
+    request_event(EVENT_SAVE_SCENES, preset);
 }
 
 /****************************************************************************
@@ -2458,6 +2460,7 @@ static esp_err_t LoadUserConfigItem(void* item, size_t item_length, char* key)
             case ESP_ERR_NVS_NOT_FOUND:
             {
                 ESP_LOGW(TAG, "LoadUserConfigItem not found");
+                result = err;
 
                 // close
                 nvs_close(my_handle);
@@ -2579,8 +2582,11 @@ static uint8_t MigrateUserData(void)
                 return 0;
             }
 
+            memset((void*)LegacyConfigData, 0, required_size);
+
             // read data            
-            if (nvs_get_blob(my_handle, NVS_USERDATA_NAME, (void*)LegacyConfigData, &required_size) == ESP_OK)
+            bool is_read = nvs_get_blob(my_handle, NVS_USERDATA_NAME, (void*)LegacyConfigData, &required_size) == ESP_OK;
+            if (is_read)
             {
                 ESP_LOGI(TAG, "Legacy config migration");
 
@@ -2635,19 +2641,23 @@ static uint8_t MigrateUserData(void)
                 }
             }
 
-            // delete the old data key
-            nvs_erase_key(my_handle, NVS_USERDATA_NAME);
-            nvs_commit(my_handle);
-            nvs_close(my_handle);      
+            // the old data may only go when the new one is stored
+            if (is_read && (SaveUserData() == ESP_OK))
+            {
+                nvs_erase_key(my_handle, NVS_USERDATA_NAME);
+                nvs_commit(my_handle);
+            }
+            else
+            {
+                ESP_LOGE(TAG, "Legacy config not migrated, trying again at the next start");
+            }
+            nvs_close(my_handle);
 
             // delete temp memory
             heap_caps_free(LegacyConfigData);
 
             // debug
             //DumpUserConfig();
-
-            // now save new config
-            SaveUserData();
         }     
         else
         {
@@ -2695,6 +2705,15 @@ static esp_err_t SaveUserData(void)
 * RETURN:      none
 * NOTES:       none
 ****************************************************************************/
+static void LoadOrStoreDefault(void* item, size_t item_length, char* key)
+{
+    // after any other error the stored settings may still be good, so they stay
+    if (LoadUserConfigItem(item, item_length, key) == ESP_ERR_NVS_NOT_FOUND)
+    {
+        SaveUserConfigItem(item, item_length, key);
+    }
+}
+
 static uint8_t LoadUserData(void)
 {
     uint8_t reset_order = 0;
@@ -2702,63 +2721,33 @@ static uint8_t LoadUserData(void)
 
     // load each config item
     // Bluetooth
-    if (LoadUserConfigItem((void*)&ControlData.ConfigData.BTConfig, sizeof(ControlData.ConfigData.BTConfig), NVS_USERDATA_BT_CONF) != ESP_OK)
-    {
-        SaveUserConfigItem((void*)&ControlData.ConfigData.BTConfig, sizeof(ControlData.ConfigData.BTConfig), NVS_USERDATA_BT_CONF);
-    }
+    LoadOrStoreDefault((void*)&ControlData.ConfigData.BTConfig, sizeof(ControlData.ConfigData.BTConfig), NVS_USERDATA_BT_CONF);
 
     // Midi
-    if (LoadUserConfigItem((void*)&ControlData.ConfigData.MidiConfig, sizeof(ControlData.ConfigData.MidiConfig), NVS_USERDATA_SMIDI_CONF) != ESP_OK)
-    {
-        SaveUserConfigItem((void*)&ControlData.ConfigData.MidiConfig, sizeof(ControlData.ConfigData.MidiConfig), NVS_USERDATA_SMIDI_CONF);
-    }
+    LoadOrStoreDefault((void*)&ControlData.ConfigData.MidiConfig, sizeof(ControlData.ConfigData.MidiConfig), NVS_USERDATA_SMIDI_CONF);
 
     // General
-    if (LoadUserConfigItem((void*)&ControlData.ConfigData.GeneralConfig, sizeof(ControlData.ConfigData.GeneralConfig), NVS_USERDATA_GENERAL_CONF) != ESP_OK)
-    {
-        SaveUserConfigItem((void*)&ControlData.ConfigData.GeneralConfig, sizeof(ControlData.ConfigData.GeneralConfig), NVS_USERDATA_GENERAL_CONF);
-    }
+    LoadOrStoreDefault((void*)&ControlData.ConfigData.GeneralConfig, sizeof(ControlData.ConfigData.GeneralConfig), NVS_USERDATA_GENERAL_CONF);
 
     // WiFi
-    if (LoadUserConfigItem((void*)&ControlData.ConfigData.WiFiConfig, sizeof(ControlData.ConfigData.WiFiConfig), NVS_USERDATA_WIFI_CONF) != ESP_OK)
-    {
-        SaveUserConfigItem((void*)&ControlData.ConfigData.WiFiConfig, sizeof(ControlData.ConfigData.WiFiConfig), NVS_USERDATA_WIFI_CONF);
-    }
+    LoadOrStoreDefault((void*)&ControlData.ConfigData.WiFiConfig, sizeof(ControlData.ConfigData.WiFiConfig), NVS_USERDATA_WIFI_CONF);
 
     // Footswitch
-    if (LoadUserConfigItem((void*)&ControlData.ConfigData.FootSwitchConfig, sizeof(ControlData.ConfigData.FootSwitchConfig), NVS_USERDATA_FOOTSW_CONF) != ESP_OK)
-    {
-        SaveUserConfigItem((void*)&ControlData.ConfigData.FootSwitchConfig, sizeof(ControlData.ConfigData.FootSwitchConfig), NVS_USERDATA_FOOTSW_CONF);
-    }
+    LoadOrStoreDefault((void*)&ControlData.ConfigData.FootSwitchConfig, sizeof(ControlData.ConfigData.FootSwitchConfig), NVS_USERDATA_FOOTSW_CONF);
 
     // Preset order mapping
-    if (LoadUserConfigItem((void*)&ControlData.ConfigData.PresetOrderMappingConfig, sizeof(ControlData.ConfigData.PresetOrderMappingConfig), NVS_USERDATA_PRESET_ORDER_CONF) != ESP_OK)
-    {
-        SaveUserConfigItem((void*)&ControlData.ConfigData.PresetOrderMappingConfig, sizeof(ControlData.ConfigData.PresetOrderMappingConfig), NVS_USERDATA_PRESET_ORDER_CONF);
-    }
+    LoadOrStoreDefault((void*)&ControlData.ConfigData.PresetOrderMappingConfig, sizeof(ControlData.ConfigData.PresetOrderMappingConfig), NVS_USERDATA_PRESET_ORDER_CONF);
 
     // Skin config
-    if (LoadUserConfigItem((void*)&ControlData.ConfigData.SkinConfig, sizeof(ControlData.ConfigData.SkinConfig), NVS_USERDATA_SKIN_CONF) != ESP_OK)
-    {
-        SaveUserConfigItem((void*)&ControlData.ConfigData.SkinConfig, sizeof(ControlData.ConfigData.SkinConfig), NVS_USERDATA_SKIN_CONF);
-    }   
+    LoadOrStoreDefault((void*)&ControlData.ConfigData.SkinConfig, sizeof(ControlData.ConfigData.SkinConfig), NVS_USERDATA_SKIN_CONF);
         
     // PC mapping
-    if (LoadUserConfigItem((void*)&ControlData.ConfigData.PCMapConfig.PCMap, sizeof(ControlData.ConfigData.PCMapConfig.PCMap), NVS_USERDATA_PC_MAP_CONF) != ESP_OK)
-    {
-        SaveUserConfigItem((void*)&ControlData.ConfigData.PCMapConfig.PCMap, sizeof(ControlData.ConfigData.PCMapConfig.PCMap), NVS_USERDATA_PC_MAP_CONF);
-    }
+    LoadOrStoreDefault((void*)&ControlData.ConfigData.PCMapConfig.PCMap, sizeof(ControlData.ConfigData.PCMapConfig.PCMap), NVS_USERDATA_PC_MAP_CONF);
 
     // LCD panel config
-    if (LoadUserConfigItem((void*)&ControlData.ConfigData.LCDPanelConfig, sizeof(ControlData.ConfigData.LCDPanelConfig), NVS_USERDATA_LCD_PANEL_CONF) != ESP_OK)
-    {
-        SaveUserConfigItem((void*)&ControlData.ConfigData.LCDPanelConfig, sizeof(ControlData.ConfigData.LCDPanelConfig), NVS_USERDATA_LCD_PANEL_CONF);
-    }
+    LoadOrStoreDefault((void*)&ControlData.ConfigData.LCDPanelConfig, sizeof(ControlData.ConfigData.LCDPanelConfig), NVS_USERDATA_LCD_PANEL_CONF);
 
-    if (LoadUserConfigItem((void*)&ControlData.ConfigData.SX1509Address, sizeof(ControlData.ConfigData.SX1509Address), NVS_USERDATA_SX1509_ADDRESS) != ESP_OK)
-    {
-        SaveUserConfigItem((void*)&ControlData.ConfigData.SX1509Address, sizeof(ControlData.ConfigData.SX1509Address), NVS_USERDATA_SX1509_ADDRESS);
-    }
+    LoadOrStoreDefault((void*)&ControlData.ConfigData.SX1509Address, sizeof(ControlData.ConfigData.SX1509Address), NVS_USERDATA_SX1509_ADDRESS);
 
     if (!SX1509_IsAddressValid(ControlData.ConfigData.SX1509Address))
     {
@@ -2893,7 +2882,7 @@ static void DumpUserConfig(void)
 {
     ESP_LOGI(TAG, "Config BT Mode: %d", (int)ControlData.ConfigData.BTConfig.BTMode);
     ESP_LOGI(TAG, "Config BT Mvave Choc: %d", (int)ControlData.ConfigData.BTConfig.BTClientMvaveChocolateEnable);
-    ESP_LOGI(TAG, "Config BT Xvive MD1: %d", (int)ControlData.ConfigData.BTConfig.BTClientMvaveChocolateEnable);
+    ESP_LOGI(TAG, "Config BT Xvive MD1: %d", (int)ControlData.ConfigData.BTConfig.BTClientXviveMD1Enable);
     ESP_LOGI(TAG, "Config BT Custom Client Enable: %d", (int)ControlData.ConfigData.BTConfig.BTClientCustomEnable);
     ESP_LOGI(TAG, "Config BT Custom Client Name: %s", ControlData.ConfigData.BTConfig.BTClientCustomName);
     ESP_LOGI(TAG, "Config BT Peripheral Name: %s", ControlData.ConfigData.BTConfig.BTPeripheralName);
@@ -3346,6 +3335,11 @@ void control_task(void *arg)
             // process it
             process_control_command(&message);
         }
+        else
+        {
+            // they are newer than those in the queue
+            handle_kept_requests();
+        }
 
         // don't hog the CPU
         vTaskDelay(pdMS_TO_TICKS(3));
@@ -3401,6 +3395,10 @@ void control_init(void)
     if (control_input_queue == NULL)
     {
         ESP_LOGE(TAG, "Failed to create control input queue!");
+    }
+    if (!kept_messages_init(&kept_requests, sizeof(tControlMessage), MAX_KEPT_REQUESTS, is_same_request))
+    {
+        ESP_LOGE(TAG, "No memory for kept requests");
     }
 
     xTaskCreatePinnedToCore(control_task, "CTRL", CTRL_TASK_STACK_SIZE, NULL, CTRL_TASK_PRIORITY, NULL, 1);

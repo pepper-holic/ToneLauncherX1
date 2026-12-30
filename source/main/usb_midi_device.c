@@ -216,6 +216,10 @@ void usb_midi_device_init(class_driver_t* driver_obj, uint16_t vendor_id, uint16
         ESP_LOGE(TAG, "midi_host_open failed");
         DEBUG_LOG_USB("USB Midi open failed");
     }
+    else
+    {
+        DEBUG_LOG_USB("USB Midi open OK");
+    }
 
      // get the channel to use
     midi_serial_channel = control_get_config_item_int(CONFIG_ITEM_MIDI_CHANNEL);
@@ -225,8 +229,6 @@ void usb_midi_device_init(class_driver_t* driver_obj, uint16_t vendor_id, uint16
     {
         midi_serial_channel--;
     }
-
-    DEBUG_LOG_USB("USB Midi open OK");
 }
 
 /****************************************************************************

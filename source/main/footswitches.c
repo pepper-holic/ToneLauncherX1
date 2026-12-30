@@ -36,6 +36,8 @@ limitations under the License.
 #include "main.h"
 #include "CH422G.h"
 #include "control.h"
+#include "display.h"
+#include "display_korean.h"
 #include "task_priorities.h"
 #include "usb/usb_host.h"
 #include "usb_comms.h"
@@ -47,6 +49,7 @@ limitations under the License.
 #define FOOTSWITCH_TASK_STACK_SIZE          (3 * 1024)
 #define FOOTSWITCH_SAMPLE_COUNT             5       // 20 msec per sample
 #define BUTTON_FACTORY_RESET_TIME           400    // * approx 20 msec
+#define BUTTON_FACTORY_RESET_WARNING        150    // the same. Before it, holding is no mistake yet
 
 enum FootswitchStates
 {
@@ -309,6 +312,7 @@ static void footswitch_toggle_effect(tExternalFootswitchEffectConfig* config, ui
         }
         else
         {
+            control_release_connected_modeller_params_locked_access();
             ESP_LOGI(TAG, "Footswitch FX Unknown param type");
             new_value = 0.0f;
         }
@@ -676,32 +680,20 @@ static void __attribute__((unused)) footswitch_handle_banked(tFootswitchHandler*
 *****************************************************************************/
 static void __attribute__((unused)) footswitch_handle_quad_binary(tFootswitchHandler* handler)
 {
-    uint8_t value;
-    uint8_t binary_val = 0;    
+    uint8_t binary_val = 0;
 
     // read all 4 switches (and swap so 1 is pressed)
-    handler->footswitch_single_reader(0, &value);
-    if (value == 1)
+    for (uint8_t number = 0; number < 4; number++)
     {
-        binary_val |= 1;
-    }
+        uint8_t value = 0;
 
-    handler->footswitch_single_reader(1, &value);
-    if (value == 1)
-    {
-        binary_val |= 2;
-    }
-
-    handler->footswitch_single_reader(2, &value);
-    if (value == 1)
-    {
-        binary_val |= 4;
-    }
-
-    handler->footswitch_single_reader(3, &value);
-    if (value == 1)
-    {
-        binary_val |= 8;
+        if (handler->footswitch_single_reader(number, &value) != ESP_OK)
+        {
+            // the others alone would be another preset
+            vTaskDelay(pdMS_TO_TICKS(20));
+            return;
+        }
+        binary_val |= (value == 1) << number;
     }
 
     // has it changed?
@@ -858,6 +850,36 @@ void footswitch_handle_midi_cc(uint8_t value, midi_feedback_source_t source)
     ESP_LOGW(TAG, "Unsupported MIDI footswitch CC value %d", value);
 }
 
+// the first switch is held for a long time
+static void __attribute__((unused)) footswitch_check_reset(uint32_t* timer)
+{
+    uint8_t value = 0;
+
+    if (footswitch_read_single_onboard(0, &value) != ESP_OK)
+    {
+        return;
+    }
+    if (value != 1)
+    {
+        *timer = 0;
+        return;
+    }
+
+    (*timer)++;
+    if (*timer == BUTTON_FACTORY_RESET_WARNING)
+    {
+        UI_ShowToast((char*)ui_text("Keep holding to reset the settings"));
+    }
+    else if (*timer == BUTTON_FACTORY_RESET_TIME)
+    {
+        ESP_LOGI(TAG, "Config Reset to default");
+        control_set_default_config();
+
+        // save and reboot
+        control_save_user_data(1);
+    }
+}
+
 /****************************************************************************
 * NAME:
 * DESCRIPTION:
@@ -867,7 +889,6 @@ void footswitch_handle_midi_cc(uint8_t value, midi_feedback_source_t source)
 *****************************************************************************/
 void footswitch_task(void *arg)
 {       
-    __attribute__((unused)) uint8_t value;
     __attribute__((unused)) uint32_t reset_timer = 0;
     uint8_t configs;
 
@@ -1039,29 +1060,7 @@ void footswitch_task(void *arg)
             // check for button held for data reset
             if (FOOTSWITCH_1 != -1)
             {
-                if (footswitch_read_single_onboard(0, &value) == ESP_OK)
-                {
-                    if (value == 1)
-                    {        
-                        reset_timer++;
-
-                        // debug
-                        //ESP_LOGI(TAG, "Reset timer: %d", (int)reset_timer);  
-
-                        if (reset_timer > BUTTON_FACTORY_RESET_TIME)
-                        {
-                            ESP_LOGI(TAG, "Config Reset to default");  
-                            control_set_default_config(); 
-
-                            // save and reboot
-                            control_save_user_data(1);
-                        }
-                    }
-                    else
-                    {
-                        reset_timer = 0;
-                    }
-                }
+                footswitch_check_reset(&reset_timer);
             }
         }
 

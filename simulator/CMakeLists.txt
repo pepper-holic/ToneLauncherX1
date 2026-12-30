@@ -12,7 +12,7 @@ add_executable(simulator main.c test_tools.c test_main.c test_save.c test_preset
     ${SRC}/main/display_menu.c ${SRC}/main/display_notice.c ${SRC}/main/display_widgets.c ${SRC}/main/display_tool.c ${SRC}/main/display_scene_card.c ${SRC}/main/display_scene_row.c ${SRC}/main/display_save.c
     ${SRC}/main/display_korean.c ${SRC}/main/display_preset_list.c ${SRC}/main/display_performance.c ${SRC}/main/display_setlist.c ${SRC}/main/display_lock.c ${SRC}/main/display_language.c ${SRC}/main/display_device.c ${SRC}/main/display_reset.c ${SRC}/main/display_details.c ${SRC}/main/display_keyboard.c ${SRC}/main/hangul_input.c ${SRC}/main/display_case.c ${SRC}/main/ui_language.c ${SRC}/main/setlist.c
     ${SRC}/main/display_dialog.c ${SRC}/main/display_cabinet.c ${SRC}/main/display_mic_field.c ${SRC}/main/display_mic_icon.c ${SRC}/main/display_speaker.c ${SRC}/main/mic_perspective.c ${SRC}/main/display_backup.c
-    ${SRC}/main/tone_scenes.c ${SRC}/main/tone_memory.c ${SRC}/main/event_log.c ${SRC}/main/display_tone_sync.c ${SRC}/main/solo_boost.c fake_nvs.c ${SRC}/main/display_param.c ${SRC}/main/display_plate.c ${SRC}/main/display_slider.c ${SRC}/main/display_dial.c ${SRC}/main/display_knobs.c ${SRC}/main/display_knob_zoom.c ${SRC}/main/display_knob_tap.c ${SRC}/main/display_toggle.c
+    ${SRC}/main/tone_scenes.c ${SRC}/main/tone_memory.c ${SRC}/main/event_log.c ${SRC}/main/display_tone_sync.c ${SRC}/main/solo_boost.c ${SRC}/main/cabinet_choice.c fake_nvs.c ${SRC}/main/display_param.c ${SRC}/main/display_plate.c ${SRC}/main/display_slider.c ${SRC}/main/display_dial.c ${SRC}/main/display_knobs.c ${SRC}/main/display_knob_zoom.c ${SRC}/main/display_knob_tap.c ${SRC}/main/display_toggle.c
     ${SRC}/main/display_skin.c ${SRC}/main/display_front.c ${SRC}/main/display_chain.c ${SRC}/main/display_stage.c ${SRC}/main/display_main.c ${SRC}/main/display_skin_list.c ${SRC}/main/skin_merge.c ${SRC}/main/skin_order.c ${SRC}/main/display_help.c ${SRC}/main/display_help_korean.c ${SRC}/main/display_help_english.c ${SRC}/main/display_eq.c ${SRC}/main/display_dynamics.c ${SRC}/main/display_echo.c ${SRC}/main/display_echo_graph.c ${SRC}/main/note_time.c ${SRC}/main/display_value_box.c ${SRC}/main/display_eq_graph.c ${SRC}/main/display_graph_tag.c ${SRC}/main/eq_curve.c ${SRC}/main/display_main_top.c ${SRC}/main/tone_backup.c ${SRC}/main/tone_origin.c ${SRC}/main/images/ui_images.c
     ${SRC}/main/fonts/ui_font_korean_20.c ${SRC}/main/fonts/ui_font_korean_24.c ${SRC}/main/fonts/ui_font_16.c ${SRC}/main/fonts/ui_font_30.c ${SRC}/main/fonts/ui_font_34.c ${SRC}/main/fonts/ui_font_48.c
     ${SRC}/main/fonts/ui_font_digits_160.c ${UI_SOURCES} ${LVGL_SOURCES})
@@ -24,7 +24,7 @@ target_compile_definitions(simulator PRIVATE APP_VERSION="${APP_VERSION}" LV_CON
 
 # firmware modules that need no display
 add_executable(module_tests module_tests.c ${SRC}/main/message_reassembler.c ${SRC}/main/tone_snapshot.c
-    ${SRC}/main/tone_scenes.c ${SRC}/main/tone_memory.c ${SRC}/main/tone_sync.c ${SRC}/main/event_log.c ${SRC}/main/restart_reason.c ${SRC}/main/crash_record.c ${SRC}/main/skin_match.c ${SRC}/main/skin_merge.c ${SRC}/main/skin_order.c ${SRC}/main/skin_words.c ${SRC}/main/skin_names.c ${SRC}/main/skin_choice.c ${SRC}/main/midi_actions.c ${SRC}/main/bluetooth_name.c ${SRC}/main/tone_backup.c ${SRC}/main/tone_origin.c ${SRC}/main/tap_tempo.c ${SRC}/main/eq_curve.c ${SRC}/main/mic_perspective.c ${SRC}/main/note_time.c ${SRC}/main/solo_boost.c ${SRC}/main/setlist.c ${SRC}/main/ui_language.c ${SRC}/main/midi_parser.c ${SRC}/main/utf8_text.c math_tests.c skin_tests.c setlist_tests.c sync_tests.c flow_tests.c midi_tests.c utf8_tests.c hangul_tests.c ${SRC}/main/hangul_input.c fake_nvs.c)
+    ${SRC}/main/tone_scenes.c ${SRC}/main/tone_memory.c ${SRC}/main/tone_sync.c ${SRC}/main/event_log.c ${SRC}/main/restart_reason.c ${SRC}/main/crash_record.c ${SRC}/main/skin_match.c ${SRC}/main/skin_merge.c ${SRC}/main/skin_order.c ${SRC}/main/skin_words.c ${SRC}/main/skin_names.c ${SRC}/main/skin_choice.c ${SRC}/main/midi_actions.c ${SRC}/main/bluetooth_name.c ${SRC}/main/tone_backup.c ${SRC}/main/tone_origin.c ${SRC}/main/tap_tempo.c ${SRC}/main/eq_curve.c ${SRC}/main/mic_perspective.c ${SRC}/main/note_time.c ${SRC}/main/solo_boost.c ${SRC}/main/cabinet_choice.c ${SRC}/main/kept_messages.c ${SRC}/main/web_origin.c small_tests.c ${SRC}/main/setlist.c ${SRC}/main/ui_language.c ${SRC}/main/midi_parser.c ${SRC}/main/utf8_text.c math_tests.c skin_tests.c setlist_tests.c sync_tests.c flow_tests.c midi_tests.c utf8_tests.c hangul_tests.c ${SRC}/main/hangul_input.c fake_nvs.c)
 target_include_directories(module_tests PRIVATE stubs ${SRC}/main)
 
 # firmware update over WiFi
@@ -42,6 +42,16 @@ add_executable(connection_tests connection_tests.c ${SRC}/main/usb_commands.c ${
 target_include_directories(connection_tests PRIVATE stubs_connection stubs_control stubs stubs_usb . ${SRC}/main ${SRC}/components/lvgl__lvgl)
 target_compile_definitions(connection_tests PRIVATE LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE _CRT_SECURE_NO_WARNINGS)
 
+# the two chips with the inputs and outputs
+add_executable(io_tests io_tests.c ${SRC}/main/CH422G.c ${SRC}/main/SX1509.c)
+target_include_directories(io_tests PRIVATE stubs_io stubs_control stubs stubs_usb . ${SRC}/main)
+target_compile_definitions(io_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
+
+# what a MIDI controller hears back. feedback_tests.c includes midi_feedback.c
+add_executable(feedback_tests feedback_tests.c ${SRC}/main/tonex_params.c)
+target_include_directories(feedback_tests PRIVATE stubs_feedback stubs_control stubs stubs_usb . ${SRC}/main)
+target_compile_definitions(feedback_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
+
 # how the pictures get to the panel
 add_executable(flush_tests flush_tests.c ${SRC}/main/display_flush.c ${SRC}/main/dirty_areas.c)
 target_include_directories(flush_tests PRIVATE stubs_flush stubs . ${SRC}/main ${SRC}/components/lvgl__lvgl)
@@ -49,14 +59,14 @@ target_compile_definitions(flush_tests PRIVATE LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_
 
 # settings, footswitches and MIDI. control_tests.c includes control.c, input_tests.c includes footswitches.c
 set(JSON ${SRC}/managed_components/espressif__json)
-set(HOST_TESTS module_tests update_tests usb_tests connection_tests flush_tests)
+set(HOST_TESTS module_tests update_tests usb_tests connection_tests flush_tests io_tests feedback_tests)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT
    (EXISTS "${JSON}_parser/src/json_parser.c" AND EXISTS "${JSON}_generator/src/json_generator.c"
     AND EXISTS "${SRC}/managed_components/espressif__jsmn/include/jsmn.h"))
     message(STATUS "Skipping control_tests. Build the firmware first to fetch the ESP-IDF JSON components.")
 else()
     add_executable(control_tests control_tests.c input_tests.c backup_tests.c memory_tests.c control_stubs.c fake_nvs.c ${SRC}/main/crash_record.c ${SRC}/main/web_extras.c ${SRC}/main/preset_favorites.c ${SRC}/main/setlist.c ${SRC}/main/skin_choice.c ${SRC}/main/skin_match.c ${SRC}/main/skin_merge.c ${SRC}/main/skin_words.c ${SRC}/main/skin_names.c
-        ${SRC}/main/midi_helper.c ${SRC}/main/midi_helper_tonex.c ${SRC}/main/midi_parser.c ${SRC}/main/midi_actions.c ${SRC}/main/tonex_params.c ${SRC}/main/solo_boost.c ${SRC}/main/tap_tempo.c ${SRC}/main/event_log.c ${SRC}/main/ui_language.c ${SRC}/main/utf8_text.c
+        ${SRC}/main/midi_helper.c ${SRC}/main/midi_helper_tonex.c ${SRC}/main/midi_parser.c ${SRC}/main/midi_actions.c ${SRC}/main/tonex_params.c ${SRC}/main/solo_boost.c ${SRC}/main/kept_messages.c ${SRC}/main/tap_tempo.c ${SRC}/main/event_log.c ${SRC}/main/ui_language.c ${SRC}/main/utf8_text.c
         ${SRC}/main/tone_scenes.c ${SRC}/main/tone_memory.c ${SRC}/main/tone_sync.c ${SRC}/main/tone_snapshot.c ${SRC}/main/tone_backup.c ${SRC}/main/tone_origin.c ${JSON}_parser/src/json_parser.c ${JSON}_generator/src/json_generator.c)
     target_include_directories(control_tests PRIVATE stubs_control stubs stubs_usb . ${SRC}/main ${SRC}/components/lvgl__lvgl ${JSON}_parser/include ${JSON}_generator/include ${SRC}/managed_components/espressif__jsmn/include)
     target_compile_definitions(control_tests PRIVATE LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE _CRT_SECURE_NO_WARNINGS COUNT_HEAP WEB_FOLDER="${SRC}/main/web")
@@ -69,6 +79,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_compile_definitions(usb_tests PRIVATE _GNU_SOURCE)
     target_link_libraries(usb_tests PRIVATE m)
     target_link_libraries(module_tests PRIVATE m)
+    target_link_libraries(feedback_tests PRIVATE m)
     if(TARGET control_tests)
         target_link_libraries(control_tests PRIVATE m)
     endif()
@@ -100,6 +111,8 @@ if(MSVC)
     target_compile_options(connection_tests PRIVATE /utf-8 /wd5287 /FI${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc_compat.h)
     target_compile_options(usb_tests PRIVATE /utf-8 /wd5287 /FI${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc_compat.h)
     target_compile_options(control_tests PRIVATE /utf-8 /wd5287 /FI${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc_compat.h)
+    target_compile_options(io_tests PRIVATE /utf-8 /FI${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc_compat.h)
+    target_compile_options(feedback_tests PRIVATE /utf-8 /wd5287 /FI${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc_compat.h)
     target_compile_options(flush_tests PRIVATE /utf-8 /FI${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc_compat.h)
     target_compile_options(update_tests PRIVATE /utf-8 /FI${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc_compat.h)
     target_compile_options(simulator PRIVATE /utf-8 /wd5287 /FI${CMAKE_CURRENT_SOURCE_DIR}/stubs/msvc_compat.h)

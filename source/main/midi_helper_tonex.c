@@ -18,6 +18,7 @@ limitations under the License.
 
 #include <inttypes.h>
 #include <string.h>
+#include <math.h>
 #include <stdlib.h>
 #include "sdkconfig.h"
 #include "freertos/FreeRTOS.h"
@@ -55,6 +56,8 @@ static uint8_t midi_helper_tonex_boolean_midi_toggle(uint16_t param, uint8_t mid
 
     if (midi_value == MIDI_BOOL_TOGGLE)
     {
+        *value = NAN;           // not known what to switch to
+
         // take mutex
         if (tonex_params_get_locked_access(&param_ptr) == ESP_OK)
         {		
@@ -1265,6 +1268,11 @@ esp_err_t midi_helper_tonex_adjust_param_via_midi(uint8_t change_num, uint8_t mi
     }
 
     // modify the parameter
+    if (isnan(value))
+    {
+        ESP_LOGE(TAG, "Change %d not done, no access to the parameters", (int)change_num);
+        return ESP_FAIL;
+    }
     usb_modify_parameter_from_source(param, value, source);
 
     return ESP_OK;

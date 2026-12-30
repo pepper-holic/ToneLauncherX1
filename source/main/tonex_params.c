@@ -270,23 +270,11 @@ esp_err_t tonex_params_get_min_max(uint16_t param_index, float* min, float* max)
         return ESP_FAIL;
     }
 
-    // take mutex
-    if (xSemaphoreTake(ParamMutex, pdMS_TO_TICKS(PARAM_MUTEX_TIMEOUT)) == pdTRUE)
-    {		
-        *min = TonexParameters[param_index].Min;
-        *max = TonexParameters[param_index].Max;
+    // the range never changes, so no mutex is needed
+    *min = TonexParameters[param_index].Min;
+    *max = TonexParameters[param_index].Max;
 
-        // release mutex
-        xSemaphoreGive(ParamMutex);
-
-        return ESP_OK;
-    }
-    else
-    {
-        ESP_LOGE(TAG, "tonex_params_get_min_max Mutex timeout!");   
-    }
-
-    return ESP_FAIL;
+    return ESP_OK;
 }
 
 /****************************************************************************
@@ -304,29 +292,17 @@ float tonex_params_clamp_value(uint16_t param_index, float value)
         return 0;
     }
 
-    // take mutex
-    if (xSemaphoreTake(ParamMutex, pdMS_TO_TICKS(PARAM_MUTEX_TIMEOUT)) == pdTRUE)
-    {		
-        if (value < TonexParameters[param_index].Min)
-        {
-            value = TonexParameters[param_index].Min;
-        }
-        else if (value > TonexParameters[param_index].Max)
-        {
-            value = TonexParameters[param_index].Max;
-        }
-
-        // release mutex
-        xSemaphoreGive(ParamMutex);
-
-        return value;
-    }
-    else
+    // the range never changes. Waiting for the mutex could end in a wrong value for the pedal
+    if (value < TonexParameters[param_index].Min)
     {
-        ESP_LOGE(TAG, "tonex_params_clamp_value Mutex timeout!");   
+        value = TonexParameters[param_index].Min;
+    }
+    else if (value > TonexParameters[param_index].Max)
+    {
+        value = TonexParameters[param_index].Max;
     }
 
-    return 0;
+    return value;
 }
 
 /****************************************************************************

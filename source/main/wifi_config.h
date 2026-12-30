@@ -19,12 +19,4 @@ limitations under the License.
 
 #pragma once
 
-enum WiFiSyncTypes
-{
-    WIFI_SYNC_TYPE_PRESET_NAME
-};
-
 void wifi_config_init(void);
-
-// threadsafe API
-void wifi_request_sync(uint8_t type, void* arg1, void* arg2);

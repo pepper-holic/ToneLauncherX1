@@ -9,6 +9,7 @@
 #include "fake_controller.h"
 #include "control.h"
 #include "skin_image.h"
+#include "cabinet_choice.h"
 
 #define SKINS_FILE      "source/skin_images/16bit/skins.bin"
 #define SKIN_COUNT      SKIN_MAX
@@ -81,8 +82,8 @@ void action_effect_icon_clicked(lv_event_t* e)
         }
         else if (Icons[i].enable_switch == NULL)
         {
-            uint16_t is_on = lv_dropdown_get_selected(objects.ui_cabinet_model_dropdown) != 2;
-            lv_dropdown_set_selected(objects.ui_cabinet_model_dropdown, is_on ? 2 : 0);
+            float type = lv_dropdown_get_selected(objects.ui_cabinet_model_dropdown);
+            lv_dropdown_set_selected(objects.ui_cabinet_model_dropdown, (uint16_t)cabinet_choice_toggle((uint16_t)control_get_current_preset_index(), type));
         }
         else if (lv_obj_has_state(*Icons[i].enable_switch, LV_STATE_CHECKED))
         {

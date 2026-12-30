@@ -26,6 +26,7 @@ int test_utf8(void);
 int test_hangul(void);
 int test_sync(void);
 int test_flows(void);
+int test_small_modules(void);
 
 static int failures;
 static char message_log[MAX_LOG];
@@ -445,6 +446,7 @@ int main(void)
     failures += test_hangul();
     failures += test_sync();
     failures += test_flows();
+    failures += test_small_modules();
     printf("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }

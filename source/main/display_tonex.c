@@ -69,6 +69,7 @@ limitations under the License.
 #include "midi_control.h"
 #include "tonex_params.h"
 #include "platform_common.h"
+#include "cabinet_choice.h"
 
 static const char __attribute__((unused)) *TAG = "app_display_tonex";
 
@@ -214,17 +215,10 @@ void tonex_action_effect_icon_clicked(lv_event_t * e)
             ESP_LOGI(TAG, "UI Toggle cab");
             
             tonex_params_get_locked_access(&param_ptr);
-            if (param_ptr[TONEX_PARAM_CABINET_TYPE].Value == TONEX_CABINET_DISABLED)
-            {
-                //todo here: this could have been a VIR cabinet
-                value = TONEX_CABINET_TONE_MODEL;
-            }
-            else
-            {
-                value = TONEX_CABINET_DISABLED;
-            }
+            value = param_ptr[TONEX_PARAM_CABINET_TYPE].Value;
             tonex_params_release_locked_access();
 
+            value = cabinet_choice_toggle((uint16_t)control_get_current_preset_index(), value);
             usb_modify_parameter(TONEX_PARAM_CABINET_TYPE, value); 
         }
         else if (event_object == objects.ui_icon_amp)
@@ -2416,7 +2410,7 @@ uint8_t tonex_update_ui_parameters(void)
                     sprintf(buf, "%.1f", param_entry->Value);
                     lv_label_set_text(objects.ui_bpm_value_label, buf);             
 
-                    ui_BPMAnimate(objects.ui_bpm_indicator, 1000 * 60 / param_entry->Value);
+                    ui_BPMAnimate(objects.ui_bpm_indicator, 1000 * 60 / fmaxf(param_entry->Value, 1));
                 } break;
 
                 case TONEX_GLOBAL_INPUT_TRIM:

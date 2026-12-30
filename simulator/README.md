@@ -19,12 +19,15 @@ C 파일 수정 후에는 빌드와 CTest 명령을 다시 실행합니다. 자�
 
 ### 디스플레이 없이 테스트하기
 
-CTest는 기본 시험 6개를 창 없이 실행합니다. [펌웨어 빌드](../README.ko.md#직접-빌드) 후 `source/managed_components/`에 JSON 파서, 생성기와 jsmn이 있으면 CMake 설정과 빌드를 다시 실행하세요. 일곱 번째 시험인 `control_tests`가 추가됩니다.
+CTest는 기본 시험 9개를 창 없이 실행합니다. [펌웨어 빌드](../README.ko.md#직접-빌드) 후 `source/managed_components/`에 JSON 파서, 생성기와 jsmn이 있으면 CMake 설정과 빌드를 다시 실행하세요. 열 번째 시험인 `control_tests`가 추가됩니다.
 
 | 시험 이름 | 확인하는 내용 |
 |---|---|
 | `module_tests` | 톤 데이터, 백업, MIDI, 한글 등 펌웨어 로직 |
 | `update_tests` | OTA 파일 검사, 전송 중단, 롤백 확정 |
+| `flush_tests` | 화면 그림을 패널로 보내는 순서 |
+| `io_tests` | 입출력 칩과 전송 실패 |
+| `feedback_tests` | MIDI 컨트롤러로 되돌려 보내는 값 |
 | `usb_tests` | 가상 페달 메시지, 손상된 데이터, 재연결 |
 | `connection_tests` | 페달을 뽑았다 꽂기, 와이파이가 꺼지는 때 |
 | `control_tests` (선택) | 설정, 프리셋 이동, 세트리스트, 웹 백업 복원, 풋스위치, MIDI |
@@ -94,7 +97,7 @@ Visual Studio Build Tools(C++ 워크로드)가 필요합니다. 아래 명령은
 Linux Bash에서 백업, 이벤트, 설정, 업데이트를 확인합니다. `source/build_ws43b/TonexController.bin`이 없으면 실제 펌웨어 검사 한 건을 건너뜁니다. 이 검사까지 하려면 펌웨어를 먼저 빌드하세요.
 
 ```bash
-node --test simulator/web/{backup,events,settings,update}.test.js
+node --test simulator/web/{backup,events,settings,update,fonts}.test.js
 ```
 
 설치 페이지, 영문 표시, 무작위 입력 시험은 Google Chrome과 Playwright가 필요합니다. 아래 명령은 Git에서 제외된 빌드 폴더에 Playwright를 설치합니다.
@@ -107,7 +110,7 @@ NODE_PATH="$PWD/simulator/build/web-tools/node_modules" node --test simulator/we
 Windows PowerShell에서는 저장소 루트에서 다음과 같이 기본 웹 테스트를 실행합니다.
 
 ```powershell
-node --test simulator/web/backup.test.js simulator/web/events.test.js simulator/web/settings.test.js simulator/web/update.test.js
+node --test simulator/web/backup.test.js simulator/web/events.test.js simulator/web/settings.test.js simulator/web/update.test.js simulator/web/fonts.test.js
 ```
 
 ## 한글 글꼴

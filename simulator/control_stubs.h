@@ -27,6 +27,8 @@ typedef struct
     char toast[80];
     uint16_t switches;              // of the expander, 1 is pressed
     uint8_t onboard;
+    uint8_t failed_inputs;          // of the board, that can't be read
+    bool is_locked;                 // the values are in use elsewhere for too long
     bool is_performance;
 } tFakeSystem;
 

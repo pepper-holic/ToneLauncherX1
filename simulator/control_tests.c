@@ -26,6 +26,7 @@ bool control_step(void)
 
     if (xQueueReceive(control_input_queue, &message, 0) != pdPASS)
     {
+        handle_kept_requests();
         return false;
     }
     process_control_command(&message);
@@ -359,11 +360,14 @@ static void test_reset(void)
     check(fake_system.restarts == 0, "a reset of unknown groups is ignored");
 }
 
+#include "storage_tests.c"
+
 int main(void)
 {
     test_settings();
     test_damaged_storage();
     test_damaged_general();
+    test_storage();
     test_steps();
     test_setlist();
     test_notes();

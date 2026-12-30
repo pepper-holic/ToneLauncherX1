@@ -544,7 +544,7 @@ esp_err_t SX1509_gpioMode(uint8_t pin, uint8_t mode)
             val0 &= ~(1 << pin);
 
             // clear pullup bit
-            val1 |= (1 << pin);
+            val1 &= ~(1 << pin);
 
             // set pulldown bit
             val2 |= (1 << pin);                
@@ -613,10 +613,17 @@ esp_err_t SX1509_gpioMode(uint8_t pin, uint8_t mode)
         }
     }
 
-    ret = SX1509_write_register(reg0, val0);   
-    ret = SX1509_write_register(reg1, val1);   
-    ret = SX1509_write_register(reg2, val2);   
-    ret = SX1509_write_register(reg3, val3);   
+    const uint8_t writes[][2] = {{reg0, val0}, {reg1, val1}, {reg2, val2}, {reg3, val3}};
+
+    // all of them, also after an error: an input without its pullup would look pressed
+    ret = ESP_OK;
+    for (uint8_t loop = 0; loop < 4; loop++)
+    {
+        if (SX1509_write_register(writes[loop][0], writes[loop][1]) != ESP_OK)
+        {
+            ret = ESP_FAIL;
+        }
+    }
   
     if (ret != ESP_OK)
     {

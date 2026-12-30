@@ -181,12 +181,13 @@ esp_err_t CH422G_read_all_input(uint16_t* values)
             {
                 // read pin state
                 res = i2c_master_receive(ch422g.dev_handle_rd_io, &temp, 1, pdMS_TO_TICKS(I2C_TIMEOUT_MS));
-
-                // return to output mode
-                write_buf = CH422G_Mode_IO_OE;
-                res = i2c_master_transmit(ch422g.dev_handle_mode, &write_buf, 1, pdMS_TO_TICKS(I2C_TIMEOUT_MS));
             }
         }
+
+        // return to output mode, also after an error
+        write_buf = CH422G_Mode_IO_OE;
+        esp_err_t mode_res = i2c_master_transmit(ch422g.dev_handle_mode, &write_buf, 1, pdMS_TO_TICKS(I2C_TIMEOUT_MS));
+        res = (res == ESP_OK) ? mode_res : res;
 
         xSemaphoreGive(I2CMutexHandle);
     }

@@ -25,6 +25,10 @@ static bool is_unverified = false;          // the volume of the pedal isn't kno
 static float normal_volume;
 static float boosted_volume;
 static bool is_unsaved = false;
+static bool is_sending = false;             // the pedal hasn't confirmed the last switching
+static bool was_boosted;                    // before it
+static float volume_before;
+static float sent_volume;
 static uint32_t change_time;
 
 typedef struct
@@ -82,10 +86,26 @@ esp_err_t solo_boost_save(void)
 void solo_boost_pedal_connected(void)
 {
     is_unverified = is_boosted;
+    is_sending = false;
+}
+
+void solo_boost_send_failed(void)
+{
+    if (!is_sending)
+    {
+        return;
+    }
+    is_sending = false;
+    if (is_boosted != was_boosted)
+    {
+        is_boosted = was_boosted;
+        control_request_save_boost();
+    }
 }
 
 void solo_boost_volume_received(float volume)
 {
+    is_sending = false;
     if (!is_unverified)
     {
         return;
@@ -160,6 +180,23 @@ void solo_boost_next_amount(void)
     }
 }
 
+static void send_volume(bool is_on, float volume, float target)
+{
+    // before it is sent, as it can fail at once
+    if (!is_sending)
+    {
+        was_boosted = is_boosted;
+        volume_before = volume;
+    }
+    is_sending = true;
+    sent_volume = target;
+    is_boosted = is_on;
+    is_unverified = false;
+    is_unsaved = false;
+    usb_modify_parameter(TONEX_GLOBAL_MASTER_VOLUME, target);
+    control_request_save_boost();
+}
+
 bool solo_boost_set(bool is_on)
 {
     float volume;
@@ -177,25 +214,23 @@ bool solo_boost_set(bool is_on)
 
     if (is_on)
     {
-        float target = fminf(volume + Amounts[amount_index], max);
-        if (target - volume < SMALLEST_BOOST)
+        // switched off just before: the volume here is still the louder one
+        float base = (is_sending && (volume == volume_before)) ? sent_volume : volume;
+        float target = fminf(base + Amounts[amount_index], max);
+        if (target - base < SMALLEST_BOOST)
         {
             return false;
         }
-        normal_volume = volume;
+        normal_volume = base;
         boosted_volume = target;
-        usb_modify_parameter(TONEX_GLOBAL_MASTER_VOLUME, target);
+        send_volume(true, volume, target);
     }
     else
     {
         // keep a change that was made meanwhile. The old volume means that the pedal hasn't confirmed the boost yet
         bool is_untouched = is_unverified || (fabsf(volume - boosted_volume) < SAME_VOLUME) || (fabsf(volume - normal_volume) < SAME_VOLUME);
         float target = is_untouched ? normal_volume : volume - (boosted_volume - normal_volume);
-        usb_modify_parameter(TONEX_GLOBAL_MASTER_VOLUME, fmaxf(target, min));
+        send_volume(false, volume, fmaxf(target, min));
     }
-    is_boosted = is_on;
-    is_unverified = false;
-    is_unsaved = false;
-    control_request_save_boost();
     return true;
 }
