@@ -26,9 +26,12 @@ const uint8_t SkinOrder[] =
     AMP_SKIN_REVV, AMP_SKIN_MEZZABARBA, AMP_SKIN_WHITEMODERN,
 
     // bass, then the ones for everything else
-    AMP_SKIN_AMPEGCHROME,
-    AMP_SKIN_GALLIEN, AMP_SKIN_AGUILAR, AMP_SKIN_DARKGLASS, AMP_SKIN_ACOUSTIC,
-    AMP_SKIN_TRACE, AMP_SKIN_BA500, AMP_SKIN_RACK, AMP_SKIN_TONEXAMPBLACK,
+    AMP_SKIN_AMPEGCHROME, AMP_SKIN_AMPEGVR, AMP_SKIN_AMPEGCL, AMP_SKIN_AMPEGPRO,
+    AMP_SKIN_AMPEGB15, AMP_SKIN_GALLIEN, AMP_SKIN_AGUILAR, AMP_SKIN_DARKGLASS,
+    AMP_SKIN_MARKBASS, AMP_SKIN_ORANGEBASS, AMP_SKIN_FENDERBASS, AMP_SKIN_HARTKE,
+    AMP_SKIN_SWR, AMP_SKIN_ASHDOWN, AMP_SKIN_MESASUBWAY, AMP_SKIN_ACOUSTIC,
+    AMP_SKIN_TRACE, AMP_SKIN_SUNN, AMP_SKIN_BA500, AMP_SKIN_RACK,
+    AMP_SKIN_TONEXAMPBLACK,
 
     // pedals, from overdrive to fuzz
     PEDAL_SKIN_IBANEZGREEN, PEDAL_SKIN_IBANEZDARKBLUE, PEDAL_SKIN_KLONGOLD, PEDAL_SKIN_KLONSILVER,
@@ -38,3 +41,42 @@ const uint8_t SkinOrder[] =
 };
 
 const uint32_t SkinOrderCount = sizeof(SkinOrder) / sizeof(SkinOrder[0]);
+
+// the first one of each section. build_skins.py reads this too
+static const uint8_t SkinSectionFirst[SKIN_SECTIONS] =
+{
+    AMP_SKIN_FENDERTWIN, AMP_SKIN_SUPRO, AMP_SKIN_MESABOOGIEDUAL, AMP_SKIN_AMPEGCHROME, PEDAL_SKIN_IBANEZGREEN
+};
+
+uint32_t skin_section_start(uint32_t section)
+{
+    uint32_t position = 0;
+
+    while ((position < SkinOrderCount) && ((section >= SKIN_SECTIONS) || (SkinOrder[position] != SkinSectionFirst[section])))
+    {
+        position++;
+    }
+    return position;
+}
+
+uint32_t skin_section_of(uint32_t position)
+{
+    uint32_t section = SKIN_SECTIONS - 1;
+
+    while ((section > 0) && (position < skin_section_start(section)))
+    {
+        section--;
+    }
+    return section;
+}
+
+uint32_t skin_section_first_row(uint32_t section)
+{
+    uint32_t rows = 0;
+
+    for (uint32_t index = 0; index < section; index++)
+    {
+        rows += (skin_section_start(index + 1) - skin_section_start(index) + SKIN_COLUMNS - 1) / SKIN_COLUMNS;
+    }
+    return rows;
+}

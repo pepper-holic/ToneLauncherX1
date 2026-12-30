@@ -83,8 +83,10 @@ static void test_names_of_tonenet(void)
         {"FNDR TWDLX IN Clean BRI CAB", AMP_SKIN_BASSMAN53}, {"FNDR BFDLX VIB Clean BRI CAB", AMP_SKIN_FENDERTWIN},
         {"EV 5050III II Gain BAL CAB", AMP_SKIN_EVH}, {"EV 5050 II Gain BAL CAB", AMP_SKIN_EVH},
         {"MES MKIICP LD Lead WRM CAB3", AMP_SKIN_MESAMARKWOOD}, {"MES TREC III Lead BAL 808 CAB2", AMP_SKIN_MESABOOGIEDUAL},
-        {"MV Lead MZero", AMP_SKIN_MEZZABARBA}, {"Fender Bassman 300", AMP_SKIN_BA500}, {"Revv Generator 120", AMP_SKIN_REVV}, {"Darkglass MT900V2 Clean [yamazo]", AMP_SKIN_DARKGLASS},
-        {"Tone Hammer 500: Marked", AMP_SKIN_AGUILAR}, {"Little Mark III", AMP_SKIN_BA500}, {"GK 800RB BW  PUNKSANS", AMP_SKIN_GALLIEN},
+        {"MV Lead MZero", AMP_SKIN_MEZZABARBA}, {"Fender Bassman 300", AMP_SKIN_FENDERBASS}, {"Revv Generator 120", AMP_SKIN_REVV}, {"Darkglass MT900V2 Clean [yamazo]", AMP_SKIN_DARKGLASS},
+        {"Tone Hammer 500: Marked", AMP_SKIN_AGUILAR}, {"Little Mark III", AMP_SKIN_MARKBASS}, {"Ampeg B15 Clean", AMP_SKIN_AMPEGB15}, {"Ampeg SVT-2 Pro Flt", AMP_SKIN_AMPEGPRO},
+        {"Ampg SVCL DR Full", AMP_SKIN_AMPEGCL}, {"Ampeg SVT-VR Clean", AMP_SKIN_AMPEGVR}, {"Ampg SV3 DR Dark", AMP_SKIN_AMPEGPRO}, {"Ampeg SVT", AMP_SKIN_AMPEGCHROME}, {"Orange AD200B Growl", AMP_SKIN_ORANGEBASS}, {"Orange OR120 Crunch", AMP_SKIN_ORANGEOR120}, {"GK 800RB BW  PUNKSANS", AMP_SKIN_GALLIEN},
+        {"360 Deal", AMP_SKIN_ACOUSTIC}, {"Trce 250 CL Soft", AMP_SKIN_TRACE}, {"Virtual Reality", AMP_SKIN_AMPEGVR}, {"Muscle Flex", AMP_SKIN_AMPEGB15},
     };
 
     for (size_t index = 0; index < sizeof(names) / sizeof(names[0]); index++)
@@ -121,6 +123,18 @@ static void test_tonenet_catalog(void)
         {"Suhr Riot Test", PEDAL_SKIN_MXRSINGLERED, PEDAL_SKIN_MXRSINGLEORANGE},
         {"Silver Klon Test", PEDAL_SKIN_KLONSILVER, PEDAL_SKIN_KLONGOLD},
         {"Bass Big Muff Test", PEDAL_SKIN_BIGMUFFBASS, PEDAL_SKIN_BIGMUFF},
+        {"Portaflex Test", AMP_SKIN_AMPEGB15, AMP_SKIN_AMPEGCHROME},
+        {"SVT-VR Test", AMP_SKIN_AMPEGVR, AMP_SKIN_AMPEGCHROME},
+        {"SVT-CL Test", AMP_SKIN_AMPEGCL, AMP_SKIN_AMPEGCHROME},
+        {"SVT-3 Pro Test", AMP_SKIN_AMPEGPRO, AMP_SKIN_AMPEGCHROME},
+        {"AD200 Test", AMP_SKIN_ORANGEBASS, AMP_SKIN_ORANGEOR120},
+        {"Markbass Test", AMP_SKIN_MARKBASS, AMP_SKIN_BA500},
+        {"Rumble 100 Test", AMP_SKIN_FENDERBASS, AMP_SKIN_BA500},
+        {"Hartke Test", AMP_SKIN_HARTKE, AMP_SKIN_BA500},
+        {"SWR SM-900 Test", AMP_SKIN_SWR, AMP_SKIN_BA500},
+        {"Ashdown ABM Test", AMP_SKIN_ASHDOWN, AMP_SKIN_BA500},
+        {"Mesa Subway Test", AMP_SKIN_MESASUBWAY, AMP_SKIN_BA500},
+        {"Sunn Model T Test", AMP_SKIN_SUNN, AMP_SKIN_BA500},
         {"MXR Double Black Test", PEDAL_SKIN_MXRDOUBLEBLACK, PEDAL_SKIN_MXRDOUBLEBLACK},
         {"MXR Gold Test", PEDAL_SKIN_MXRSINGLEGOLD, PEDAL_SKIN_MXRSINGLEGOLD},
         {"Bluesy Driver Test", PEDAL_SKIN_IBANEZDARKBLUE, PEDAL_SKIN_IBANEZDARKBLUE},
@@ -247,6 +261,22 @@ static void test_merged_skins(void)
     }
     check(is_listed_once, "each picture is in the list once");
     check(is_after_amps, "the pedals are after the amps");
+
+    bool is_in_order = (skin_section_start(0) == 0) && (skin_section_start(SKIN_SECTIONS) == SkinOrderCount);
+    bool has_pedals_last = true;
+    uint32_t rows = 0;
+    for (uint32_t section = 0; section < SKIN_SECTIONS; section++)
+    {
+        uint32_t start = skin_section_start(section);
+        uint32_t end = skin_section_start(section + 1);
+
+        is_in_order &= (start < end) && (skin_section_first_row(section) == rows)
+            && (skin_section_of(start) == section) && (skin_section_of(end - 1) == section);
+        has_pedals_last &= (is_pedal(SkinOrder[start]) == (section == SKIN_SECTIONS - 1)) && (is_pedal(SkinOrder[end - 1]) == (section == SKIN_SECTIONS - 1));
+        rows += (end - start + SKIN_COLUMNS - 1) / SKIN_COLUMNS;
+    }
+    check(is_in_order && (skin_section_first_row(SKIN_SECTIONS) == rows), "every picture is in one section");
+    check(has_pedals_last, "the last section has all pedals and nothing else");
 
     for (uint32_t index = 0; index < SkinWordsCount; index++)
     {

@@ -163,9 +163,15 @@ static int test_skin_scroll(const char* directory, lv_obj_t* popup)
     lv_obj_t* list = lv_obj_get_child(popup, -1);
     const esp_partition_t* part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, 0x40, "skins");
     bool rows = part && part->size >= 56 && memcmp(part->data + 32, "ROW1", 4) == 0;
+    drag(300, 180, 440);
+    failures += check(lv_obj_is_valid(popup), "a swipe in a short list doesn't choose a picture");
+    drag(300, 420, 150);
+    failures += check(lv_obj_is_valid(popup) && (lv_obj_get_scroll_y(list) <= 1), "a short list stays where it is");
+    click(400, 84);
+    run_for(600);
     if (rows)
     {
-        failures += check(lv_obj_get_child_cnt(list) == 1, "one surface for the entire list");
+        failures += check(lv_obj_get_child_cnt(list) == 2, "one surface for the entire list");
     }
     // it opens at the picture that is selected
     int bottom = lv_obj_get_scroll_y(list) + lv_obj_get_scroll_bottom(list);
@@ -178,12 +184,12 @@ static int test_skin_scroll(const char* directory, lv_obj_t* popup)
     printf("Skin list %s 60 scroll steps %.2f ms CPU\n", rows ? "rows" : "legacy", 1000.0 * (clock() - start) / CLOCKS_PER_SEC);
     failures += check(is_screen_complete(), "all rows after scrolling to the end");
     save_screenshot(directory, "skin_list_end");
-    if (rows && SkinOrderCount % 4 != 0)
+    if (rows && (skin_section_start(3) - skin_section_start(2)) % 4 != 0)
     {
         click(700, 440);
         failures += check(lv_obj_is_valid(popup), "the empty last cell is ignored");
     }
-    drag(300, 130, 400);
+    drag(300, 180, 440);
     failures += check(lv_obj_is_valid(popup) && lv_obj_get_scroll_y(list) < bottom,
         "dragging the list scrolls without choosing a picture");
     lv_obj_scroll_to_y(list, 0, LV_ANIM_OFF);
@@ -192,6 +198,8 @@ static int test_skin_scroll(const char* directory, lv_obj_t* popup)
     hold(300, 28, 650);
     failures += check(lv_obj_get_child_cnt(lv_layer_sys()) > 0, "long press in the header shows timings");
     run_for(4000);
+    click(240, 84);
+    run_for(300);
     return failures;
 }
 
@@ -199,7 +207,8 @@ static int test_skin_list(const char* directory)
 {
     int failures = 0;
 
-    const uint8_t second_row = SkinOrder[5];
+    const uint8_t second_row = SkinOrder[skin_section_start(1) + 5];
+    const uint32_t last_section = SKIN_SECTIONS - 1;
     unsigned children = lv_obj_get_child_cnt(lv_scr_act());
     click(200, 150);
     run_for(1500);
@@ -212,13 +221,13 @@ static int test_skin_list(const char* directory)
     }
     failures += test_skin_scroll(directory, popup);
     failures += check(lv_obj_is_valid(popup), "touching the picture shows all of them");
-    click(300, 190);
+    click(300, 240);
     run_for(300);
     failures += check((control_get_current_skin() == second_row) && (lv_obj_get_child_cnt(lv_scr_act()) == children && lv_obj_get_child_cnt(lv_layer_top()) == 0), "choosing one closes the list");
     uint32_t order_index = control_get_current_preset_order_index();
     click(200, 150);
     control_request_preset_index((uint8_t)(order_index + 1));
-    click(500, 190);
+    click(500, 240);
     run_for(300);
     failures += check(control_get_current_skin() == second_row, "a picture isn't given to another preset");
     control_request_preset_index((uint8_t)order_index);
@@ -233,15 +242,33 @@ static int test_skin_list(const char* directory)
     run_for(1200);
     popup = lv_obj_get_child(parent, -1);
     lv_obj_t* list = lv_obj_get_child(popup, -1);
+    for (uint32_t section = 0; section < SKIN_SECTIONS; section++)
+    {
+        char name[24];
+
+        snprintf(name, sizeof(name), "skin_section_%u", (unsigned)section);
+        click(80 + section * 160, 84);
+        run_for(600);
+        save_screenshot(directory, name);
+        failures += check(is_screen_complete() && lv_obj_is_valid(popup) && lv_obj_get_scroll_y(list) == 0, name);
+    }
     lv_obj_scroll_to_y(list, lv_obj_get_scroll_y(list) + lv_obj_get_scroll_bottom(list), LV_ANIM_OFF);
     run_for(200);
-    click(110 + ((SkinOrderCount - 1) % 4) * 194, 440);
+    click(110 + ((SkinOrderCount - 1 - skin_section_start(last_section)) % 4) * 194, 440);
     failures += check(control_get_current_skin() == SkinOrder[SkinOrderCount - 1], "last pedal after scrolling");
     click(200, 150);
     run_for(150);
     popup = lv_obj_get_child(parent, -1);
     list = lv_obj_get_child(popup, -1);
     failures += check(lv_obj_get_scroll_bottom(list) <= 3, "the selected pedal is visible after reopening");
+    save_screenshot(directory, "skin_reopened");
+    click(240, 84);
+    run_for(300);
+    click(110, 150);
+    run_for(300);
+    failures += check(control_get_current_skin() == SkinOrder[skin_section_start(1)], "first picture of another section");
+    click(200, 150);
+    run_for(150);
     click(620, 30);
     run_for(300);
     return failures;

@@ -96,6 +96,18 @@ files = [
         "mxrred.bin",       # PEDAL_SKIN_MXRSINGLERED,
         "klonslv.bin",      # PEDAL_SKIN_KLONSILVER,
         "bassmuf.bin",      # PEDAL_SKIN_BIGMUFFBASS,
+        "ampgb15.bin",      # AMP_SKIN_AMPEGB15,
+        "orngbass.bin",     # AMP_SKIN_ORANGEBASS,
+        "markbass.bin",     # AMP_SKIN_MARKBASS,
+        "fndrbass.bin",     # AMP_SKIN_FENDERBASS,
+        "hartke.bin",       # AMP_SKIN_HARTKE,
+        "swr.bin",          # AMP_SKIN_SWR,
+        "ashdown.bin",      # AMP_SKIN_ASHDOWN,
+        "msasubwy.bin",     # AMP_SKIN_MESASUBWAY,
+        "sunn.bin",         # AMP_SKIN_SUNN,
+        "ampgvr.bin",       # AMP_SKIN_AMPEGVR,
+        "ampgcl.bin",       # AMP_SKIN_AMPEGCL,
+        "ampgpro.bin",      # AMP_SKIN_AMPEGPRO,
     ]
 
 # Pictures that were too similar. They keep their number, because it can be saved in a controller,
@@ -191,14 +203,20 @@ def append_rows(result, folder):
     ids = [names.index(name) for name in re.findall(r"(?:AMP|PEDAL)_SKIN_\w+", order)]
     if len(names) != len(files) or sorted(ids) != [i for i, f in enumerate(files) if f not in MERGED]:
         raise ValueError("SkinOrder, enum and file list disagree")
-    count = (len(ids) + COLUMNS - 1) // COLUMNS
+    source = (main / "skin_order.c").read_text(encoding="utf-8")
+    firsts = source.split("SkinSectionFirst[")[1].split("{")[1].split("}")[0]
+    starts = [ids.index(names.index(name)) for name in re.findall(r"\w+_SKIN_\w+", firsts)] + [len(ids)]
+    if starts[0] != 0 or starts != sorted(set(starts)):
+        raise ValueError("The sections are not in the order of SkinOrder")
+    # each section starts in a row of its own
+    groups = [ids[i:min(i + COLUMNS, end)] for start, end in zip(starts, starts[1:]) for i in range(start, end, COLUMNS)]
+    count = len(groups)
     result.extend(bytes(-len(result) % 4))
     # Reuse only the offset words in the legacy area, never the lengths.
     struct.pack_into("<4s4xI4xI4x", result, 32, b"ROW1", len(result), count)
     index = len(result)
     result.extend(bytes(count * 8))
-    for i in range(count):
-        group = ids[i * COLUMNS:(i + 1) * COLUMNS]
+    for i, group in enumerate(groups):
         row = bytearray(struct.pack("<H", BACKGROUND) * (WIDTH * HEIGHT))
         for column, skin in enumerate(group):
             paint_cell(row, column, (folder / files[skin]).read_bytes())

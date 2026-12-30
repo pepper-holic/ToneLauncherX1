@@ -66,6 +66,13 @@ def wood(size, color, seed=6):
     return tint(color, 0.94 + 0.12 * grain + 0.2 * fine)
 
 
+def tweed(size, color, seed=7):
+    """cloth with fine diagonal stripes"""
+    y, x = np.mgrid[0:size[1], 0:size[0]]
+    level = 0.86 + 0.2 * (((x + y) // 5) % 3 == 0) - 0.16 * (((x - y) // 4) % 4 == 0) + 0.05 * noise(size[0], size[1], 1, seed)
+    return tint(color, level)
+
+
 def weave(size, color, thread):
     y, x = np.mgrid[0:size[1], 0:size[0]]
     cell = 10
@@ -128,13 +135,36 @@ def tubes(size, color, glow):
     return image
 
 
+def honeycomb(size, color, glow):
+    """a metal mesh with large holes, colored transformers and dim tubes are behind it"""
+    image = tint(color, np.linspace(0.6, 1.0, size[1])[:, None].repeat(size[0], 1))
+    draw = ImageDraw.Draw(image)
+    width, height = size
+    for x in (width * 0.12, width * 0.88):
+        draw.rounded_rectangle([x - width * 0.075, height * 0.16, x + width * 0.075, height * 1.1], 12, fill=(*glow, 255))
+        draw.rectangle([x - width * 0.075, height * 0.3, x + width * 0.075, height * 0.36], fill=tuple(int(c * 0.6) for c in glow) + (255,))
+    for index in range(6):
+        x = width * (0.29 + 0.084 * index)
+        draw.rounded_rectangle([x - 26, height * 0.2, x + 26, height * 1.1], 24, fill=(92, 88, 86, 255))
+    image = image.filter(ImageFilter.GaussianBlur(4))
+    draw = ImageDraw.Draw(image)
+    radius = 19
+    across, down = radius * 3 ** 0.5, radius * 1.5
+    for row in range(int(height / down) + 2):
+        for column in range(int(width / across) + 2):
+            x, y = (column + row % 2 / 2) * across, row * down
+            corners = [(x + radius * np.sin(np.pi * i / 3), y + radius * np.cos(np.pi * i / 3)) for i in range(7)]
+            draw.line(corners, fill=(30, 30, 32, 255), width=7)
+    return image
+
+
 def metal(size, color, _thread):
     """no cloth, the front is a plate"""
     return brushed(size, color)
 
 
-GRILLES = {f.__name__: f for f in (metal, weave, ribbed, diamonds, perforated, slats, tubes)}
-FINISHES = {f.__name__: f for f in (tolex, brushed, paint, hammered, sparkle, wood)}
+GRILLES = {f.__name__: f for f in (metal, weave, ribbed, diamonds, perforated, slats, tubes, honeycomb)}
+FINISHES = {f.__name__: f for f in (tolex, brushed, paint, hammered, sparkle, wood, tweed)}
 
 
 def scaled(box):

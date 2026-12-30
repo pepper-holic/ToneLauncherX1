@@ -7,6 +7,7 @@
 #include "control.h"
 #include "display_dialog.h"
 #include "display_skin_list.h"
+#include "display_skin_tabs.h"
 #include "display_tool.h"
 #include "display_widgets.h"
 #include "skin_choice.h"
@@ -14,7 +15,7 @@
 #include "skin_merge.h"
 #include "skin_order.h"
 
-#define COLUMNS             4
+#define COLUMNS             SKIN_COLUMNS
 #define CELL_WIDTH          ((LV_HOR_RES - 2 * SCREEN_MARGIN) / COLUMNS)
 #define CELL_HEIGHT         84
 #define GAP                 6
@@ -28,6 +29,8 @@ static lv_obj_t* cells[SKIN_MAX];
 static lv_img_dsc_t images[SKIN_MAX];
 static lv_timer_t* loader = NULL;
 static tSkinImage thumbnail;
+static lv_obj_t* list;
+static uint8_t section, selected;            // the one that is shown, and the place of the current picture
 static uint8_t next_position;
 static uint32_t opened_preset;
 
@@ -154,9 +157,11 @@ static void load_next(lv_timer_t* timer)
     uint8_t skin = SkinOrder[next_position];
     lv_img_header_t header;
     lv_img_dsc_t* image = &images[skin];
-    const uint8_t* pixels = skin_image_open(&thumbnail, skin, &header);
+    // still there from the last time this section was shown
+    const bool is_loaded = image->data != NULL;
+    const uint8_t* pixels = is_loaded ? NULL : skin_image_open(&thumbnail, skin, &header);
 
-    if (pixels == NULL)
+    if ((pixels == NULL) && !is_loaded)
     {
         // the pictures are older than the firmware. The main screen shows this one too
         pixels = skin_image_open(&thumbnail, skin_get_older(skin), &header);
@@ -178,7 +183,7 @@ static void load_next(lv_timer_t* timer)
     }
 
     next_position++;
-    if (next_position >= SkinOrderCount)
+    if (next_position >= skin_section_start(section + 1))
     {
         lv_timer_del(loader);
         loader = NULL;
@@ -186,10 +191,11 @@ static void load_next(lv_timer_t* timer)
     }
 }
 
-static void create_cell(lv_obj_t* list, uint8_t position)
+static void create_cell(uint8_t position)
 {
     uint8_t skin = SkinOrder[position];
-    lv_obj_t* cell = display_create_box(list, (position % COLUMNS) * CELL_WIDTH + GAP / 2, (position / COLUMNS) * CELL_HEIGHT + GAP / 2,
+    uint8_t place = position - skin_section_start(section);
+    lv_obj_t* cell = display_create_box(list, (place % COLUMNS) * CELL_WIDTH + GAP / 2, (place / COLUMNS) * CELL_HEIGHT + GAP / 2,
         CELL_WIDTH - GAP, CELL_HEIGHT - GAP);
 
     lv_obj_add_flag(cell, LV_OBJ_FLAG_CLICKABLE);
@@ -211,7 +217,7 @@ bool display_skin_list_is_open(void)
 #define ROW_WIDTH       776
 #define ROW_BYTES       (ROW_WIDTH * CELL_HEIGHT * sizeof(lv_color_t))
 #define CACHE_ROWS      8   // up to six visible, one on each side
-#define ROW_COUNT       ((SKIN_MAX + COLUMNS - 1) / COLUMNS)
+#define ROW_COUNT       ((SKIN_MAX + COLUMNS - 1) / COLUMNS + SKIN_SECTIONS)
 #define NO_ROW          255
 
 typedef struct
@@ -230,7 +236,7 @@ static const esp_partition_t* partition;
 static tRowEntry entries[ROW_COUNT];
 static size_t pixels_start;
 static tRow cache[CACHE_ROWS];
-static uint8_t row_count, selected;
+static uint8_t row_count, first_row, last_row;     // of all, and those of the section
 static bool row_failed;
 static uint32_t row_reads;
 
@@ -260,6 +266,28 @@ static void release_rows(void)
     partition = NULL;
 }
 
+// A firmware-only update may have changed the order or added pictures.
+static bool is_same_order(void)
+{
+    for (uint32_t index = 0; index < SKIN_SECTIONS; index++)
+    {
+        uint32_t position = skin_section_start(index);
+        uint32_t end = skin_section_start(index + 1);
+
+        for (uint32_t row = skin_section_first_row(index); row < skin_section_first_row(index + 1); row++)
+        {
+            for (uint32_t column = 0; column < COLUMNS; column++, position++)
+            {
+                if (entries[row].ids[column] != (position < end ? SkinOrder[position] : NO_ROW))
+                {
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
 static bool prepare_cache(void)
 {
     if (partition)
@@ -268,24 +296,16 @@ static bool prepare_cache(void)
     }
     const esp_partition_t* part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, 0x40, "skins");
     uint32_t info[14];
-    row_count = (SkinOrderCount + COLUMNS - 1) / COLUMNS;
+    row_count = skin_section_first_row(SKIN_SECTIONS);
     if (ROW_WIDTH != CELL_WIDTH * COLUMNS || LV_VER_RES != 480 || !part ||
         esp_partition_read(part, 0, info, sizeof(info)) != ESP_OK ||
         memcmp(info, "TLZ4", 4) || info[2] != 1 || info[4] > 255 || info[6] > part->size ||
         memcmp(&info[8], "ROW1", 4) || info[12] != row_count || row_count > ROW_COUNT ||
         info[10] < 800 + info[4] * 16 || info[10] > info[6] ||
         info[6] - info[10] != row_count * (sizeof(tRowEntry) + ROW_BYTES) ||
-        esp_partition_read(part, info[10], entries, row_count * sizeof(tRowEntry)) != ESP_OK)
+        esp_partition_read(part, info[10], entries, row_count * sizeof(tRowEntry)) != ESP_OK || !is_same_order())
     {
         return false;
-    }
-    // A firmware-only update may have changed the order or added pictures.
-    for (unsigned i = 0; i < row_count * COLUMNS; i++)
-    {
-        if (entries[i / COLUMNS].ids[i % COLUMNS] != (i < SkinOrderCount ? SkinOrder[i] : NO_ROW))
-        {
-            return false;
-        }
     }
     for (unsigned i = 0; i < CACHE_ROWS; i++)
     {
@@ -309,7 +329,7 @@ static bool prepare_cache(void)
 
 static void read_row(int number)
 {
-    if (number < 0 || number >= row_count || row_failed)
+    if (number < first_row || number > last_row || row_failed)
     {
         return;
     }
@@ -348,8 +368,10 @@ static void draw_rows(lv_event_t* e)
     lv_draw_img_dsc_t image;
     lv_draw_img_dsc_init(&image);
     // LVGL may refresh the screen in strips. Only visit intersecting rows.
-    int first = LV_MAX(0, draw->clip_area->y1 - bounds.y1) / CELL_HEIGHT;
-    int last = LV_MIN(row_count - 1, (draw->clip_area->y2 - bounds.y1) / CELL_HEIGHT);
+    int first = first_row + LV_MAX(0, draw->clip_area->y1 - bounds.y1) / CELL_HEIGHT;
+    int last = LV_MIN(last_row, first_row + (draw->clip_area->y2 - bounds.y1) / CELL_HEIGHT);
+    int place = selected - (int)skin_section_start(section);
+    bool is_here = skin_section_of(selected) == section;
     for (int n = first; n <= last; n++)
     {
         read_row(n);
@@ -357,10 +379,10 @@ static void draw_rows(lv_event_t* e)
         {
             return;
         }
-        lv_coord_t top = bounds.y1 + n * CELL_HEIGHT;
+        lv_coord_t top = bounds.y1 + (n - first_row) * CELL_HEIGHT;
         lv_area_t area = {bounds.x1, top, bounds.x2, top + CELL_HEIGHT - 1};
         lv_draw_img(draw, &image, &area, &cache[n % CACHE_ROWS].image);
-        if (n == selected / COLUMNS)
+        if (is_here && (n == first_row + place / COLUMNS))
         {
             lv_draw_rect_dsc_t rect;
             lv_draw_rect_dsc_init(&rect);
@@ -368,7 +390,7 @@ static void draw_rows(lv_event_t* e)
             rect.border_width = 2;
             rect.border_color = lv_color_hex(COLOR_ACCENT);
             rect.radius = CORNER_RADIUS;
-            area.x1 += selected % COLUMNS * CELL_WIDTH + GAP / 2;
+            area.x1 += place % COLUMNS * CELL_WIDTH + GAP / 2;
             area.x2 = area.x1 + CELL_WIDTH - GAP - 1;
             area.y1 += GAP / 2;
             area.y2 -= GAP / 2;
@@ -389,42 +411,41 @@ static void row_clicked(lv_event_t* e)
     {
         return;
     }
-    unsigned position = y / CELL_HEIGHT * COLUMNS + x / CELL_WIDTH;
-    if (position < SkinOrderCount)
+    unsigned position = skin_section_start(section) + y / CELL_HEIGHT * COLUMNS + x / CELL_WIDTH;
+    if (position < skin_section_start(section + 1))
     {
         choose_skin(SkinOrder[position]);
     }
 }
 
-static void legacy_list(lv_obj_t* list, uint8_t current)
+static void legacy_list(void)
 {
-    for (uint8_t position = 0; position < SkinOrderCount; position++)
+    for (uint8_t position = skin_section_start(section); position < skin_section_start(section + 1); position++)
     {
-        create_cell(list, position);
+        create_cell(position);
     }
-    lv_obj_set_style_border_width(cells[current], 2, LV_PART_MAIN);
-    lv_obj_update_layout(list);
-    lv_obj_scroll_to_view(cells[current], LV_ANIM_OFF);
-    next_position = 0;
+    if (skin_section_of(selected) == section)
+    {
+        lv_obj_set_style_border_width(cells[SkinOrder[selected]], 2, LV_PART_MAIN);
+    }
+    next_position = skin_section_start(section);
     loader = lv_timer_create(load_next, LOAD_PERIOD_MS, NULL);
 }
+
+static void show_section(uint8_t shown);
 
 // Warm the adjacent rows outside the draw callback, at most one per tick.
 static void prefetch(lv_timer_t* timer)
 {
-    lv_obj_t* list = timer->user_data;
     if (row_failed)
     {
-        lv_timer_del(loader);
-        loader = NULL;
-        lv_obj_clean(list);
         release_rows();
-        legacy_list(list, SkinOrder[selected]);
+        show_section(section);
         return;
     }
     int top = lv_obj_get_scroll_y(list);
-    int above = top / CELL_HEIGHT - 1;
-    int below = (top + lv_obj_get_height(list) - 1) / CELL_HEIGHT + 1;
+    int above = first_row + top / CELL_HEIGHT - 1;
+    int below = first_row + (top + lv_obj_get_height(list) - 1) / CELL_HEIGHT + 1;
     uint32_t before = row_reads;
     read_row(below);
     if (before == row_reads)
@@ -433,27 +454,60 @@ static void prefetch(lv_timer_t* timer)
     }
 }
 
-static void open_rows(lv_obj_t* list, uint8_t current)
+static void open_rows(void)
 {
-    selected = 0;
-    for (unsigned i = 0; i < SkinOrderCount; i++)
-    {
-        if (SkinOrder[i] == current)
-        {
-            selected = i;
-            break;
-        }
-    }
     row_failed = false;
-    lv_obj_t* content = display_create_box(list, 0, 0, ROW_WIDTH, row_count * CELL_HEIGHT);
+    first_row = skin_section_first_row(section);
+    last_row = skin_section_first_row(section + 1) - 1;
+    lv_obj_t* content = display_create_box(list, 0, 0, ROW_WIDTH, (last_row - first_row + 1) * CELL_HEIGHT);
     lv_obj_add_flag(content, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(content, cover_rows, LV_EVENT_COVER_CHECK, NULL);
     lv_obj_add_event_cb(content, draw_rows, LV_EVENT_DRAW_MAIN, NULL);
     lv_obj_add_event_cb(content, row_clicked, LV_EVENT_CLICKED, NULL);
+    loader = lv_timer_create(prefetch, 16, NULL);
+}
+
+// starts at the current picture, or at the top if it is in another section
+static void show_section(uint8_t shown)
+{
+    int bottom = 0;
+
+    if (loader != NULL)
+    {
+        lv_timer_del(loader);
+        loader = NULL;
+    }
+    lv_obj_clean(list);
+    section = shown;
+    if (partition != NULL)
+    {
+        open_rows();
+    }
+    else
+    {
+        legacy_list();
+    }
+    // One pixel more than the screen shows. Without anything to scroll, a swipe would choose a picture
     lv_obj_update_layout(list);
-    int bottom = (selected / COLUMNS + 1) * CELL_HEIGHT;
+    display_create_box(list, 0, lv_obj_get_height(list), 1, 1);
+    lv_obj_update_layout(list);
+    if (skin_section_of(selected) == section)
+    {
+        bottom = ((selected - skin_section_start(section)) / COLUMNS + 1) * CELL_HEIGHT;
+    }
     lv_obj_scroll_to_y(list, LV_MAX(0, bottom - lv_obj_get_height(list)), LV_ANIM_OFF);
-    loader = lv_timer_create(prefetch, 16, list);
+}
+
+static uint8_t get_position(uint8_t skin)
+{
+    for (uint8_t position = 0; position < SkinOrderCount; position++)
+    {
+        if (SkinOrder[position] == skin)
+        {
+            return position;
+        }
+    }
+    return 0;
 }
 
 void display_skin_list_open(void)
@@ -482,21 +536,17 @@ void display_skin_list_open(void)
     lv_obj_remove_event_cb(automatic, skin_clicked);
     lv_obj_add_event_cb(automatic, skin_clicked, LV_EVENT_CLICKED, (void*)(uintptr_t)SKIN_AUTOMATIC);
 
-    lv_obj_t* list = display_create_box(overlay, SCREEN_MARGIN, HEADER_HEIGHT + 1, LV_HOR_RES - 2 * SCREEN_MARGIN, LV_VER_RES - HEADER_HEIGHT - 1);
+    selected = get_position(skin_get_merged(control_get_current_skin()));
+    display_skin_tabs_create(overlay, HEADER_HEIGHT, skin_section_of(selected), show_section);
+
+    const lv_coord_t top = HEADER_HEIGHT + SKIN_TABS_HEIGHT + 1;
+    list = display_create_box(overlay, SCREEN_MARGIN, top, LV_HOR_RES - 2 * SCREEN_MARGIN, LV_VER_RES - top);
     lv_obj_add_flag(list, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_scroll_dir(list, LV_DIR_VER);
 
-    uint8_t current = skin_get_merged(control_get_current_skin());
     opened_preset = control_get_current_preset_index();
     row_reads = 0;
-    if (cached)
-    {
-        open_rows(list, current);
-    }
-    else
-    {
-        legacy_list(list, current);
-    }
+    show_section(skin_section_of(selected));
     lv_obj_add_event_cb(list, track_scroll, LV_EVENT_SCROLL_BEGIN, NULL);
     lv_obj_add_event_cb(list, track_scroll, LV_EVENT_SCROLL_END, NULL);
 }

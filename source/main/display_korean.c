@@ -90,6 +90,11 @@ static const tTranslation Translations[] =
     {"Save", "저장"},
     {"Picture", "그림"},
     {"By name", "이름으로"},
+    {"Clean", "클린"},
+    {"Crunch", "크런치"},
+    {"High Gain", "하이게인"},
+    {"Bass Amps", "베이스"},
+    {"Pedals", "페달"},
     {"Mics only work with the VIR cabinet.", "마이크는 Cab이 VIR일 때만\n소리에 반영됩니다."},
     {"Switch to VIR", "VIR로 바꾸기"},
 
