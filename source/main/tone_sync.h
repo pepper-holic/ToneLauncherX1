@@ -18,6 +18,7 @@ typedef enum
 void tone_sync_preset_loaded(uint16_t preset, const char* name);
 void tone_sync_preset_leaving(uint16_t new_preset);         // before its parameters are overwritten
 void tone_sync_backup_restored(void);
+void tone_sync_send_failed(void);                           // while the values of a tone were being sent
 void tone_sync_answer(uint16_t preset, tToneAnswer answer, uint16_t active_preset);
 void tone_sync_run(uint16_t active_preset, uint32_t time_ms);
 

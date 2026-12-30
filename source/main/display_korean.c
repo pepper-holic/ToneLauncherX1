@@ -97,6 +97,7 @@ static const tTranslation Translations[] =
     {"Not saved", "저장하지 못했습니다"},
     {"The tone is still loading. Try again.", "톤을 불러오는 중입니다. 다시 눌러 주세요."},
     {"Connect the pedal first", "페달을 먼저 연결해 주세요"},
+    {"The pedal doesn't respond", "페달이 응답하지 않습니다"},
     {"Connected to WiFi", "WiFi에 연결했습니다"},
     {"Scene saved", "Scene을 저장했습니다"},
     {"Scene not saved", "Scene을 저장하지 못했습니다"},

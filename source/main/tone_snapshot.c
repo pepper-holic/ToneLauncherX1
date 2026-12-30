@@ -176,6 +176,11 @@ bool tone_snapshot_is_scene(void)
     return IsScene;
 }
 
+void tone_snapshot_stop(void)
+{
+    NextIndex = TONEX_PARAM_LAST;
+}
+
 bool tone_snapshot_is_restoring(void)
 {
     return NextIndex < EndIndex;

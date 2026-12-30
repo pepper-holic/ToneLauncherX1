@@ -73,6 +73,11 @@ esp_err_t cdc_acm_host_data_tx_blocking(cdc_acm_dev_hdl_t device, const uint8_t*
     usb_state.sent_count++;
     usb_state.sent_length = length;
     memcpy(usb_state.sent, data, (length < sizeof(usb_state.sent)) ? length : sizeof(usb_state.sent));
+    if (usb_state.failures_left > 0)
+    {
+        usb_state.failures_left--;
+        return ESP_FAIL;
+    }
     return usb_state.send_fails ? ESP_FAIL : ESP_OK;
 }
 

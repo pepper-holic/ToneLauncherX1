@@ -19,6 +19,7 @@ typedef struct
     size_t sent_length;
     uint32_t sent_count;
     bool send_fails;
+    uint32_t failures_left;         // of the next messages, then it works again
     char names[USB_PRESETS][34];
     uint16_t preset;
     uint32_t preset_shown;

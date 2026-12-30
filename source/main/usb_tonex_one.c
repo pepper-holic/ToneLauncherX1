@@ -1640,6 +1640,42 @@ static volatile tInputBufferEntry* usb_tonex_one_get_oldest_rx_buffer(void)
 * RETURN:      
 * NOTES:       
 *****************************************************************************/
+// the screen shows the values of the pedal again
+static void show_not_sent(void)
+{
+    ESP_LOGE(TAG, "The pedal doesn't take a message");
+    UI_RefreshParameterValues();
+    control_update_footswitch_leds();
+    show_message("The pedal doesn't respond");
+}
+
+// the new value only counts when it has arrived
+static bool usb_tonex_one_change_parameter(uint16_t index, float value)
+{
+    if (usb_tonex_one_send_single_parameter(index, value) != ESP_OK)
+    {
+        return false;
+    }
+    tonex_common_modify_parameter(index, value);
+    return true;
+}
+
+static void usb_tonex_one_change_preset(uint16_t preset)
+{
+    uint16_t old_preset = usb_tonex_one_get_current_active_preset();
+
+    tone_sync_preset_leaving(preset);
+    tone_snapshot_preset_changing(preset);
+
+    if (usb_tonex_one_set_preset_in_slot(preset, usb_tonex_one_slot_for_saving_preset(), 1) != ESP_OK)
+    {
+        // the slots were changed here already, so take them from the pedal again
+        show_not_sent();
+        usb_tonex_one_request_state();
+        usb_tonex_one_request_preset_details(old_preset, 0);
+    }
+}
+
 static void usb_tonex_one_restore_next_parameter(void)
 {
     uint16_t index;
@@ -1647,8 +1683,11 @@ static void usb_tonex_one_restore_next_parameter(void)
 
     if (tone_snapshot_get_next_change(&index, &value))
     {
-        tonex_common_modify_parameter(index, value);
-        usb_tonex_one_send_single_parameter(index, value);
+        if (!usb_tonex_one_change_parameter(index, value))
+        {
+            tone_sync_send_failed();
+            show_not_sent();
+        }
         return;
     }
 
@@ -1761,13 +1800,7 @@ void usb_tonex_one_handle(class_driver_t* driver_obj)
                     {
                         if (message.Payload < MAX_PRESETS_TONEX_ONE)
                         {
-                            tone_sync_preset_leaving(message.Payload);
-                            tone_snapshot_preset_changing(message.Payload);
-
-                            if (usb_tonex_one_set_preset_in_slot(message.Payload, usb_tonex_one_slot_for_saving_preset(), 1) != ESP_OK)
-                            {
-                                // failed return to queue?
-                            }
+                            usb_tonex_one_change_preset(message.Payload);
                         }
                     } break;
                     
@@ -1827,11 +1860,10 @@ void usb_tonex_one_handle(class_driver_t* driver_obj)
                     {
                         if (message.Payload < TONEX_PARAM_LAST)
                         {
-                            // modify the param
-                            tonex_common_modify_parameter(message.Payload, message.PayloadFloat);
-
-                            // send it
-                            usb_tonex_one_send_single_parameter(message.Payload, message.PayloadFloat);
+                            if (!usb_tonex_one_change_parameter(message.Payload, message.PayloadFloat))
+                            {
+                                show_not_sent();
+                            }
                         }
                         else if (message.Payload < TONEX_GLOBAL_LAST)
                         {

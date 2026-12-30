@@ -27,6 +27,7 @@ bool tone_snapshot_start_origin(uint16_t active_preset, tToneEffect effect);
 // from now on, this is what tone_snapshot_start_origin() sends. False if the preset isn't loaded or is being changed
 bool tone_snapshot_keep_origin(uint16_t active_preset);
 bool tone_snapshot_is_scene(void);
+void tone_snapshot_stop(void);                              // the pedal doesn't take the values
 
 bool tone_snapshot_is_restoring(void);                      // from any task
 // gets the next parameter that must be sent. Returns false when the restore is complete

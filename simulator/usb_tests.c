@@ -380,6 +380,73 @@ static void test_quick_change(void)
     usb_tonex_one_init(&driver, &usb_state);
 }
 
+static void command(uint8_t kind, uint32_t value, float number)
+{
+    usb_state.commands[0] = (tUSBMessage){.Command = kind, .Payload = value, .PayloadFloat = number};
+    usb_state.command_count = 1;
+    run(1);
+}
+
+// the pedal doesn't take a message
+static void test_failed_sending(void)
+{
+    float values[TONEX_PARAM_LAST];
+
+    tone_memory_load();
+    usb_tonex_one_deinit();
+    usb_tonex_one_init(&driver, &usb_state);
+    start_pedal(3);
+    run(100);
+
+    uint32_t sent = usb_state.sent_count;
+    usb_state.failures_left = 1;
+    command(USB_COMMAND_MODIFY_PARAMETER, 5, 42);
+    check((usb_state.sent_count == sent + 2) && (get_value(5) == 42), "a value that didn't arrive is sent again");
+
+    usb_state.toast[0] = 0;
+    usb_state.send_fails = true;
+    uint32_t refreshes = usb_state.refreshes;
+    command(USB_COMMAND_MODIFY_PARAMETER, 5, 50);
+    check(get_value(5) == 42, "a value that never arrives isn't shown as the one of the pedal");
+    check((usb_state.refreshes > refreshes) && (usb_state.toast[0] != 0), "the knob goes back, with a message");
+    usb_state.send_fails = false;
+
+    // undo, one value fails for a moment
+    send_knob(6, 7);
+    usb_state.failures_left = 1;
+    command(USB_COMMAND_RESTORE_TONE, 0, 0);
+    run(TONEX_PARAM_LAST + 5);
+    check((get_value(5) == 105) && (get_value(6) == 106), "a tone arrives completely after a failure");
+
+    // the tone of the controller can't be sent. It has to stay, to be sent the next time
+    run(1000);
+    send_state(4, STATE_LENGTH);
+    send_preset(4, 4);
+    run(100);
+    send_state(3, STATE_LENGTH);
+    send_preset(3, 300);
+    usb_state.send_fails = true;
+    answer(3, TONE_ANSWER_CONTROLLER);
+    run(TONEX_PARAM_LAST + 5);
+    check(!tone_snapshot_is_restoring() && (get_value(5) == 305), "sending stops if nothing arrives");
+    usb_state.send_fails = false;
+    run(1000);
+    check(tone_memory_get(3, values) && (values[5] == 105), "the tone that wasn't sent is still remembered");
+
+    // another preset can't be selected
+    send_state(4, STATE_LENGTH);
+    send_preset(4, 4);
+    run(100);
+    usb_state.toast[0] = 0;
+    usb_state.failures_left = 3;
+    sent = usb_state.sent_count;
+    command(USB_COMMAND_SET_PRESET, 7, 0);
+    check((usb_state.sent_count > sent + 3) && (usb_state.toast[0] != 0), "asks the pedal which preset it is, if the change didn't arrive");
+    send_state(4, STATE_LENGTH);
+    send_preset(4, 4);
+    check((usb_state.preset == 4) && (usb_tonex_one_get_current_active_preset() == 4), "and stays at the one of the pedal");
+}
+
 int main(int argc, char** argv)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -397,6 +464,7 @@ int main(int argc, char** argv)
     test_knob_during_start();
     test_tone_sync();
     test_quick_change();
+    test_failed_sending();
     usb_tonex_one_deinit();
     usb_tonex_one_init(&driver, &usb_state);
     start_pedal(3);

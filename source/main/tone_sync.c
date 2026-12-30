@@ -107,6 +107,16 @@ void tone_sync_backup_restored(void)
     tone_memory_follow();
 }
 
+void tone_sync_send_failed(void)
+{
+    if (!can_keep_changes())
+    {
+        // the last tone stays as it was, and is compared again when the preset is loaded the next time
+        tone_memory_reset();
+    }
+    tone_snapshot_stop();
+}
+
 bool tone_sync_take_unsaved(uint16_t* preset)
 {
     if (can_keep_changes())

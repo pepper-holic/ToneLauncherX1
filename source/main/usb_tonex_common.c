@@ -32,6 +32,9 @@ limitations under the License.
 #include "wifi_config.h"
 #include "tonex_params.h"
 
+#define SEND_ATTEMPTS       3
+#define SEND_RETRY_MS       20
+
 static const char *TAG = "app_TonexCommon";
 
 static uint8_t* PreallocatedMemory;
@@ -204,7 +207,7 @@ TonexStatus tonex_common_remove_framing(uint8_t* input, uint16_t inlength, uint8
 * RETURN:      
 * NOTES:       
 *****************************************************************************/
-esp_err_t tonex_common_transmit(cdc_acm_dev_hdl_t cdc_dev, uint8_t* tx_data, uint16_t tx_len, uint32_t usb_buffer_size)
+static esp_err_t send_once(cdc_acm_dev_hdl_t cdc_dev, uint8_t* tx_data, uint16_t tx_len, uint32_t usb_buffer_size)
 {
     esp_err_t ret = ESP_FAIL;
     uint16_t bytes_this_chunk = 0;
@@ -237,6 +240,19 @@ esp_err_t tonex_common_transmit(cdc_acm_dev_hdl_t cdc_dev, uint8_t* tx_data, uin
         tx_len -= bytes_this_chunk;
     }
 
+    return ret;
+}
+
+// The whole message again after a failure. The pedal drops an incomplete one, as its checksum is wrong
+esp_err_t tonex_common_transmit(cdc_acm_dev_hdl_t cdc_dev, uint8_t* tx_data, uint16_t tx_len, uint32_t usb_buffer_size)
+{
+    esp_err_t ret = send_once(cdc_dev, tx_data, tx_len, usb_buffer_size);
+
+    for (uint8_t attempt = 1; (ret != ESP_OK) && (attempt < SEND_ATTEMPTS); attempt++)
+    {
+        vTaskDelay(pdMS_TO_TICKS(SEND_RETRY_MS));
+        ret = send_once(cdc_dev, tx_data, tx_len, usb_buffer_size);
+    }
     return ret;
 }
 
