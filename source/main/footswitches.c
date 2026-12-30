@@ -406,6 +406,9 @@ static esp_err_t footswitch_read_multiple_onboard(uint16_t* switch_state)
     *switch_state = 0;
 
     // 4.3 display board uses onboard I2C IO expander
+#if CONFIG_BOARD_AXS15231B
+    result = ESP_OK;
+#else
     uint16_t values;
 
     if (CH422G_read_all_input(&values) == ESP_OK)
@@ -413,6 +416,7 @@ static esp_err_t footswitch_read_multiple_onboard(uint16_t* switch_state)
         result = ESP_OK;
         *switch_state = values;
     }
+#endif
 
     // debug
     //ESP_LOGI(TAG, "Footswitch states %d", *switch_state);

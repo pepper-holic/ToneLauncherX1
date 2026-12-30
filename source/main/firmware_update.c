@@ -1,4 +1,5 @@
 #include "sdkconfig.h"
+#include "board_name.h"
 
 
 #include <stdbool.h>
@@ -35,7 +36,7 @@ _Static_assert(BOARD_OFFSET == 288, "web/update.js reads the board from here");
 static const __attribute__((used, section(".rodata_custom_desc"))) tBoardDescription ThisBoard =
 {
     .magic = BOARD_MAGIC,
-    .board = "Waveshare 4.3B",
+    .board = DISPLAY_BOARD_NAME,
 };
 
 static const char* TAG = "app_update";

@@ -39,6 +39,35 @@ extern "C" {
 extern SemaphoreHandle_t I2CMutex_1;
 extern SemaphoreHandle_t I2CMutex_2;
 
+#if CONFIG_BOARD_AXS15231B
+#if CONFIG_BOARD_WS35B
+    #define I2C_MASTER_1_SCL_IO GPIO_NUM_7
+    #define I2C_MASTER_1_SDA_IO GPIO_NUM_8
+    #define I2C_MASTER_2_SCL_IO -1
+    #define I2C_MASTER_2_SDA_IO -1
+    #define EXTERNAL_IO_EXPANDER_BUS I2C_MASTER_NUM_1
+    #define EXTERNAL_IO_EXPANDER_MUTEX I2CMutex_1
+    #define UART_RX_PIN GPIO_NUM_44
+    #define UART_TX_PIN GPIO_NUM_43
+#else
+    #define I2C_MASTER_1_SCL_IO GPIO_NUM_8
+    #define I2C_MASTER_1_SDA_IO GPIO_NUM_4
+    #define I2C_MASTER_2_SCL_IO GPIO_NUM_17
+    #define I2C_MASTER_2_SDA_IO GPIO_NUM_18
+    #define EXTERNAL_IO_EXPANDER_BUS I2C_MASTER_NUM_2
+    #define EXTERNAL_IO_EXPANDER_MUTEX I2CMutex_2
+    #define UART_RX_PIN GPIO_NUM_16
+    #define UART_TX_PIN GPIO_NUM_46
+#endif
+    #define FOOTSWITCH_1 -1
+    #define FOOTSWITCH_2 -1
+    #define FOOTSWITCH_3 -1
+    #define FOOTSWITCH_4 -1
+    #define FOOTSWITCH_5 -1
+    #define FOOTSWITCH_6 -1
+    #define FOOTSWITCH_7 -1
+    #define FOOTSWITCH_8 -1
+#else
     // I2C bus 1
     #define I2C_MASTER_1_SCL_IO  GPIO_NUM_9       
     #define I2C_MASTER_1_SDA_IO  GPIO_NUM_8       
@@ -105,6 +134,8 @@ extern SemaphoreHandle_t I2CMutex_2;
     #define DISPLAY_PIN_NUM_DISP_EN        -1
 
 
+
+#endif
 
 esp_err_t i2c_master_reset(void);
 
