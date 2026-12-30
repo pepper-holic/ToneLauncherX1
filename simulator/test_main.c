@@ -184,10 +184,23 @@ static int test_skin_scroll(const char* directory, lv_obj_t* popup)
     printf("Skin list %s 60 scroll steps %.2f ms CPU\n", rows ? "rows" : "legacy", 1000.0 * (clock() - start) / CLOCKS_PER_SEC);
     failures += check(is_screen_complete(), "all rows after scrolling to the end");
     save_screenshot(directory, "skin_list_end");
-    if (rows && (skin_section_start(3) - skin_section_start(2)) % 4 != 0)
+    uint32_t section = 2;
+    while (rows && section < SKIN_SECTIONS - 1 && (skin_section_start(section + 1) - skin_section_start(section)) % 4 == 0)
     {
+        section++;
+    }
+    if (rows)
+    {
+        click(80 + section * 160, 84);
+        run_for(600);
+        lv_obj_scroll_to_y(list, lv_obj_get_scroll_y(list) + lv_obj_get_scroll_bottom(list), LV_ANIM_OFF);
+        run_for(200);
         click(700, 440);
         failures += check(lv_obj_is_valid(popup), "the empty last cell is ignored");
+        click(400, 84);
+        run_for(600);
+        lv_obj_scroll_to_y(list, bottom, LV_ANIM_OFF);
+        run_for(200);
     }
     drag(300, 180, 440);
     failures += check(lv_obj_is_valid(popup) && lv_obj_get_scroll_y(list) < bottom,

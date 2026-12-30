@@ -5,6 +5,7 @@
 #include <string.h>
 #include "control.h"
 #include "skin_match.h"
+#include "skin_merge.h"
 #include "skin_names.h"
 #include "skin_tonenet.inc"
 
@@ -245,7 +246,7 @@ uint8_t skin_match_name(const char* name)
     const tSkinName* known = find_name(get_hash(words));
     if (known != NULL)
     {
-        return known->skin;
+        return skin_get_merged(known->skin);
     }
     const tSkinWords* found = find_words(words);
     if (found == NULL)
@@ -258,5 +259,5 @@ uint8_t skin_match_name(const char* name)
         found = find_words(words);
     }
     uint8_t fallback = found != NULL ? found->skin : (is_any_pedal(words) ? PEDAL_SKIN_TONEXPEDAL : AMP_SKIN_TONEXAMPBLACK);
-    return match_tonenet(name, fallback);
+    return skin_get_merged(match_tonenet(name, fallback));
 }

@@ -86,6 +86,8 @@ static void test_names_of_tonenet(void)
         {"MV Lead MZero", AMP_SKIN_MEZZABARBA}, {"Fender Bassman 300", AMP_SKIN_FENDERBASS}, {"Revv Generator 120", AMP_SKIN_REVV}, {"Darkglass MT900V2 Clean [yamazo]", AMP_SKIN_DARKGLASS},
         {"Tone Hammer 500: Marked", AMP_SKIN_AGUILAR}, {"Little Mark III", AMP_SKIN_MARKBASS}, {"Ampeg B15 Clean", AMP_SKIN_AMPEGB15}, {"Ampeg SVT-2 Pro Flt", AMP_SKIN_AMPEGPRO},
         {"Ampg SVCL DR Full", AMP_SKIN_AMPEGCL}, {"Ampeg SVT-VR Clean", AMP_SKIN_AMPEGVR}, {"Ampg SV3 DR Dark", AMP_SKIN_AMPEGPRO}, {"Ampeg SVT", AMP_SKIN_AMPEGCHROME}, {"Orange AD200B Growl", AMP_SKIN_ORANGEBASS}, {"Orange OR120 Crunch", AMP_SKIN_ORANGEOR120}, {"GK 800RB BW  PUNKSANS", AMP_SKIN_GALLIEN},
+        {"H100 Clean Alkemy 2", AMP_SKIN_REDSEVEN}, {"H100 Modern+ MC2 (Amp)", AMP_SKIN_REDSEVEN}, {"Egnt SL2 HG Fat", AMP_SKIN_EGNATER}, {"DrZ Wrck HG Gritty", AMP_SKIN_DRZ},
+        {"A To Z", AMP_SKIN_DRZ}, {"Orange TH100", AMP_SKIN_ORANGEOR120}, {"Laney GH100L", AMP_SKIN_LANEY},
         {"360 Deal", AMP_SKIN_ACOUSTIC}, {"Trce 250 CL Soft", AMP_SKIN_TRACE}, {"Virtual Reality", AMP_SKIN_AMPEGVR}, {"Muscle Flex", AMP_SKIN_AMPEGB15},
     };
 
@@ -115,11 +117,11 @@ static void test_tonenet_catalog(void)
         {"Bassman 53 Test", AMP_SKIN_BASSMAN53, AMP_SKIN_FENDERTWEEDBIG},
         {"ENGL Powerball Test", AMP_SKIN_ENGLPOWERBALL, AMP_SKIN_ENGL},
         {"Tweed Champ Test", AMP_SKIN_FENDERTWEEDSMALL, AMP_SKIN_FENDERTWEEDBIG},
-        {"JB Dumble 2 Test", AMP_SKIN_JBDUMBLE2, AMP_SKIN_JBDUMBLE1},
-        {"JB Dumble 3 Test", AMP_SKIN_JBDUMBLE3, AMP_SKIN_JBDUMBLE1},
+        {"JB Dumble 2 Test", AMP_SKIN_JBDUMBLE1, AMP_SKIN_JBDUMBLE1},
+        {"JB Dumble 3 Test", AMP_SKIN_JBDUMBLE1, AMP_SKIN_JBDUMBLE1},
         {"JB Twin Test", AMP_SKIN_JBFENDERTWIN, AMP_SKIN_FENDERTWIN},
-        {"AC30 Copper Test", AMP_SKIN_AC30COPPER, AMP_SKIN_AC30},
-        {"JB Marshall MK4 Test", AMP_SKIN_JBMARSHALLMK4, AMP_SKIN_JCM},
+        {"AC30 Copper Test", AMP_SKIN_AC30, AMP_SKIN_AC30},
+        {"JB Marshall MK4 Test", AMP_SKIN_JCM, AMP_SKIN_JCM},
         {"Suhr Riot Test", PEDAL_SKIN_MXRSINGLERED, PEDAL_SKIN_MXRSINGLEORANGE},
         {"Silver Klon Test", PEDAL_SKIN_KLONSILVER, PEDAL_SKIN_KLONGOLD},
         {"Bass Big Muff Test", PEDAL_SKIN_BIGMUFFBASS, PEDAL_SKIN_BIGMUFF},
@@ -127,6 +129,9 @@ static void test_tonenet_catalog(void)
         {"SVT-VR Test", AMP_SKIN_AMPEGVR, AMP_SKIN_AMPEGCHROME},
         {"SVT-CL Test", AMP_SKIN_AMPEGCL, AMP_SKIN_AMPEGCHROME},
         {"SVT-3 Pro Test", AMP_SKIN_AMPEGPRO, AMP_SKIN_AMPEGCHROME},
+        {"RedSeven Test", AMP_SKIN_REDSEVEN, AMP_SKIN_WHITEMODERN},
+        {"Dr. Z Test", AMP_SKIN_DRZ, AMP_SKIN_ELEGANTBLUE},
+        {"Egnater Test", AMP_SKIN_EGNATER, AMP_SKIN_TONEXAMPBLACK},
         {"AD200 Test", AMP_SKIN_ORANGEBASS, AMP_SKIN_ORANGEOR120},
         {"Markbass Test", AMP_SKIN_MARKBASS, AMP_SKIN_BA500},
         {"Rumble 100 Test", AMP_SKIN_FENDERBASS, AMP_SKIN_BA500},
@@ -151,7 +156,7 @@ static void test_tonenet_catalog(void)
     check((skin_match_name("Milkman Clean") == AMP_SKIN_MILKMAN)
         && (skin_match_name("Trace Elliot Bass") == AMP_SKIN_TRACE)
         && (skin_match_name("Acoustic 360 Bass") == AMP_SKIN_ACOUSTIC), "new amp pictures");
-    check((skin_match_name("White Plexi") == AMP_SKIN_MODERNWHITEPLEXI)
+    check((skin_match_name("White Plexi") == AMP_SKIN_MODERNBLACKPLEXI)
         && (skin_match_name("Black Plexi") == AMP_SKIN_MODERNBLACKPLEXI)
         && (skin_match_name("Mesa Mark Wood") == AMP_SKIN_MESAMARKWOOD)
         && (skin_match_name("Jet City JCA") == AMP_SKIN_JETCITY)
@@ -161,6 +166,8 @@ static void test_tonenet_catalog(void)
     check((skin_get_older(AMP_SKIN_MILKMAN) == AMP_SKIN_WOODAMP)
         && (skin_get_older(AMP_SKIN_ACOUSTIC) == AMP_SKIN_BA500)
         && (skin_get_older(AMP_SKIN_TRACE) == AMP_SKIN_BA500), "fallbacks for older skins partitions");
+    skin_choice_set("Perfect Marshall", AMP_SKIN_AC30COPPER);
+    check(skin_choice_get("Perfect Marshall") == AMP_SKIN_AC30, "a saved choice of a merged picture shows the other one");
     skin_choice_set("Perfect Marshall", AMP_SKIN_AC30);
     check(skin_choice_get("Perfect Marshall") == AMP_SKIN_AC30, "manual choice overrides ToneNET");
     skin_choice_set("Perfect Marshall", SKIN_AUTOMATIC);
@@ -207,9 +214,8 @@ static void test_makers(void)
     static const uint8_t Makers[][8] =
     {
         {AMP_SKIN_FENDERTWIN, AMP_SKIN_SILVERFACE, AMP_SKIN_JBFENDERTWIN, AMP_SKIN_FENDERHOTROD, AMP_SKIN_FENDERTWEEDBIG, AMP_SKIN_FENDERTWEEDSMALL, AMP_SKIN_BASSMAN53},
-        {AMP_SKIN_AC30, AMP_SKIN_AC30COPPER},
-        {AMP_SKIN_JBDUMBLE1, AMP_SKIN_DUMBLE, AMP_SKIN_JBDUMBLE2, AMP_SKIN_JBDUMBLE3},
-        {AMP_SKIN_JCM, AMP_SKIN_JTM, AMP_SKIN_MODERNBLACKPLEXI, AMP_SKIN_MODERNWHITEPLEXI, AMP_SKIN_SILVERJUBILEE, AMP_SKIN_MARSHALLRED, AMP_SKIN_JBMARSHALLMK4},
+        {AMP_SKIN_JBDUMBLE1, AMP_SKIN_DUMBLE},
+        {AMP_SKIN_JCM, AMP_SKIN_JTM, AMP_SKIN_MODERNBLACKPLEXI, AMP_SKIN_SILVERJUBILEE, AMP_SKIN_MARSHALLRED},
         {AMP_SKIN_MESABOOGIEDUAL, AMP_SKIN_MESAMARKV, AMP_SKIN_MESAMARKWOOD, AMP_SKIN_LONESTAR},
         {AMP_SKIN_5150, AMP_SKIN_EVH},
         {AMP_SKIN_ENGL, AMP_SKIN_ENGLPOWERBALL},

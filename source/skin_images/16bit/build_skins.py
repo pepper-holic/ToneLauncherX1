@@ -108,6 +108,9 @@ files = [
         "ampgvr.bin",       # AMP_SKIN_AMPEGVR,
         "ampgcl.bin",       # AMP_SKIN_AMPEGCL,
         "ampgpro.bin",      # AMP_SKIN_AMPEGPRO,
+        "redseven.bin",     # AMP_SKIN_REDSEVEN,
+        "drz.bin",          # AMP_SKIN_DRZ,
+        "egnater.bin",      # AMP_SKIN_EGNATER,
     ]
 
 # Pictures that were too similar. They keep their number, because it can be saved in a controller,
@@ -125,6 +128,11 @@ MERGED = {
     "mxrsnggn.bin": "mxrsgorg.bin",
     "mxrsngwh.bin": "mxrsgorg.bin",
     "mxrsngyl.bin": "mxrsgorg.bin",
+    "mdnwhplx.bin": "mdnbkplx.bin",
+    "ac30cu.bin": "ac30.bin",
+    "jbdmb2.bin": "jbdumble.bin",
+    "jbdmb3.bin": "jbdumble.bin",
+    "jbmk4.bin": "jcm.bin",
 }
 output_bin = "skins.bin"
 

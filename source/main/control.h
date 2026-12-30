@@ -132,6 +132,9 @@ enum Skins
     AMP_SKIN_AMPEGVR,
     AMP_SKIN_AMPEGCL,
     AMP_SKIN_AMPEGPRO,
+    AMP_SKIN_REDSEVEN,
+    AMP_SKIN_DRZ,
+    AMP_SKIN_EGNATER,
 
     SKIN_MAX        // must be last
 };

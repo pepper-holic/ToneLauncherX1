@@ -131,6 +131,6 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory() as tmp:
             lib = Path(tmp) / "matcher.so"
             subprocess.run(["cc", "-shared", "-fPIC", "-O2", "-I", ROOT / "simulator/stubs",
-                            MAIN / "skin_match.c", MAIN / "skin_names.c", MAIN / "skin_words.c",
+                            MAIN / "skin_match.c", MAIN / "skin_merge.c", MAIN / "skin_names.c", MAIN / "skin_words.c",
                             "-o", lib], check=True)
             evaluate(lib)

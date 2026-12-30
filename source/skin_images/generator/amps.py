@@ -108,6 +108,9 @@ MORE_AMPS = {
     "matchlss": guitar_heads.COMBOS["matchlss"],
     "tworock": Amp("Two Stones", "script", shell=(28, 28, 30), cloth=(42, 42, 45), thread=(62, 62, 67), panel=(200, 202, 208), is_panel_on_top=True, knob="black", knobs=9, piping=(196, 198, 202), ink=(234, 236, 240), lamp=(255, 60, 40), width=365),
     "darkglas": Amp("DIM GLASS", "plain", shell=(176, 178, 182), panel=(200, 202, 206), knob="black", ink=(28, 28, 30), lamp=(90, 160, 255), width=360, shape="small box"),
+    "redseven": guitar_heads.HEADS["redseven"],
+    "drz": guitar_heads.HEADS["drz"],
+    "egnater": guitar_heads.HEADS["egnater"],
 }
 
 

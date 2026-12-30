@@ -71,6 +71,10 @@ def draw_name(image, head, left, top, right, bottom):
     parts.lettering(image, head.name, head.letters, (left, top, right, bottom), head.ink)
 
 
+def draw_text(image, head, left, top, right, bottom, text, letters, color):
+    parts.lettering(image, text, letters, (left, top, right, bottom), color)
+
+
 def draw_badge(image, head, left, top, right, bottom):
     box = (left, top, right, bottom)
     draw_strip(image, head, *box, (22, 22, 24), "paint")
@@ -119,7 +123,7 @@ def draw_meter(image, head, left, top, right, bottom):
 
 
 CONTROLS = {"handle": draw_handle, "strip": draw_strip,
-            "cloth": draw_cloth, "outline": draw_outline, "name": draw_name, "badge": draw_badge, "knobs": draw_knobs, "eq": draw_eq,
+            "cloth": draw_cloth, "outline": draw_outline, "name": draw_name, "text": draw_text, "badge": draw_badge, "knobs": draw_knobs, "eq": draw_eq,
             "jack": draw_jack, "lamp": draw_lamp, "toggle": draw_toggle, "rocker": draw_rocker, "meter": draw_meter}
 
 
