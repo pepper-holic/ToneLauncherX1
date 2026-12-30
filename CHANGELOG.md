@@ -10,6 +10,59 @@
 
 맨 앞이 0이면 베타입니다.
 
+## 0.2.0 (2026-12-30)
+앰프 그림
+- 그림이 85장으로 늘어남. 베이스 앰프를 많이 넣고, 실제 앰프의 모양에 더 가깝게 다시 그림
+- 그림 고르는 화면을 클린, 크런치, 하이게인, 베이스, 페달 탭으로 나눔. 지금 쓰는 그림이 있는 탭으로 열리고, 스크롤이 부드러워짐
+- 프리셋 이름과 ToneNET 톤 제목에 맞는 그림을 더 정확히 고름
+- 새 그림은 USB로 설치해야 들어감. WiFi로 업데이트하면 비슷한 그림이 나옴
+
+화면
+- 설정이나 목록을 보는 중에 풋스위치나 MIDI로 프리셋이 바뀌면 번호와 이름을 위쪽에 잠깐 보여 줌
+- 버튼을 누르면 살짝 눌리고, 공연 모드와 저장 창의 Scene 칸이 커짐
+
+페달과 주고받기
+- 페달이 받지 못한 값은 세 번까지 다시 보냄. 그래도 안 되면 알리고, 화면에는 페달의 실제 값을 보여 줌
+- 노브를 빠르게 돌릴 때 마지막 값을 놓칠 수 있던 오류 수정
+- 프리셋을 바꾼 직후 설정을 만지면 이전 프리셋으로 돌아갈 수 있던 오류 수정
+- 템포를 바꿀 때 바이패스가 함께 바뀔 수 있던 오류 수정 (같은 프리셋을 다시 고르면 바이패스하는 설정을 켰을 때)
+- 캐비닛을 껐다 켜면 VIR 설정이 풀리던 오류 수정
+- 톤을 읽기 전에 돌린 노브가 페달의 톤을 바꾸던 오류 수정
+
+문제 찾기
+- 웹의 "펌웨어/정보"에 마지막 프로그램 오류의 위치와 메모리 여유를 보여 주고, 기록을 40개에서 200개로 늘림
+- 블루투스 연결에 실패한 이유와 장치를 찾는 데 오래 걸린 시간을 기록에 남김
+- 1번 스위치를 오래 눌러 설정이 초기화되기 전에 화면에 알림
+
+3.5인치 보드 (실험 단계)
+- JC3248W535와 Waveshare ESP32-S3-Touch-LCD-3.5B를 직접 빌드해서 쓸 수 있음. Waveshare 3.5B는 실물에서 확인하지 못함
+
+알아둘 것
+- 화면이 지글거리거나 울렁거리면 설정 > Global > 기기에서 LCD 픽셀 클록을 170~180으로 올리면 됨
+- 초콜릿이 안 붙으면 폰에 먼저 연결되었는지 확인
+
+그림, 이름 찾기, 부드러운 스크롤, 3.5인치 보드는 youlsa 님의 기여가 큽니다.
+
+In English:
+
+- 85 pictures, many more of them for bass, drawn closer to the real amps. The list has the tabs Clean, Crunch, High Gain, Bass Amps and Pedals, opens at the picture in use and scrolls more smoothly
+- The picture fits the name of the preset and titles from ToneNET more often. The new pictures need an installation over USB, after an update over WiFi a similar picture is shown
+- When a footswitch or MIDI changes the preset while the settings or a list are open, its number and name appear at the top for a moment
+- Buttons move while they are touched, the scene cards on stage and in the save box are larger
+- What the pedal didn't take is sent again, up to three times. If that fails, you are told, and the screen shows the real value of the pedal
+- Fixed: the last value of a knob could be lost when it was turned quickly
+- Fixed: a setting that was changed right after a preset could bring back the old preset
+- Fixed: a change of the tempo could switch the bypass (only if choosing the same preset again is set to bypass)
+- Fixed: VIR was lost when the cabinet was switched off and on
+- Fixed: knobs that were turned before the first tone was read changed the tone of the pedal
+- The web page shows where the program crashed last and how much memory is free. The log has room for 200 entries instead of 40, and tells why a Bluetooth connection failed and when a device was found late
+- A warning appears before holding switch 1 resets the settings
+- Experimental: the 3.5-inch boards JC3248W535 and Waveshare ESP32-S3-Touch-LCD-3.5B, if you build the firmware yourself. The Waveshare 3.5B was not tried on real hardware
+- If the screen shimmers or wobbles, raise LCD Pixel Clock to 170-180 in Settings, Global, Device
+- If a Chocolate doesn't connect, check whether a phone is connected to it
+
+Many of the pictures, the search by name, the smooth scrolling and the 3.5-inch boards are the work of youlsa.
+
 ## 0.1.3 (2026-12-29)
 - 프리셋 이름에 맞는 앰프 그림을 훨씬 잘 찾음. ToneNET에서 많이 쓰는 줄임말(TRCK, MRSH, FMAN 등), 오타 한 글자, 붙여 쓴 이름도 알아봄
 - 비슷한 그림을 브랜드마다 대표 한두 장으로 줄이고, 새 앰프 그림 7장(베이스 앰프 3장 포함)을 넣음. 못 알아본 이름에는 "Tone Launcher X1" 앰프나 페달이 나옴. 직접 골라 둔 그림이 없어졌으면 비슷한 대표 그림이 나옴

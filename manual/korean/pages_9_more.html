@@ -22,12 +22,15 @@
 <table><tr><th style="width:50mm">증상</th><th>확인할 것</th></tr>
 <tr><td>USB 표시가 회색이고 프리셋 이름이 안 나옴</td><td>데이터가 되는 USB 케이블인지 확인합니다. 전원을 껐다 켭니다. 처음 연결하면 20개를 읽는 데 잠시 걸립니다.</td></tr>
 <tr><td>화면이 깜박이거나 다시 켜짐</td><td>전원이 9 V, 1 A 이상인지 확인합니다. 다른 전원으로 바꿔 보고, GND를 모두 연결합니다.</td></tr>
-<tr><td>화면 왼쪽에 짧은 줄이 깜빡임</td><td>LCD Global의 "기기"에서 LCD 픽셀 클록을 낮춥니다. 낮출수록 화면이 은은하게 떨려 보일 수 있습니다.</td></tr>
+<tr><td>화면이 지글거리거나 울렁거림</td><td>LCD Global의 "기기"에서 LCD 픽셀 클록을 170~180으로 올립니다. 창을 닫아야 저장됩니다.</td></tr>
+<tr><td>화면 왼쪽에 짧은 줄이 깜빡임</td><td>같은 곳에서 LCD 픽셀 클록을 조금씩 낮춥니다.</td></tr>
 <tr><td>화면이 위아래로 밀려 보임</td><td>웹의 "기기"에서 LCD 픽셀 클록을 131, LCD 포치를 16으로 바꿉니다. 픽셀 클록은 LCD Global의 "기기"에서도 재시작 없이 바뀝니다. 다른 사용자가 찾은 값이며 직접 확인하지는 못했습니다. 기본값은 145와 8입니다.</td></tr>
 <tr><td>프리셋이 저절로 바뀜</td><td>변환 보드가 없으면 유선 MIDI를 끕니다. 있으면 GND를 확인합니다.</td></tr>
 <tr><td><code>TonexConfig</code>가 안 보임</td><td>켠 지 60초가 지났으면 꺼진 것입니다. 다시 켜세요. 공유기에 연결하도록 바꿨다면 공유기 쪽에서 접속합니다.</td></tr>
 <tr><td><code>tonex.local</code>이 안 열림</td><td>폰의 모바일 데이터를 끄고 다시 해 봅니다. 자체 WiFi라면 <code>192.168.4.1</code>도 됩니다.</td></tr>
 <tr><td>WiFi 비밀번호를 잊음</td><td>LCD Global의 "기기"에서 "모든 설정 초기화"를 누르거나, 1번 풋스위치를 8초 넘게 누릅니다. WiFi가 처음 이름과 비밀번호로 돌아갑니다. 다른 컨트롤러 설정도 지워지지만 페달의 톤은 남습니다.</td></tr>
+<tr><td>초콜릿이 안 붙음</td><td>폰에 먼저 연결되었는지 봅니다. CubeSuite 앱에서 끊고 앱을 닫거나, 폰의 블루투스를 끕니다. 폰의 블루투스 목록에 <code>FootCtrl</code>이 있으면 지웁니다.</td></tr>
+<tr><td>"페달이 응답하지 않습니다"</td><td>세 번 보내도 페달이 받지 않은 것입니다. USB 케이블과 전원을 확인하고 다시 해 봅니다.</td></tr>
 <tr><td>M-Vave 초콜릿을 밟으면 톤이 바뀜</td><td>"블루투스로 MIDI CC 받기"를 끕니다.</td></tr>
 <tr><td>Boost를 켜도 그대로임</td><td>Global Volume이 이미 최대입니다. Volume을 내리고 앰프나 스피커를 올리세요.</td></tr>
 <tr><td>마이크를 옮겨도 소리가 같음</td><td>Cab을 VIR로 바꿉니다. Cab Bypass가 켜져 있으면 끕니다.</td></tr>
@@ -69,7 +72,7 @@
 <tr><td>웹 설정</td><td>자체 WiFi 또는 공유기 연결. 동시에 2대까지 접속</td></tr>
 <tr><td>업데이트</td><td>USB, WiFi. 새 펌웨어가 켜지지 않으면 이전 버전으로 자동 복귀</td></tr>
 </table>
-<p class="note">비슷한 이름의 ESP32-S3-Touch-LCD-4.3(B 없음, USB-C 2개)은 다른 보드이며 권장하지 않습니다.</p>
+<p class="note">비슷한 이름의 ESP32-S3-Touch-LCD-4.3(B 없음, USB-C 2개)은 다른 보드이며 권장하지 않습니다. 3.5인치 보드 두 가지(Waveshare 3.5B, JC3248W535)는 실험 단계이며, 직접 빌드해야 합니다. 방법은 저장소의 README에 있습니다.</p>
 </section>
 
 <section class="page" data-title="MIDI CC 전체 표">
@@ -89,7 +92,7 @@
 <tr><td>Delay</td><td>메아리의 간격</td><td>메아리의 높이</td></tr>
 <tr><td>Reverb</td><td>Pre-Delay</td><td>울림의 길이와 모양</td></tr></table>
 <h3>시험한 범위</h3>
-<p>PC 시뮬레이터로 화면과 저장, 통신 처리를 시험했고 펌웨어 빌드를 확인했습니다. 실제 보드와 페달로는 화면, 터치, 프리셋과 톤 바꾸기, 초콜릿 연결을 써 보며 고치는 중입니다. 오래 켜 두었을 때의 안정성은 아직 확인하지 않았습니다.</p>
+<p>PC 시뮬레이터로 화면과 저장, 통신 처리를 시험했고 펌웨어 빌드를 확인했습니다. 실제 보드와 페달로는 USB 설치, 화면과 터치, 그림 고르기, 프리셋을 빠르게 바꾸며 노브 돌리기, 초콜릿 연결을 써 봤습니다. 오래 켜 두었을 때의 안정성은 아직 확인하지 않았습니다.</p>
 <h3>라이선스</h3>
 <p>Greg Smith의 <a href="https://github.com/Builty/TonexOneController">Tonex Controller</a>에서 포크한 비공식 버전이며, Apache License 2.0을 따릅니다. 바꾼 내용은 저장소의 NOTICE에, 함께 쓴 다른 소프트웨어의 라이선스는 THIRD_PARTY_LICENSES.txt에 있습니다. 글꼴은 Pretendard(SIL Open Font License 1.1)입니다.</p>
 <p>소프트웨어는 "있는 그대로" 제공되며 어떤 보증도 없습니다. 사용에 따른 책임은 사용자에게 있습니다.</p>

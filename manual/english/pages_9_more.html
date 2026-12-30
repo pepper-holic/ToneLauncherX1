@@ -22,12 +22,15 @@
 <table class="tight"><tr><th style="width:52mm">Problem</th><th>What to check</th></tr>
 <tr><td>The USB sign is gray, no preset names</td><td>Use a USB cable that carries data. Switch the power off and on. The first connection takes a moment, as it reads all 20 presets.</td></tr>
 <tr><td>The screen flickers or restarts</td><td>The supply needs 9 V and 1 A or more. Try another one, and connect all GNDs.</td></tr>
-<tr><td>Short lines flicker at the left edge</td><td>Lower LCD Pixel Clock in "Device" in Global on the LCD. A low value can make the picture flicker slightly.</td></tr>
+<tr><td>The screen shimmers or wobbles</td><td>Raise LCD Pixel Clock to 170-180 in "Device" in Global on the LCD. It is saved when you close the box.</td></tr>
+<tr><td>Short lines flicker at the left edge</td><td>Lower LCD Pixel Clock a little at the same place.</td></tr>
 <tr><td>The picture shifts up or down</td><td>On the web page, in Device, set LCD pixel clock to 131 and LCD porch to 16. "Device" in Global on the LCD also changes the clock, without a restart. Another user found these values, we couldn't check them. The defaults are 145 and 8.</td></tr>
 <tr><td>Presets change by themselves</td><td>Without a converter board, switch off wired MIDI. With one, check GND.</td></tr>
 <tr><td><code>TonexConfig</code> isn't there</td><td>It switches off after 60 seconds. Restart the controller. If you set it to use a router, connect through the router.</td></tr>
 <tr><td><code>tonex.local</code> doesn't open</td><td>Switch off mobile data on the phone and try again. With its own WiFi, <code>192.168.4.1</code> works too.</td></tr>
 <tr><td>Forgotten WiFi password</td><td>Tap "Reset All Settings" in "Device" in Global on the LCD, or hold footswitch 1 for more than 8 seconds. WiFi gets its first name and password again. The other controller settings are cleared too, the tones in the pedal stay.</td></tr>
+<tr><td>The Chocolate doesn't connect</td><td>Check whether a phone is connected to it. Disconnect it in the CubeSuite app and close the app, or switch off Bluetooth on the phone. Remove <code>FootCtrl</code> from the Bluetooth list of the phone.</td></tr>
+<tr><td>"The pedal doesn't respond"</td><td>The pedal didn't take a message after three attempts. Check the USB cable and the supply, and try again.</td></tr>
 <tr><td>The M-Vave Chocolate changes the tone</td><td>Switch off "Receive MIDI CC over Bluetooth".</td></tr>
 <tr><td>Boost does nothing</td><td>The global Volume is already at its maximum. Lower it and turn up the amp or speaker instead.</td></tr>
 <tr><td>Moving the mics changes nothing</td><td>Set Cab to VIR. Switch off Cab Bypass.</td></tr>
@@ -69,7 +72,7 @@
 <tr><td>Web settings</td><td>Over its own WiFi or your router, up to 2 devices at a time</td></tr>
 <tr><td>Updates</td><td>By USB or WiFi. If a new version doesn't start, the previous one comes back</td></tr>
 </table>
-<p class="note">The ESP32-S3-Touch-LCD-4.3 without the B (it has two USB-C sockets) is a different board and not recommended.</p>
+<p class="note">The ESP32-S3-Touch-LCD-4.3 without the B (it has two USB-C sockets) is a different board and not recommended. Two 3.5 inch boards (Waveshare 3.5B and JC3248W535) are experimental, and you have to build the firmware yourself. The README of the repository shows how.</p>
 </section>
 
 <section class="page" data-title="Table of all MIDI CCs">
@@ -89,7 +92,7 @@
 <tr><td>Delay</td><td>Time between the echoes</td><td>Height of the echoes</td></tr>
 <tr><td>Reverb</td><td>Pre-Delay</td><td>Length and shape</td></tr></table>
 <h3>What was tested</h3>
-<p>The screens, storage and communication were tested in a simulator on a computer, and the firmware builds. On a real board and pedal, the screen, the touch, changing presets and tones, and the Chocolate footswitch are being tried out and improved. Not checked yet: whether it runs well for a long time.</p>
+<p>The screens, storage and communication were tested in a simulator on a computer, and the firmware builds. On a real board and pedal, the installation by USB, the screen and touch, choosing pictures, turning knobs while changing presets quickly, and the Chocolate footswitch were tried out. Not checked yet: whether it runs well for a long time.</p>
 <h3>License</h3>
 <p>This is an unofficial version, forked from <a href="https://github.com/Builty/TonexOneController">Tonex Controller</a> by Greg Smith, under the Apache License 2.0. NOTICE in the repository lists the changes, THIRD_PARTY_LICENSES.txt the licenses of other software in it. The font is Pretendard (SIL Open Font License 1.1).</p>
 <p>The software is provided "as is", without any warranty. You use it at your own risk.</p>

@@ -284,5 +284,11 @@ int take_manual_shots(const char* directory)
     lv_obj_add_state(objects.ui_delay_post_switch, LV_STATE_CHECKED);
     fake_controller_show_skin(30);
     shoot("main_post");
+
+    lv_tabview_set_act(objects.ui_settings_tab_view, TAB_AMP, LV_ANIM_OFF);
+    lv_scr_load(objects.settings);
+    run_for(SETTLE);
+    control_request_preset_index(4);
+    shoot("notice");
     return get_text_problems() == 0 ? 0 : 1;
 }

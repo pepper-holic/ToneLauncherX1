@@ -6,7 +6,7 @@ A touch screen controller for the **ToneX One** pedal. See your presets by name,
 
 ![Main screen](manual/images_english/main.png)
 
-> **Beta 0.1.3.** It is being tested on a real board and pedal, and may still have problems. Back up your presets with ToneX Editor before you use it.
+> **Beta 0.2.0.** It is being tested on a real board and pedal, and may still have problems. Back up your presets with ToneX Editor before you use it.
 
 **[Install](#install)** · **[First steps](#first-steps)** · **[Manual (PDF)](manual/ToneLauncherX1_Manual.pdf)** · **[Troubleshooting](#troubleshooting)**
 
@@ -25,7 +25,7 @@ It can't add tone models (use ToneX Editor), and it doesn't process sound.
 ## What you need
 
 - **IK Multimedia ToneX One**
-- **Waveshare ESP32-S3-Touch-LCD-4.3B**. Check the **B** at the end, no other board works.
+- **Waveshare ESP32-S3-Touch-LCD-4.3B**. Check the **B** at the end. The firmware of the install page works on this board only. (Two 3.5-inch boards are experimental, you have to [build it yourself](#experimental-35-inch-builds))
 - **9 V DC supply with 1 A or more**, connected to the screw terminals of the board
 - **USB-C cable that carries data**, from the board to the pedal
 
@@ -116,6 +116,8 @@ For CCs over Bluetooth, first switch on "Receive MIDI CC over Bluetooth" on the 
 | The install page doesn't list the board | Unplug it, and hold BOOT while you plug it in again. Use a USB cable that carries data |
 | No preset names, gray USB sign | Use a USB cable that carries data, then switch the power off and on |
 | The screen flickers or restarts | The supply needs 9 V and 1 A or more. Connect all grounds |
+| The screen shimmers or wobbles | Settings, Global, Device: raise LCD Pixel Clock to 170-180 |
+| The Chocolate doesn't connect | Disconnect it from your phone, or switch off Bluetooth on the phone |
 | `TonexConfig` isn't there | It switches off after 60 seconds. Restart the controller |
 | `tonex.local` doesn't open | Switch off mobile data, or open `http://192.168.4.1` |
 | Moving the mics changes nothing | Set Cab to VIR in Amp |

@@ -127,7 +127,7 @@ void midi_feedback_parameter_changed(uint16_t param, float value) {}
 tRestartReason restart_reason_get(void) { return RESTART_NORMAL; }
 uint8_t restart_reason_get_code(void) { return 0; }
 char* esp_app_get_elf_sha256_str(void) { return "123456789"; }
-const esp_app_desc_t* esp_app_get_description(void) { static const esp_app_desc_t app = {"0.1.3"}; return &app; }
+const esp_app_desc_t* esp_app_get_description(void) { static const esp_app_desc_t app = {"0.2.0"}; return &app; }
 void memory_status_get(tMemoryStatus* status) { *status = (tMemoryStatus){50000, 30000, 2000000, 900, "Dsp"}; }
 const char* ui_text(const char* text) { return text; }
 bool display_performance_is_open(void) { return fake_system.is_performance; }

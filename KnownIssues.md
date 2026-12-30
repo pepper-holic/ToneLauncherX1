@@ -50,8 +50,7 @@
 
 ## 실제 보드와 페달에서 확인할 것
 
-- LCD가 떨리거나 화면이 밀리지 않는지 (LCD를 다른 코어로 옮겼습니다)
-- 프리셋을 빠르게 넘길 때 놓치는 것이 없는지
+- 3.5인치 보드(실험 단계): Waveshare 3.5B는 실물에서 확인하지 못했습니다
 - WiFi 업데이트가 끝까지 되는지, 그동안 화면이 떨려도 끝나면 정상인지
 - 전체 톤 백업이 끝나는지, 복원한 소리가 같은지
 - Tap tempo가 박자와 맞는지
@@ -63,7 +62,7 @@
 - Mic 2 X의 최대값을 2에서 10으로 바꿨는데 페달이 받아들이는지
 - Boost를 끄면 Volume이 원래대로 돌아오는지
 - 설치 페이지의 업데이트가 끝까지 되는지, 그 뒤에도 설정과 Scenes가 남는지
-- 초콜릿을 껐다 켜거나 멀리 갔다 오면 다시 연결되는지, 버튼이 실제로 어떤 PC 번호를 보내는지
+- 초콜릿이 멀리 갔다 오면 다시 연결되는지, 버튼이 실제로 어떤 PC 번호를 보내는지
 - 톤을 바꾸지 않았는데 "톤이 달라졌습니다"가 뜨지 않는지 (페달이 값을 반올림하는 정도)
 - 노브를 놓고 2초 뒤 톤을 저장할 때 화면이 튀지 않는지
 - 세트리스트를 시작한 뒤 풋스위치의 이전/다음이 순서를 따르는지
@@ -72,6 +71,8 @@
 
 ## 알아둘 것
 
+- 초콜릿이 폰에 연결되어 있으면 컨트롤러는 찾을 수 없습니다. 폰에서 연결을 끊어야 합니다.
+- LCD 픽셀 클록의 기본값 145에서 화면이 울렁거려 보이는 보드가 있습니다. 170~180으로 올리면 됩니다. 더 높이면 깜빡이는 보드도 있어 기본값은 그대로 둡니다.
 - Scene을 불러오면 페달의 프리셋 톤도 바뀝니다. ToneX One이 바뀐 값을 바로 저장하기 때문입니다.
 - Scene 저장 공간과 WiFi 업데이트 때문에 파티션 표가 바뀌어, 처음에는 USB로 전체를 구워야 합니다.
 - 4.3B에서 유선 MIDI를 켜면 디버그 로그가 꺼집니다. 같은 포트를 쓰기 때문이며 의도된 동작입니다.
@@ -87,12 +88,15 @@
 
 **Still to be checked on a real board and pedal**
 - Whether the backup of all tones finishes, and a restored tone sounds the same
-- Whether a Chocolate connects again after it was off or out of reach
+- Whether a Chocolate connects again after it was out of reach
+- The 3.5-inch boards are experimental, the Waveshare 3.5B was not tried on real hardware
 - Whether loading a scene interrupts the sound
 - The direction of the mics: X 0 is assumed to be the center of the speaker, Z 0 to be near
 - Whether it runs for hours without a problem
 
 **Good to know**
+- A Chocolate that is connected to a phone can't be found by the controller. Disconnect it on the phone.
+- On some boards the screen wobbles with the default LCD pixel clock of 145. Raise it to 170-180. Other boards flicker above the default, so it stays as it is.
 - Loading a scene also changes the preset in the pedal, because the ToneX One stores each change right away.
 - The first install erases the board by USB. Later updates keep the settings.
 - Wired MIDI and the debug log use the same port of the 4.3B, so the log is off while wired MIDI is on.
