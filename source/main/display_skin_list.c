@@ -24,6 +24,7 @@ static lv_obj_t* overlay = NULL;
 static lv_obj_t* cells[SKIN_MAX];
 static lv_img_dsc_t images[SKIN_MAX];
 static lv_timer_t* loader = NULL;
+static tSkinImage thumbnail;
 static uint8_t next_position;
 static uint32_t opened_preset;
 
@@ -34,6 +35,7 @@ static void list_deleted(lv_event_t* e)
         lv_timer_del(loader);
         loader = NULL;
     }
+    skin_image_close(&thumbnail);
     for (uint32_t skin = 0; skin < SKIN_MAX; skin++)
     {
         lv_img_cache_invalidate_src(&images[skin]);
@@ -98,12 +100,12 @@ static void load_next(lv_timer_t* timer)
     uint8_t skin = SkinOrder[next_position];
     lv_img_header_t header;
     lv_img_dsc_t* image = &images[skin];
-    const uint8_t* pixels = skin_image_open(skin, &header);
+    const uint8_t* pixels = skin_image_open(&thumbnail, skin, &header);
 
     if (pixels == NULL)
     {
         // the pictures are older than the firmware. The main screen shows this one too
-        pixels = skin_image_open(skin_get_older(skin), &header);
+        pixels = skin_image_open(&thumbnail, skin_get_older(skin), &header);
     }
     if (pixels != NULL)
     {
@@ -113,7 +115,6 @@ static void load_next(lv_timer_t* timer)
         image->header.h = header.h * SMALL_WIDTH / FULL_WIDTH;
         image->data_size = image->header.w * image->header.h * sizeof(lv_color_t);
         image->data = (const uint8_t*)shrink(pixels, &header, &image->header);
-        skin_image_close();
     }
     if (image->data != NULL)
     {
@@ -127,6 +128,7 @@ static void load_next(lv_timer_t* timer)
     {
         lv_timer_del(loader);
         loader = NULL;
+        skin_image_close(&thumbnail);
     }
 }
 
