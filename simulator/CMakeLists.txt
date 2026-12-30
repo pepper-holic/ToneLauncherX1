@@ -79,11 +79,13 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         add_test(NAME ${target} COMMAND ${target})
     endforeach()
     add_test(NAME ui COMMAND simulator --test "${CMAKE_CURRENT_BINARY_DIR}/pictures")
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/numeric")
+    add_test(NAME ui_compact COMMAND simulator --test-compact "${CMAKE_CURRENT_BINARY_DIR}/numeric")
     add_test(NAME personas COMMAND simulator --personas 1)
-    set_tests_properties(ui personas PROPERTIES WORKING_DIRECTORY "${SRC}/..")
+    set_tests_properties(ui ui_compact personas PROPERTIES WORKING_DIRECTORY "${SRC}/..")
     # mallinfo2 counts glibc's per-thread freelist as live allocations.
     # Keep the heap-growth assertion independent of the order of UI tests.
-    set_tests_properties(ui PROPERTIES ENVIRONMENT "GLIBC_TUNABLES=glibc.malloc.tcache_count=0")
+    set_tests_properties(ui ui_compact PROPERTIES ENVIRONMENT "GLIBC_TUNABLES=glibc.malloc.tcache_count=0")
 endif()
 
 option(SANITIZE "stop at each wrong memory access" OFF)

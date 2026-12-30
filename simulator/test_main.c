@@ -14,6 +14,7 @@
 #include "display_performance.h"
 #include "fake_controller.h"
 #include "test_tools.h"
+#include "sim_screen.h"
 #include "esp_partition.h"
 #include "skin_image.h"
 #include "tests.h"
@@ -140,6 +141,20 @@ static int test_buttons(const char* directory)
     run_for(300);
     failures += check((lv_scr_act() == objects.settings) && (lv_tabview_get_tab_act(objects.ui_settings_tab_view) == HELP_GLOBAL - HELP_FIRST_TAB),
         "Settings opens Global");
+    if (sim_compact)
+    {
+        interrupted_click(745, 450, 100, 100);
+        failures += check(lv_scr_act() == objects.screen1, "Global Close cannot reopen Settings");
+        lv_scr_load(objects.screen1);
+        run_for(500);
+        interrupted_click(745, 450, 650, 320);
+        failures += check(lv_scr_act() == objects.settings, "Settings cannot activate the newly exposed Close");
+        lv_scr_load(objects.settings);
+        run_for(500);
+        click(745, 450);
+        click(745, 450);
+        failures += check(lv_scr_act() == objects.settings, "separate Close and Settings taps still work");
+    }
     lv_tabview_set_act(objects.ui_settings_tab_view, 0, LV_ANIM_OFF);
     lv_scr_load(objects.screen1);
     run_for(200);
@@ -171,6 +186,45 @@ static int test_skin_scroll(const char* directory, lv_obj_t* popup)
         click(700, 440);
         failures += check(lv_obj_is_valid(popup), "the empty last cell is ignored");
     }
+    if (sim_compact)
+    {
+        // A brief gap before the first motion must not select the cell under the finger.
+        sim_pointer = (lv_point_t){300, 180};
+        sim_is_pressed = true;
+        run_for(90);
+        sim_is_pressed = false;
+        run_for(40);
+        sim_is_pressed = true;
+        sim_pointer.y = 250;
+        run_for(90);
+        sim_pointer.y = 310;
+        run_for(60);
+        release();
+        failures += check(lv_obj_is_valid(popup) && lv_obj_get_scroll_y(list) < bottom,
+            "interrupted list drag scrolls without selecting a skin");
+        if (!lv_obj_is_valid(popup))
+            return failures;
+        lv_obj_scroll_to_y(list, bottom, LV_ANIM_OFF);
+        run_for(200);
+        sim_pointer = (lv_point_t){300, 160};
+        sim_is_pressed = true;
+        run_for(90);
+        for (int i = 0; i < 4; i++)
+        {
+            sim_pointer.y += 30;
+            run_for(30);
+        }
+        sim_is_pressed = false;
+        run_for(45);
+        failures += check(lv_obj_is_scrolling(list), "flick keeps moving after release");
+        click(300, 180);
+        failures += check(lv_obj_is_valid(popup) && !lv_obj_is_scrolling(list),
+            "stationary contact stops inertia without selecting a skin");
+        if (!lv_obj_is_valid(popup))
+            return failures;
+        lv_obj_scroll_to_y(list, bottom, LV_ANIM_OFF);
+        run_for(200);
+    }
     drag(300, 130, 400);
     failures += check(lv_obj_is_valid(popup) && lv_obj_get_scroll_y(list) < bottom,
         "dragging the list scrolls without choosing a picture");
@@ -188,6 +242,31 @@ static int test_skin_list(const char* directory)
     int failures = 0;
 
     unsigned children = lv_obj_get_child_cnt(lv_scr_act());
+    uint32_t preset = control_get_current_preset_order_index();
+    // A momentary loss of contact must not turn the first sample into a tap.
+    sim_pointer = (lv_point_t){220, 140};
+    sim_is_pressed = true;
+    run_for(90);
+    if (sim_compact)
+    {
+        sim_is_pressed = false;
+        run_for(30);
+    }
+    sim_pointer.x = 180;
+    sim_is_pressed = true;
+    run_for(90);
+    sim_pointer.x = 220;
+    run_for(90);
+    release();
+    failures += check(control_get_current_preset_order_index() == preset + 1 &&
+        lv_obj_get_child_cnt(lv_scr_act()) == children && !lv_obj_get_child_cnt(lv_layer_top()),
+        "a picture swipe that returns to its start changes preset once without a tap");
+    swipe(110, 310, 140);
+    failures += check(control_get_current_preset_order_index() == preset, "right picture swipe goes back once");
+    drag_to(210, 140, 190, 140);
+    failures += check(control_get_current_preset_order_index() == preset &&
+        lv_obj_get_child_cnt(lv_scr_act()) == children && !lv_obj_get_child_cnt(lv_layer_top()),
+        "a short picture drag neither opens the list nor changes preset");
     click(200, 150);
     run_for(1500);
     lv_obj_t* parent = lv_obj_get_child_cnt(lv_scr_act()) > children ? lv_scr_act() : lv_layer_top();
@@ -198,6 +277,8 @@ static int test_skin_list(const char* directory)
         return check(false, "picture opens a list");
     }
     failures += test_skin_scroll(directory, popup);
+    if (!lv_obj_is_valid(popup))
+        return failures;
     failures += check(lv_obj_is_valid(popup), "touching the picture shows all of them");
     click(300, 190);
     run_for(300);

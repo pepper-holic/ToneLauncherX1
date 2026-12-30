@@ -8,6 +8,7 @@
 #include "fake_controller.h"
 #include "screens.h"
 #include "test_tools.h"
+#include "sim_screen.h"
 #include "display_performance.h"
 #include "tone_backup.h"
 #include "tone_memory.h"
@@ -145,7 +146,17 @@ static int test_backup(const char* directory)
     failures += check(lv_obj_get_child_cnt(lv_layer_top()) == 0, "without a backup, there is only a message");
     run_for(4000);
     click(70, 450);
-    click_popup_row(1, 200);
+    if (sim_compact)
+    {
+        lv_obj_t* card = lv_obj_get_child(lv_obj_get_child(lv_layer_top(), 0), 0);
+        lv_area_t area = lv_obj_get_child(card, 1)->coords;
+        interrupted_click(200, (area.y1 + area.y2) / 2, 100, 100);
+        failures += check(lv_obj_get_child_cnt(lv_layer_top()) == 1, "backup prompt survives a broken tap on the previous dialog");
+        if (lv_obj_get_child_cnt(lv_layer_top()) == 0)
+            return failures;
+    }
+    else
+        click_popup_row(1, 200);
     save_screenshot(directory, "backup_question");
     failures += check(fake_controller_backup_requests() == requests, "a backup asks first");
     click_popup_row(1, 540);
