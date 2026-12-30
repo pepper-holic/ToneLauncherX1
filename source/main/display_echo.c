@@ -27,6 +27,7 @@
 // only the knob from 0 to 10 is known, not how long that is
 #define GUESSED_TAIL            100         // msec
 #define GUESSED_TAIL_STEP       140
+#define TIME_DRAG_THRESHOLD     12          // logical pixels, about 7 on the 3.5-inch panel
 
 enum { TIME, FEEDBACK, MIX, DELAY_BOXES };
 enum { PRE_DELAY, REVERB_MIX, REVERB_TIME, COLOR, REVERB_BOXES };
@@ -292,7 +293,17 @@ static void move_dot(tPage* page)
         }
 
         const lv_obj_t* slider = *get_config(page)->boxes[drag.boxes[axis]].slider;
-        int32_t value = drag.start_values[axis] + lroundf(distances[axis] * drag.steps[axis]);
+        int32_t delta = lroundf(distances[axis] * drag.steps[axis]);
+        // Time has only eleven positions. Respond to a deliberate short drag
+        // without changing the scale for longer movements or for Delay.
+        if (page == &Pages[ECHO_REVERB] && drag.boxes[axis] == REVERB_TIME && delta == 0)
+        {
+            if (distances[axis] >= TIME_DRAG_THRESHOLD)
+                delta = 1;
+            else if (distances[axis] <= -TIME_DRAG_THRESHOLD)
+                delta = -1;
+        }
+        int32_t value = drag.start_values[axis] + delta;
         value = LV_CLAMP(lv_slider_get_min_value(slider), value, lv_slider_get_max_value(slider));
         if (value != drag.values[axis])
         {
@@ -391,4 +402,9 @@ void display_echo_refresh(void)
     {
         show_page(&Pages[id]);
     }
+}
+
+bool display_reverb_is_dragging(void)
+{
+    return drag.is_active && is_open(&Pages[ECHO_REVERB]);
 }

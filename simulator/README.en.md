@@ -20,11 +20,18 @@ On a desktop, start the 800×480 window and use the mouse as a finger. Choose a 
 ./simulator/build/simulator
 ```
 
+Preview either 3.5-inch board on Linux with the matching command below. The simulator scales the 800×480 UI to fill a 480×320 window and maps mouse input back to LVGL coordinates. The horizontal and vertical scale factors differ. Panel rotation and QSPI timing are outside this preview.
+
+```bash
+./simulator/build/simulator --board JC3248W535
+./simulator/build/simulator --board WS35B
+```
+
 After editing C files, repeat the build command. Run the configure command again after adding files to the generated UI. Reduce the parallel job count on machines with limited RAM.
 
 ## Test without a display
 
-CTest sets the working directory and runs six suites without opening a window. After a firmware build has fetched the JSON parser, generator and jsmn under `source/managed_components/`, repeat the CMake configure and build commands to include a seventh suite, `control_tests`.
+CTest sets the working directory and runs eight suites without opening a window. After a firmware build has fetched the JSON parser, generator and jsmn under `source/managed_components/`, repeat the CMake configure and build commands to include a ninth suite, `control_tests`.
 
 ```bash
 ctest --test-dir simulator/build --output-on-failure -j 6
@@ -36,8 +43,10 @@ ctest --test-dir simulator/build --output-on-failure -j 6
 | `update_tests` | OTA validation, interrupted writes and rollback confirmation |
 | `usb_tests` | Simulated pedal messages, damaged data and reconnection |
 | `connection_tests` | Plugging the pedal out and in, and when the WiFi stops |
+| `flush_tests` | LCD dirty areas and frame transfers |
 | `control_tests` (optional) | Settings, presets, setlists, web backup restore, footswitches and MIDI |
 | `ui` | Ordered touch interactions, layout and screenshots in `simulator/build/pictures/` |
+| `ui_compact` | Numeric knob feedback, graph drags and interrupted touches across screen changes |
 | `personas` | Five simulated users with reproducible input sequences |
 
 To run only USB tests, use `ctest --test-dir simulator/build --output-on-failure -R '^usb_tests$'`. To repeat failed tests, append `--rerun-failed` to the full command. See `simulator/build/Testing/Temporary/LastTest.log` for details.

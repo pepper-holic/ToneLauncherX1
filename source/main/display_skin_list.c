@@ -1,4 +1,5 @@
 #include <string.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include "esp_heap_caps.h"
 #include "esp_partition.h"
@@ -35,6 +36,48 @@ static uint32_t opened_preset;
 static uint32_t opened_at, first_ms, scroll_start, scroll_frames, scroll_fps;
 static bool scrolling, waiting_for_frame;
 static void (*previous_monitor)(lv_disp_drv_t*, uint32_t, uint32_t);
+
+// Filter only touches that start inside the grid. The header has its own buttons.
+#define GRID_RELEASE_MS 80
+#define GRID_TAP_SLOP 10
+static lv_obj_t *grid;
+static bool tracking_grid, cancel_selection;
+
+void display_skin_list_filter_touch(lv_indev_data_t *data)
+{
+    static lv_point_t start, last;
+    static uint32_t last_contact;
+    if (!grid)
+        return;
+
+    if (data->state == LV_INDEV_STATE_PRESSED)
+    {
+        if (!tracking_grid)
+        {
+            if (!lv_obj_hit_test(grid, &data->point))
+                return;
+            tracking_grid = true;
+            start = data->point;
+            // LVGL stops inertia before dispatching PRESSED to the new item.
+            cancel_selection = lv_obj_is_scrolling(grid);
+        }
+        last = data->point;
+        last_contact = lv_tick_get();
+        if (abs(last.y - start.y) >= GRID_TAP_SLOP || abs(last.x - start.x) >= GRID_TAP_SLOP)
+            cancel_selection = true;
+    }
+    else if (tracking_grid)
+    {
+        // Once scrolling starts, release immediately to preserve flick velocity.
+        if (!lv_obj_is_scrolling(grid) && !cancel_selection && lv_tick_elaps(last_contact) < GRID_RELEASE_MS)
+        {
+            data->point = last;
+            data->state = LV_INDEV_STATE_PRESSED;
+        }
+        else
+            tracking_grid = false;
+    }
+}
 
 static void frame_ready(lv_disp_drv_t* driver, uint32_t elapsed, uint32_t pixels)
 {
@@ -91,6 +134,8 @@ static void list_deleted(lv_event_t* e)
         heap_caps_free((void*)images[skin].data);
         images[skin].data = NULL;
     }
+    grid = NULL;
+    tracking_grid = cancel_selection = false;
     overlay = NULL;
 }
 
@@ -113,7 +158,9 @@ static void choose_skin(uint8_t skin)
 
 static void skin_clicked(lv_event_t* e)
 {
-    choose_skin((uint8_t)(uintptr_t)lv_event_get_user_data(e));
+    uint8_t skin = (uint8_t)(uintptr_t)lv_event_get_user_data(e);
+    if (skin == SKIN_AUTOMATIC || !cancel_selection)
+        choose_skin(skin);
 }
 
 static lv_color_t get_color(const uint8_t* pixel)
@@ -192,7 +239,7 @@ static void create_cell(lv_obj_t* list, uint8_t position)
     lv_obj_t* cell = display_create_box(list, (position % COLUMNS) * CELL_WIDTH + GAP / 2, (position / COLUMNS) * CELL_HEIGHT + GAP / 2,
         CELL_WIDTH - GAP, CELL_HEIGHT - GAP);
 
-    lv_obj_add_flag(cell, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(cell, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_PRESS_LOCK);
     lv_obj_set_style_bg_opa(cell, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_set_style_bg_color(cell, lv_color_hex(COLOR_PANEL), LV_PART_MAIN);
     lv_obj_set_style_border_width(cell, 0, LV_PART_MAIN);
@@ -374,6 +421,8 @@ static void draw_rows(lv_event_t* e)
 
 static void row_clicked(lv_event_t* e)
 {
+    if (cancel_selection)
+        return;
     lv_point_t point;
     lv_area_t area;
     lv_indev_get_point(lv_indev_get_act(), &point);
@@ -441,7 +490,7 @@ static void open_rows(lv_obj_t* list, uint8_t current)
     }
     row_failed = false;
     lv_obj_t* content = display_create_box(list, 0, 0, ROW_WIDTH, row_count * CELL_HEIGHT);
-    lv_obj_add_flag(content, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_add_flag(content, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_PRESS_LOCK);
     lv_obj_add_event_cb(content, cover_rows, LV_EVENT_COVER_CHECK, NULL);
     lv_obj_add_event_cb(content, draw_rows, LV_EVENT_DRAW_MAIN, NULL);
     lv_obj_add_event_cb(content, row_clicked, LV_EVENT_CLICKED, NULL);
@@ -478,6 +527,7 @@ void display_skin_list_open(void)
     lv_obj_add_event_cb(automatic, skin_clicked, LV_EVENT_CLICKED, (void*)(uintptr_t)SKIN_AUTOMATIC);
 
     lv_obj_t* list = display_create_box(overlay, SCREEN_MARGIN, HEADER_HEIGHT + 1, LV_HOR_RES - 2 * SCREEN_MARGIN, LV_VER_RES - HEADER_HEIGHT - 1);
+    grid = list;
     lv_obj_add_flag(list, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_scroll_dir(list, LV_DIR_VER);
 

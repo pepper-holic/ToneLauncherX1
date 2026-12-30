@@ -6,8 +6,12 @@
 #include <string.h>
 #include "lvgl.h"
 #include "screens.h"
+#include "control.h"
 #include "display_help.h"
 #include "display_main.h"
+#include "display_eq.h"
+#include "display_knob_zoom.h"
+#include "display_echo.h"
 #include "display_main_top.h"
 #include "display_performance.h"
 #include "display_details.h"
@@ -31,7 +35,7 @@
 #define NUMBER_WIDTH            92
 #define NAME_WIDTH              (WINDOW_WIDTH - NUMBER_WIDTH - 24)
 #define CHAIN_TOP               203
-#define CHAIN_HEIGHT            92
+#define MAIN_CHAIN_HEIGHT       92
 #define CHAIN_STAGES            8
 #define TILE_MARGIN_X           4
 #define TILE_MARGIN_Y           8
@@ -228,16 +232,135 @@ static void chain_touched(lv_event_t* e)
     lv_event_send(get_icon(id), (id == STAGE_EQ) ? LV_EVENT_LONG_PRESSED : code, NULL);
 }
 
+// Logical 800x480 coordinates. Ignore small finger jitter, then leave a
+// dead zone between a cancelled tap and a deliberate preset change.
+#define PICTURE_TAP_SLOP 12
+#define PICTURE_SWIPE_DISTANCE 36
+#define TOUCH_RELEASE_MS 80
+
+// AXS15231B can report one tap as multiple contacts. A button may have
+// opened a new screen, hidden a panel or deleted its own dialog in between.
+#define RETOUCH_MS 250
+#define HELD_RETOUCH_MS 450
+#define HELD_MS 300
+#define RETOUCH_MARGIN 32
+
+// Match LVGL's pointer hit test, including modal dialogs above the screen.
+static lv_obj_t* touch_target(lv_point_t point)
+{
+    lv_obj_t* target = lv_indev_search_obj(lv_layer_sys(), &point);
+    if (!target)
+        target = lv_indev_search_obj(lv_layer_top(), &point);
+    if (!target)
+        target = lv_indev_search_obj(lv_scr_act(), &point);
+    return target;
+}
+
+static bool filter_recontact(const lv_indev_data_t *data)
+{
+    static bool down, blocked;
+    static lv_point_t origin;
+    static lv_area_t area;
+    static uintptr_t target_id;
+    static uint32_t pressed_at, released_at, guard_ms;
+
+    if (data->state == LV_INDEV_STATE_RELEASED)
+    {
+        if (down)
+        {
+            if (!blocked)
+            {
+                // Long-press actions such as Unlock already switched while
+                // held. Reserve the longer guard for actions fired on release.
+                bool held = lv_tick_elaps(pressed_at) >= HELD_MS;
+                guard_ms = held && (uintptr_t)touch_target(origin) == target_id ? HELD_RETOUCH_MS : RETOUCH_MS;
+            }
+            released_at = lv_tick_get();
+            down = blocked = false;
+        }
+        else if (guard_ms && lv_tick_elaps(released_at) >= guard_ms)
+            guard_ms = 0;
+        return false;
+    }
+    if (down)
+        return blocked;
+
+    down = true;
+    lv_point_t point = data->point;
+    // Compare at the original point, so a quick tap on a neighboring control
+    // still works. Never dereference a target that may have been deleted.
+    if (guard_ms && point.x >= area.x1 - RETOUCH_MARGIN && point.x <= area.x2 + RETOUCH_MARGIN &&
+        point.y >= area.y1 - RETOUCH_MARGIN && point.y <= area.y2 + RETOUCH_MARGIN &&
+        (uintptr_t)touch_target(origin) != target_id)
+    {
+        blocked = true;
+        return true;
+    }
+
+    guard_ms = 0;
+    pressed_at = lv_tick_get();
+    origin = point;
+    lv_obj_t* target = touch_target(point);
+    target_id = (uintptr_t)target;
+    area = (lv_area_t){point.x, point.y, point.x, point.y};
+    if (target && lv_obj_check_type(target, &lv_btn_class) && lv_obj_get_width(target) <= LV_HOR_RES / 2)
+        lv_obj_get_coords(target, &area);
+    return false;
+}
+
+// Bridge gaps in AXS15231B samples while the original control owns the touch.
+void display_main_filter_touch(lv_indev_data_t *data)
+{
+    static uint32_t last_contact;
+    static lv_point_t last_point;
+    if (filter_recontact(data))
+    {
+        data->state = LV_INDEV_STATE_RELEASED;
+        return;
+    }
+    display_skin_list_filter_touch(data);
+    if (data->state == LV_INDEV_STATE_PRESSED)
+    {
+        last_contact = lv_tick_get();
+        last_point = data->point;
+    }
+    else if (lv_tick_elaps(last_contact) < TOUCH_RELEASE_MS &&
+             ((objects.ui_skins && lv_obj_has_state(objects.ui_skins, LV_STATE_PRESSED)) ||
+              display_knob_zoom_filter_gaps() || display_eq_is_dragging() || display_reverb_is_dragging()))
+    {
+        data->point = last_point;
+        data->state = LV_INDEV_STATE_PRESSED;
+    }
+}
+
 static void picture_touched(lv_event_t* e)
 {
+    static lv_point_t start;
+    static bool moved, switched;
+    lv_event_code_t code = lv_event_get_code(e);
     lv_point_t point;
-
     lv_indev_get_point(lv_indev_get_act(), &point);
-    if (lv_event_get_code(e) == LV_EVENT_PRESSED)
+    if (code == LV_EVENT_PRESSED)
     {
-        press_point = point;
+        start = point;
+        moved = switched = false;
+        return;
     }
-    else if ((abs(point.x - press_point.x) <= MAX_SWIPE) && (abs(point.y - press_point.y) <= MAX_SWIPE))
+
+    int dx = point.x - start.x;
+    int dy = point.y - start.y;
+    if (abs(dx) > PICTURE_TAP_SLOP || abs(dy) > PICTURE_TAP_SLOP)
+        moved = true;
+
+    if (!switched && abs(dx) >= PICTURE_SWIPE_DISTANCE && abs(dx) > abs(dy))
+    {
+        switched = true;
+        if (dx < 0)
+            control_request_preset_up();
+        else
+            control_request_preset_down();
+    }
+    else if (code == LV_EVENT_SHORT_CLICKED && !moved)
     {
         display_skin_list_open();
     }
@@ -281,7 +404,10 @@ static void arrange_preset(void)
     lv_obj_set_pos(objects.ui_skins, SCREEN_MARGIN, ROW_TOP);
     lv_obj_set_size(objects.ui_skins, SKIN_WIDTH, ROW_HEIGHT);
     lv_obj_set_pos(objects.ui_skin_image, 0, 0);
-    lv_obj_add_flag(objects.ui_skins, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_GESTURE_BUBBLE);
+    // Handle the swipe here so the parent cannot change presets a second time.
+    lv_obj_clear_flag(objects.ui_skins, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_GESTURE_BUBBLE);
+    lv_obj_add_flag(objects.ui_skins, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_PRESS_LOCK);
+    lv_obj_add_event_cb(objects.ui_skins, picture_touched, LV_EVENT_PRESSING, NULL);
     lv_obj_add_event_cb(objects.ui_skins, picture_touched, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(objects.ui_skins, picture_touched, LV_EVENT_SHORT_CLICKED, NULL);
 
@@ -315,7 +441,7 @@ static void create_chain(void)
     // out of sight, only its touch events are used
     lv_obj_set_y(objects.ui_bottom_panel_tonex, LV_VER_RES);
 
-    chain = display_create_box(objects.ui_touch_gesture_container, 0, CHAIN_TOP, LV_HOR_RES, CHAIN_HEIGHT);
+    chain = display_create_box(objects.ui_touch_gesture_container, 0, CHAIN_TOP, LV_HOR_RES, MAIN_CHAIN_HEIGHT);
     lv_obj_add_flag(chain, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(chain, draw_chain, LV_EVENT_DRAW_MAIN, NULL);
     lv_obj_add_event_cb(chain, chain_touched, LV_EVENT_PRESSED, NULL);

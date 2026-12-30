@@ -142,6 +142,12 @@ To flash, disconnect the pedal and 9 V supply. Hold **BOOT** while connecting US
 
 This rebuilds and writes the bootloader, partition table, initial OTA data, app and skins without a full erase. Back up first if the previous firmware used a different partition layout.
 
+#### Experimental 3.5-inch builds
+
+Use `./build.sh --board WS35B` for **Waveshare ESP32-S3-Touch-LCD-3.5B**. Do not use this image on the plain 3.5 model. Use `./build.sh --board JC3248W535` for the JC3248W535.
+
+The respective output directories are `source/build_ws35b/` and `source/build_jc3248w/`. Each contains `first_install.bin` with skins and the app alone in `TonexController.bin`. The first-install image overwrites settings. To retain settings, verify the board and partition layout match and update only the app. WS35B hardware testing is pending.
+
 ### Windows
 
 You need ESP-IDF 6.1. In its PowerShell terminal:

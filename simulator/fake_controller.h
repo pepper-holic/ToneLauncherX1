@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 void fake_controller_init(void);
+uint32_t fake_controller_value_entries(void);
 uint32_t fake_controller_last_reset_groups(void);
 uint32_t fake_controller_tone_restores(void);
 uint32_t fake_controller_lcd_clock(void);

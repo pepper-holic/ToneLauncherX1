@@ -22,7 +22,7 @@
 static void box_touched(lv_event_t* e)
 {
     // a tap opens it as well
-    if (!display_knob_zoom_is_held(e) && (lv_event_get_code(e) != LV_EVENT_CLICKED))
+    if (!display_knob_zoom_is_held(e, true) && (lv_event_get_code(e) != LV_EVENT_CLICKED))
     {
         return;
     }

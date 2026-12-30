@@ -142,6 +142,12 @@ WS43B 펌웨어와 배포 ZIP, 설치 페이지가 각각 `source/build_ws43b/`,
 
 다시 빌드한 뒤 부트로더, 파티션 표, OTA 초기 데이터, 앱, 스킨을 기록합니다. 전체 삭제는 하지 않습니다. 다른 파티션 구성을 쓰던 보드는 먼저 백업하세요.
 
+#### 3.5인치 보드 실험용 빌드
+
+Waveshare **ESP32-S3-Touch-LCD-3.5B**는 `./build.sh --board WS35B`로 빌드합니다. 일반 3.5 모델에는 사용하지 마세요. JC3248W535는 `./build.sh --board JC3248W535`를 사용합니다.
+
+각각 `source/build_ws35b/`, `source/build_jc3248w/`에 스킨을 포함한 최초 설치용 `first_install.bin`과 앱 전용 `TonexController.bin`이 생성됩니다. 최초 설치용 파일은 설정 영역도 덮어씁니다. 같은 보드의 기존 설정을 보존하려면 호환되는 파티션 구성을 확인하고 앱만 업데이트하세요. WS35B 실기 동작은 아직 검증하지 않았습니다.
+
 ### Windows
 
 ESP-IDF 6.1이 필요합니다. ESP-IDF의 PowerShell 터미널에서 실행합니다.

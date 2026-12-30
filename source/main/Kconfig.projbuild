@@ -1,3 +1,22 @@
+choice
+    prompt "Display board"
+    default BOARD_WS43B
+
+config BOARD_WS43B
+    bool "Waveshare ESP32-S3-Touch-LCD-4.3B"
+
+config BOARD_JC3248W535
+    bool "JC3248W535 QSPI display"
+
+config BOARD_WS35B
+    bool "Waveshare ESP32-S3-Touch-LCD-3.5B"
+
+endchoice
+
+config BOARD_AXS15231B
+    bool
+    default y if BOARD_JC3248W535 || BOARD_WS35B
+
 # Modified in 2026 for an unofficial version, see NOTICE
 menu "Tone Launcher X1"
 

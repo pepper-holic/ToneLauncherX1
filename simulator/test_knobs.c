@@ -1,8 +1,10 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include "esp_err.h"
 #include "lvgl.h"
 #include "control.h"
 #include "display_knob_zoom.h"
+#include "display_dialog.h"
 #include "display_slider.h"
 #include "fake_controller.h"
 #include "screens.h"
@@ -34,7 +36,7 @@ static int test_zoom(const char* directory)
         snprintf(name, sizeof(name), "zoom_%d", frame);
         save_screenshot(directory, name);
     }
-    failures += check(display_knob_zoom_is_open(), "holding a knob zooms it");
+    failures += check(display_knob_zoom_is_open(), "holding a knob shows its adjustment control");
     uint32_t sent = fake_controller_sent_values();
     slide(229);
     failures += check(lv_slider_get_value(gain) == 50, "a trembling finger changes nothing");
@@ -47,6 +49,16 @@ static int test_zoom(const char* directory)
     slide(157);
     save_screenshot(directory, "zoom_turned");
     int32_t turned = lv_slider_get_value(gain);
+    lv_obj_t* control = lv_obj_get_child(objects.settings, -1);
+    if (sim_compact)
+    {
+        failures += check(lv_obj_check_type(control, &lv_label_class) &&
+            lv_obj_get_height(control) <= lv_obj_get_height(lv_tabview_get_tab_btns(objects.ui_settings_tab_view)) &&
+            (int)(atof(lv_label_get_text(control)) * 10 + 0.5) == turned,
+            "compact knob shows the current number in the tab bar");
+    }
+    else
+        failures += check(!lv_obj_check_type(control, &lv_label_class), "4.3B keeps the zoom overlay");
     failures += check((turned >= 68) && (turned <= 72), "60 pixels up is 2.0 more");
     failures += check(is_screen_complete(), "turning leaves nothing behind");
     release();
@@ -82,6 +94,178 @@ static int test_zoom(const char* directory)
     slide(165);
     release();
     failures += check(lv_slider_get_value(gain) == before_change, "the old value isn't sent to the new preset");
+    return failures;
+}
+
+static int test_knob_toolbar(void)
+{
+    int failures = 0;
+    const int columns[] = {100, 250};
+    for (int i = 0; i < 2; i++)
+    {
+        int x = columns[i];
+        press(x, 190);
+        slide(335);
+        sim_is_pressed = false;
+        run_for(i ? 300 : 120);
+        // A new contact at the end of a downward stroke may last past the guard.
+        hold(x, 450, 550);
+        failures += check(lv_obj_get_child_cnt(lv_layer_top()) == 0,
+            i ? "toolbar Undo ignores a broken knob stroke" : "toolbar Reset ignores a broken knob stroke");
+        display_dialog_close();
+        run_for(600);
+        click(x, 450);
+        failures += check(lv_obj_get_child_cnt(lv_layer_top()) != 0, "toolbar accepts a separate tap after a turn");
+        display_dialog_close();
+        run_for(300);
+    }
+    return failures;
+}
+
+static int test_numeric_entry(void)
+{
+    int failures = 0;
+    lv_obj_t* gain = objects.ui_amplifier_gain_slider;
+    lv_area_t label;
+    lv_obj_get_coords(objects.ui_amplifier_gain_value, &label);
+    int x = (label.x1 + label.x2) / 2;
+    int y = (label.y1 + label.y2) / 2;
+    uint32_t entries = fake_controller_value_entries();
+    lv_slider_set_value(gain, 50, LV_ANIM_OFF);
+    run_for(300);
+
+    if (!sim_compact)
+    {
+        click(x, y);
+        lv_event_send(objects.ui_settings_keyboard, LV_EVENT_READY, NULL);
+        return check(fake_controller_value_entries() == entries + 1, "4.3B still opens numeric entry on a tap");
+    }
+
+    // A fingertip can roll sideways on contact before settling on the dial.
+    sim_pointer = (lv_point_t){x, 190};
+    sim_is_pressed = true;
+    run_for(45);
+    sim_pointer.x += 26;
+    run_for(900);
+    failures += check(display_knob_zoom_tracking_touch() && lv_slider_get_value(gain) == 50,
+        "holding after sideways drift grabs the knob without changing it");
+    sim_pointer.x += 110;
+    run_for(100);
+    slide(122);
+    failures += check(lv_tabview_get_tab_act(objects.ui_settings_tab_view) == 2 &&
+        lv_slider_get_value(gain) == 70, "held knob keeps control across a sideways move and turns vertically");
+    release();
+    lv_slider_set_value(gain, 50, LV_ANIM_OFF);
+    run_for(300);
+
+    sim_pointer = (lv_point_t){x, 190};
+    sim_is_pressed = true;
+    run_for(45);
+    sim_pointer.x += 24;
+    run_for(30);
+    sim_pointer.y -= 68;
+    run_for(60);
+    failures += check(lv_slider_get_value(gain) == 70, "early sideways drift does not veto a vertical turn");
+    release();
+    lv_slider_set_value(gain, 50, LV_ANIM_OFF);
+    run_for(300);
+
+    // A missing sample before the hold threshold must not reset the origin.
+    sim_pointer = (lv_point_t){x, 190};
+    sim_is_pressed = true;
+    run_for(60);
+    sim_is_pressed = false;
+    run_for(35);
+    sim_pointer.y = 122;
+    sim_is_pressed = true;
+    run_for(180);
+    failures += check(display_knob_zoom_tracking_touch() && lv_slider_get_value(gain) == 70,
+        "brief gap during initial press preserves the original knob position");
+    release();
+    lv_slider_set_value(gain, 50, LV_ANIM_OFF);
+    run_for(300);
+
+    // A busy panel may sample only the start and end of a fast stroke.
+    sim_pointer = (lv_point_t){x, 225};
+    sim_is_pressed = true;
+    run_for(60);
+    sim_pointer.y = 157;
+    run_for(60);
+    release();
+    failures += check(lv_slider_get_value(gain) == 70 && fake_controller_last_sent_value() == 70,
+        "fast knob stroke keeps the first movement");
+    lv_slider_set_value(gain, 50, LV_ANIM_OFF);
+    run_for(300);
+    sim_pointer = (lv_point_t){x, 190};
+    sim_is_pressed = true;
+    run_for(60);
+    sim_pointer.x += 10;
+    run_for(30);
+    sim_pointer.y = 258;
+    run_for(60);
+    release();
+    failures += check(lv_slider_get_value(gain) == 30, "small sideways wobble still allows a downward knob stroke");
+    lv_slider_set_value(gain, 50, LV_ANIM_OFF);
+    run_for(300);
+
+    press(x, 190);
+    slide(y + 45);
+    release();
+    failures += check(fake_controller_value_entries() == entries, "dragging through the label bypasses numeric entry");
+    lv_slider_set_value(gain, 50, LV_ANIM_OFF);
+    run_for(300);
+    press(x, 190);
+    slide(240);
+    int before = lv_slider_get_value(gain);
+    sim_is_pressed = false;
+    run_for(40);
+    sim_pointer.y = y;
+    sim_is_pressed = true;
+    run_for(90);
+    release();
+    failures += check(fake_controller_value_entries() == entries, "interrupted knob drag cannot open numeric entry");
+    failures += check(lv_slider_get_value(gain) < before &&
+        fake_controller_last_sent_value() == lv_slider_get_value(gain), "interrupted knob drag continues and sends the final value");
+
+    // A longer gap ends the turn, but the tail of the touch is still not a tap.
+    press(x, 190);
+    slide(240);
+    sim_is_pressed = false;
+    run_for(120);
+    click(x, y);
+    failures += check(fake_controller_value_entries() == entries, "recontact just after a turn cannot open numeric entry");
+
+    // The panel may report the end of a stroke as a fresh contact after the guard expires.
+    press(x, 190);
+    slide(240);
+    sim_is_pressed = false;
+    run_for(300);
+    click(x, y);
+    failures += check(fake_controller_value_entries() == entries, "late recontact over the label cannot open numeric entry");
+
+    press(x, y);
+    slide(y - 55);
+    slide(y);
+    release();
+    failures += check(fake_controller_value_entries() == entries, "leaving and returning cancels numeric entry");
+    press(x, y);
+    run_for(300);
+    failures += check(fake_controller_value_entries() == entries, "numeric entry waits for release");
+    release();
+    failures += check(fake_controller_value_entries() == entries + 1, "a stationary hold opens numeric entry once");
+    failures += check(lv_obj_is_visible(objects.ui_settings_dialog), "long press shows numeric dialog on release");
+    lv_event_send(objects.ui_settings_keyboard, LV_EVENT_READY, NULL);
+    run_for(300);
+    sim_pointer = (lv_point_t){x, y};
+    sim_is_pressed = true;
+    run_for(60);
+    sim_pointer.x += 16;
+    run_for(60);
+    release();
+    failures += check(fake_controller_value_entries() == entries + 2 && lv_obj_is_visible(objects.ui_settings_dialog),
+        "tapping a number with slight jitter opens the keyboard");
+    lv_event_send(objects.ui_settings_keyboard, LV_EVENT_READY, NULL);
+    lv_slider_set_value(gain, 50, LV_ANIM_OFF);
     return failures;
 }
 
@@ -127,7 +311,8 @@ static int test_eq(const char* directory)
     usb_modify_parameter(TONEX_PARAM_EQ_BASS, 7);
     usb_modify_parameter(TONEX_PARAM_EQ_MID, 3);
     usb_modify_parameter(TONEX_PARAM_EQ_TREBLE, 6.5f);
-    usb_modify_parameter(TONEX_PARAM_EQ_MIDQ, 1.2f);
+    // Keep the startup Q. A zero Q freezes the curve even when the values change.
+    failures += check(fake_controller_param(TONEX_PARAM_EQ_MIDQ) > 0, "the default EQ has a valid Mid Q");
     usb_modify_parameter(TONEX_PARAM_EQ_BASS_FREQ, 300);
     usb_modify_parameter(TONEX_PARAM_EQ_MID_FREQ, 750);
     usb_modify_parameter(TONEX_PARAM_EQ_TREBLE_FREQ, 1900);
@@ -137,9 +322,21 @@ static int test_eq(const char* directory)
     click(300, 360);
     run_for(200);
     save_screenshot(directory, "eq_large");
+    // Sample the low end of the curve, away from the dots and labels.
+    lv_color_t before[HEIGHT];
+    for (int y = 90; y < 350; y++)
+    {
+        before[y] = sim_framebuffer[y * WIDTH + 70];
+    }
     drag(295, 183, 120);
     run_for(100);
     failures += check((fake_controller_param(TONEX_PARAM_EQ_BASS) > 8.5f) && (fake_controller_param(TONEX_PARAM_EQ_MID) == 3), "dragging a dot changes only that band");
+    bool redrawn = false;
+    for (int y = 90; y < 350; y++)
+    {
+        redrawn |= before[y].full != sim_framebuffer[y * WIDTH + 70].full;
+    }
+    failures += check(redrawn, "dragging Bass redraws the EQ curve");
     float bass_freq = fake_controller_param(TONEX_PARAM_EQ_BASS_FREQ);
     failures += check(bass_freq == 300, "straight up keeps the frequency");
     run_for(600);
@@ -176,8 +373,37 @@ static int test_eq(const char* directory)
     failures += check(!display_knob_zoom_is_open(), "another preset closes it");
     control_request_preset_index((control_get_current_preset_index() + 19) % 20);
     run_for(600);
-    click(718, 30);
+    lv_obj_t *eq_overlay = lv_obj_get_child(objects.settings, -1);
+    if (sim_compact)
+    {
+        sim_pointer = (lv_point_t){450, 200};
+        sim_is_pressed = true;
+        run_for(90);
+        sim_pointer = (lv_point_t){610, 100};
+        run_for(60);
+        sim_is_pressed = false;
+        run_for(40);
+        sim_pointer = (lv_point_t){718, 30};
+        sim_is_pressed = true;
+        run_for(90);
+        release();
+        failures += check(lv_obj_is_visible(eq_overlay), "EQ drag across a missed sample cannot press Back");
+        sim_pointer = (lv_point_t){750, 30};
+        sim_is_pressed = true;
+        run_for(100);
+        sim_is_pressed = false;
+        run_for(90);
+        hold(752, 32, 500);
+        failures += check(lv_tabview_get_tab_act(objects.ui_settings_tab_view) == 3,
+            "graph Back recontact cannot select Global");
+        click(750, 30);
+        failures += check(lv_tabview_get_tab_act(objects.ui_settings_tab_view) == 7,
+            "a separate tap still selects Global");
+    }
+    else
+        click(718, 30);
     run_for(200);
+    failures += check(!lv_obj_is_visible(eq_overlay), "Back works after EQ drag ends");
     return failures;
 }
 
@@ -273,12 +499,64 @@ static int test_echo(const char* directory)
     click(400, 350);
     run_for(200);
     save_screenshot(directory, "reverb_graph");
+    // A short horizontal movement should count, but touch jitter should not.
+    swipe(440, 450, 353);
+    failures += check(lv_slider_get_value(objects.ui_reverb_time_slider) == 6, "Time dot ignores jitter");
+    swipe(440, 460, 353);
+    failures += check(lv_slider_get_value(objects.ui_reverb_time_slider) == 7, "short Reverb drag changes Time by one");
+    swipe(490, 470, 353);
+    failures += check(lv_slider_get_value(objects.ui_reverb_time_slider) == 6, "short Reverb drag also shortens Time");
+    failures += check(lv_slider_get_value(objects.ui_reverb_predelay_slider) == 120 &&
+        lv_slider_get_value(objects.ui_reverb_mix_slider) == 60, "Time dot leaves Pre-Delay and Mix unchanged");
+    if (sim_compact)
+    {
+        sim_pointer = (lv_point_t){440, 353};
+        sim_is_pressed = true;
+        run_for(90);
+        sim_is_pressed = false;
+        run_for(40);
+        sim_pointer.x = 540;
+        sim_is_pressed = true;
+        run_for(90);
+        release();
+        failures += check(lv_slider_get_value(objects.ui_reverb_time_slider) == 8, "Time dot continues across a missed sample");
+        lv_slider_set_value(objects.ui_reverb_time_slider, 6, LV_ANIM_OFF);
+        run_for(300);
+    }
     // the end of the tail
     swipe(440, 580, 353);
     run_for(500);
     failures += check(lv_slider_get_value(objects.ui_reverb_time_slider) >= 8, "dragging the end makes the reverb longer");
     failures += check(is_screen_complete(), "the reverb graph leaves nothing behind");
-    click(718, 30);
+    if (sim_compact)
+    {
+        lv_obj_t* overlay = lv_obj_get_child(objects.settings, -1);
+        for (int i = 0; i < 2; i++)
+        {
+            if (i)
+            {
+                lv_tabview_set_act(objects.ui_settings_tab_view, 6, LV_ANIM_OFF);
+                run_for(300);
+                click(400, 350);
+            }
+            press(750, 45);
+            run_for(500);
+            failures += check(lv_obj_is_visible(overlay), "Reverb stays open while Back is held");
+            sim_is_pressed = false;
+            run_for(i ? 310 : 90);
+            sim_pointer.y = i ? 45 : 80;
+            sim_is_pressed = true;
+            run_for(600);
+            sim_is_pressed = false;
+            run_for(600);
+            failures += check(!lv_obj_is_visible(overlay) && lv_tabview_get_tab_act(objects.ui_settings_tab_view) == 6,
+                i ? "Reverb Back rejects late recontact after a hold" : "Reverb Back protects the bottom of Global");
+            click(750, 45);
+            failures += check(lv_tabview_get_tab_act(objects.ui_settings_tab_view) == 7, "Global works after Reverb Back is released");
+        }
+    }
+    else
+        click(718, 30);
     run_for(200);
     return failures;
 }
@@ -339,6 +617,9 @@ int test_knobs(const char* directory)
     int failures = 0;
 
     failures += test_zoom(directory);
+    if (sim_compact)
+        failures += test_knob_toolbar();
+    failures += test_numeric_entry();
     failures += test_double_tap();
     failures += test_front_panel(directory);
     failures += test_sending_while_turning();

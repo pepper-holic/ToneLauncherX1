@@ -25,6 +25,18 @@ void click(int x, int y)
     run_for(300);
 }
 
+// One physical press reported as two contacts by the touch panel.
+void interrupted_click(int x, int y, uint32_t duration, uint32_t gap)
+{
+    sim_pointer = (lv_point_t){x, y};
+    sim_is_pressed = true;
+    run_for(duration);
+    sim_is_pressed = false;
+    run_for(gap);
+    hold(x + 3, y + 2, 550);
+    run_for(300);
+}
+
 void hold(int x, int y, uint32_t duration)
 {
     sim_pointer.x = (lv_coord_t)x;
