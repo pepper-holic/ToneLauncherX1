@@ -1,4 +1,6 @@
 #include <stdio.h>
+#include <time.h>
+#include "skin_order.h"
 #include <string.h>
 #include "esp_err.h"
 #include "lvgl.h"
@@ -144,17 +146,62 @@ static int test_buttons(const char* directory)
     return failures;
 }
 
+static int test_skin_scroll(const char* directory, lv_obj_t* popup)
+{
+    int failures = 0;
+    lv_obj_t* list = lv_obj_get_child(popup, -1);
+    const esp_partition_t* part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, 0x40, "skins");
+    bool rows = part && part->size >= 56 && memcmp(part->data + 32, "ROW1", 4) == 0;
+    if (rows)
+    {
+        failures += check(lv_obj_get_child_cnt(list) == 1, "one surface for the entire list");
+    }
+    int bottom = lv_obj_get_scroll_bottom(list);
+    clock_t start = clock();
+    for (int i = 1; i <= 60; i++)
+    {
+        lv_obj_scroll_to_y(list, i * bottom / 60, LV_ANIM_OFF);
+        run_for(32);
+    }
+    printf("Skin list %s 60 scroll steps %.2f ms CPU\n", rows ? "rows" : "legacy", 1000.0 * (clock() - start) / CLOCKS_PER_SEC);
+    failures += check(is_screen_complete(), "all rows after scrolling to the end");
+    save_screenshot(directory, "skin_list_end");
+    if (rows && SkinOrderCount % 4 != 0)
+    {
+        click(700, 440);
+        failures += check(lv_obj_is_valid(popup), "the empty last cell is ignored");
+    }
+    drag(300, 130, 400);
+    failures += check(lv_obj_is_valid(popup) && lv_obj_get_scroll_y(list) < bottom,
+        "dragging the list scrolls without choosing a picture");
+    lv_obj_scroll_to_y(list, 0, LV_ANIM_OFF);
+    run_for(200);
+    failures += check(is_screen_complete(), "first rows after the cache wraps");
+    hold(300, 28, 650);
+    failures += check(lv_obj_get_child_cnt(lv_layer_sys()) > 0, "long press in the header shows timings");
+    run_for(4000);
+    return failures;
+}
+
 static int test_skin_list(const char* directory)
 {
     int failures = 0;
 
+    unsigned children = lv_obj_get_child_cnt(lv_scr_act());
     click(200, 150);
     run_for(1500);
+    lv_obj_t* parent = lv_obj_get_child_cnt(lv_scr_act()) > children ? lv_scr_act() : lv_layer_top();
+    lv_obj_t* popup = lv_obj_get_child(parent, -1);
     save_screenshot(directory, "skin_list");
-    failures += check(lv_obj_get_child_cnt(lv_layer_top()) == 1, "touching the picture shows all of them");
+    if (!popup)
+    {
+        return check(false, "picture opens a list");
+    }
+    failures += test_skin_scroll(directory, popup);
+    failures += check(lv_obj_is_valid(popup), "touching the picture shows all of them");
     click(300, 190);
     run_for(300);
-    failures += check((control_get_current_skin() == AMP_SKIN_JBDUMBLE1) && (lv_obj_get_child_cnt(lv_layer_top()) == 0), "choosing one closes the list");
+    failures += check((control_get_current_skin() == AMP_SKIN_JBDUMBLE1) && (lv_obj_get_child_cnt(lv_scr_act()) == children && lv_obj_get_child_cnt(lv_layer_top()) == 0), "choosing one closes the list");
     uint32_t order_index = control_get_current_preset_order_index();
     click(200, 150);
     control_request_preset_index((uint8_t)(order_index + 1));
@@ -167,7 +214,23 @@ static int test_skin_list(const char* directory)
     run_for(50);
     click(620, 30);
     run_for(300);
-    failures += check((control_get_current_skin() == 0) && (lv_obj_get_child_cnt(lv_layer_top()) == 0), "back to the one that fits, before all are loaded");
+    failures += check((control_get_current_skin() == 0) && (lv_obj_get_child_cnt(lv_scr_act()) == children && lv_obj_get_child_cnt(lv_layer_top()) == 0), "back to the one that fits, before all are loaded");
+    // The last row must stay selectable after a full scroll and reopen.
+    click(200, 150);
+    run_for(1200);
+    popup = lv_obj_get_child(parent, -1);
+    lv_obj_t* list = lv_obj_get_child(popup, -1);
+    lv_obj_scroll_to_y(list, lv_obj_get_scroll_bottom(list), LV_ANIM_OFF);
+    run_for(200);
+    click(110 + ((SkinOrderCount - 1) % 4) * 194, 440);
+    failures += check(control_get_current_skin() == SkinOrder[SkinOrderCount - 1], "last pedal after scrolling");
+    click(200, 150);
+    run_for(150);
+    popup = lv_obj_get_child(parent, -1);
+    list = lv_obj_get_child(popup, -1);
+    failures += check(lv_obj_get_scroll_bottom(list) <= 3, "the selected pedal is visible after reopening");
+    click(620, 30);
+    run_for(300);
     return failures;
 }
 
