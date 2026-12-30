@@ -1,5 +1,6 @@
 #include <string.h>
 #include "freertos/FreeRTOS.h"
+#include "esp_heap_caps.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "nvs_flash.h"
@@ -10,7 +11,9 @@
 #define PARTITION           "scenes"
 #define NVS_NAMESPACE       "eventlog"
 #define NVS_KEY             "log"
-#define FORMAT_VERSION      1
+#define FORMAT_VERSION      2
+#define OLD_FORMAT_VERSION  1
+#define OLD_SIZE            40
 #define MICROSECONDS        1000000
 
 typedef struct
@@ -21,9 +24,33 @@ typedef struct
     tLogEntry entries[EVENT_LOG_SIZE];      // ring
 } tLog;
 
+// what was saved up to version 0.1.3
+typedef struct
+{
+    uint32_t version;
+    uint16_t start;
+    uint16_t next;
+    tLogEntry entries[OLD_SIZE];
+} tOldLog;
+
 static const char* TAG = "app_event_log";
 static portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
 static tLog Log;
+
+// The short log is at the start of the long one. Its copy behind it is put in order, without needing the stack
+static void convert_old_log(void)
+{
+    uint16_t oldest = Log.next;
+
+    memcpy((void*)&Log.entries[OLD_SIZE], (void*)Log.entries, OLD_SIZE * sizeof(tLogEntry));
+    for (uint16_t index = 0; index < OLD_SIZE; index++)
+    {
+        Log.entries[index] = Log.entries[OLD_SIZE + (oldest + index) % OLD_SIZE];
+    }
+    memset((void*)&Log.entries[OLD_SIZE], 0, (EVENT_LOG_SIZE - OLD_SIZE) * sizeof(tLogEntry));
+    Log.version = FORMAT_VERSION;
+    Log.next = OLD_SIZE;
+}
 
 void event_log_load(void)
 {
@@ -36,7 +63,11 @@ void event_log_load(void)
         err = nvs_get_blob(handle, NVS_KEY, (void*)&Log, &length);
         nvs_close(handle);
     }
-    if ((err != ESP_OK) || (length != sizeof(Log)) || (Log.version != FORMAT_VERSION) || (Log.next >= EVENT_LOG_SIZE))
+    if ((err == ESP_OK) && (length == sizeof(tOldLog)) && (Log.version == OLD_FORMAT_VERSION) && (Log.next < OLD_SIZE))
+    {
+        convert_old_log();
+    }
+    else if ((err != ESP_OK) || (length != sizeof(Log)) || (Log.version != FORMAT_VERSION) || (Log.next >= EVENT_LOG_SIZE))
     {
         memset((void*)&Log, 0, sizeof(Log));
         Log.version = FORMAT_VERSION;
@@ -97,17 +128,23 @@ uint16_t event_log_get_start(void)
 
 esp_err_t event_log_save(void)
 {
-    static tLog copy;
     nvs_handle_t handle;
+    tLog* copy = heap_caps_malloc(sizeof(tLog), MALLOC_CAP_SPIRAM);
+
+    if (copy == NULL)
+    {
+        ESP_LOGE(TAG, "Save failed: no memory");
+        return ESP_ERR_NO_MEM;
+    }
 
     portENTER_CRITICAL(&lock);
-    copy = Log;
+    *copy = Log;
     portEXIT_CRITICAL(&lock);
 
     esp_err_t err = nvs_open_from_partition(PARTITION, NVS_NAMESPACE, NVS_READWRITE, &handle);
     if (err == ESP_OK)
     {
-        err = nvs_set_blob(handle, NVS_KEY, (void*)&copy, sizeof(copy));
+        err = nvs_set_blob(handle, NVS_KEY, (void*)copy, sizeof(tLog));
         if (err == ESP_OK)
         {
             err = nvs_commit(handle);
@@ -118,5 +155,6 @@ esp_err_t event_log_save(void)
     {
         ESP_LOGE(TAG, "Save failed: %s", esp_err_to_name(err));
     }
+    heap_caps_free(copy);
     return err;
 }

@@ -5,7 +5,10 @@
 #include "usb_comms.h"
 #include "preset_favorites.h"
 #include "setlist.h"
+#include "esp_heap_caps.h"
+#include "crash_record.h"
 #include "event_log.h"
+#include "memory_status.h"
 #include "midi_actions.h"
 #include "web_extras.h"
 
@@ -93,10 +96,37 @@ bool web_extras_read_pc_map(jparse_ctx_t* json, uint8_t* map, int preset_limit)
     return true;
 }
 
+static void add_crash(json_gen_str_t* json)
+{
+    char text[CRASH_TEXT_LENGTH];
+
+    if (crash_record_get_text(text, sizeof(text)))
+    {
+        json_gen_push_object(json, "CRASH");
+        json_gen_obj_set_int(json, "START", crash_record_get_start());
+        json_gen_obj_set_string(json, "TEXT", text);
+        json_gen_pop_object(json);
+    }
+}
+
+static void add_memory(json_gen_str_t* json)
+{
+    tMemoryStatus status;
+
+    memory_status_get(&status);
+    json_gen_push_object(json, "MEMORY");
+    json_gen_obj_set_int(json, "INTERNAL", (int)status.internal_least);
+    json_gen_obj_set_int(json, "BLOCK", (int)status.internal_block);
+    json_gen_obj_set_int(json, "EXTERNAL", (int)status.external_least);
+    json_gen_obj_set_int(json, "STACK", (int)status.stack_least);
+    json_gen_obj_set_string(json, "TASK", status.task);
+    json_gen_pop_object(json);
+}
+
 void web_extras_build_events_json(json_gen_str_t* json)
 {
-    static tLogEntry entries[EVENT_LOG_SIZE];
-    uint16_t count = event_log_get_all(entries);
+    tLogEntry* entries = heap_caps_malloc(EVENT_LOG_SIZE * sizeof(tLogEntry), MALLOC_CAP_SPIRAM);
+    uint16_t count = (entries != NULL) ? event_log_get_all(entries) : 0;
 
     json_gen_start_object(json);
     json_gen_obj_set_string(json, "CMD", "GETEVENTS");
@@ -113,6 +143,9 @@ void web_extras_build_events_json(json_gen_str_t* json)
         json_gen_end_object(json);
     }
     json_gen_pop_array(json);
+    heap_caps_free(entries);
+    add_crash(json);
+    add_memory(json);
     json_gen_end_object(json);
 }
 

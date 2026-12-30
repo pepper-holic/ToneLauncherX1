@@ -5,7 +5,7 @@
 #include "nvs.h"
 
 #define MAX_ENTRIES     100
-#define MAX_LENGTH      2048
+#define MAX_LENGTH      4096
 
 static struct
 {

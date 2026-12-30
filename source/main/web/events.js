@@ -35,7 +35,33 @@ function describeRestart(events, start) {
     return translate(restart ? EVENT_TEXTS[restart.TYPE] : '정상');
 }
 
+const KILOBYTE = 1024;
+// less than this has room for nothing unexpected
+const LOW_INTERNAL = 16 * KILOBYTE;
+const LOW_EXTERNAL = 256 * KILOBYTE;
+const LOW_STACK = 400;
+
+function describeMemory(memory) {
+    if (!memory) {
+        return '-';
+    }
+    const isLow = memory.INTERNAL < LOW_INTERNAL || memory.EXTERNAL < LOW_EXTERNAL || memory.STACK < LOW_STACK;
+    const sizes = [memory.INTERNAL, memory.BLOCK, memory.EXTERNAL].map(size => `${Math.floor(size / KILOBYTE)} KB`);
+    return `${translate(isLow ? '부족' : '충분')} (${sizes.join(' / ')} / ${memory.TASK} ${memory.STACK} B)`;
+}
+
+function showCrash(crash, start) {
+    document.getElementById('crash').hidden = !crash;
+    if (crash) {
+        const ago = (start - crash.START + 65536) % 65536;
+        document.getElementById('crash_time').textContent = translate('{0}번 전에 켰을 때', ago);
+        document.getElementById('crash_text').textContent = crash.TEXT;
+    }
+}
+
 function showEvents(data) {
+    showCrash(data.CRASH, data.START);
+    document.getElementById('memory').textContent = describeMemory(data.MEMORY);
     const rows = data.EVENTS.map(event => {
         const row = document.createElement('li');
         const time = document.createElement('small');

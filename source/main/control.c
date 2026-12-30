@@ -52,6 +52,8 @@ limitations under the License.
 #include "preset_favorites.h"
 #include "event_log.h"
 #include "restart_reason.h"
+#include "crash_record.h"
+#include "esp_app_desc.h"
 #include "solo_boost.h"
 #include "tone_memory.h"
 #include "tone_sync.h"
@@ -2869,6 +2871,10 @@ static uint8_t LoadUserData(void)
         event_log_add((restart_reason_get() == RESTART_POWER) ? LOG_RESTART_POWER : LOG_RESTART_ERROR, restart_reason_get_code());
     }
     event_log_save();
+
+    char build[32];
+    snprintf(build, sizeof(build), "%.15s %.15s", esp_app_get_description()->version, esp_app_get_elf_sha256_str());
+    crash_record_load(build);
 
     // show the config
     DumpUserConfig();

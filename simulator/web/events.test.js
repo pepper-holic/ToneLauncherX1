@@ -29,6 +29,15 @@ test('events are described with the preset, the number and the time', () => {
     assert.ok(page.describeEvent({ ...event, TYPE: 2, VALUE: 7, COUNT: 1 }).endsWith('(7)'));
 });
 
+test('memory that is nearly used up is told', () => {
+    const page = load('web/events.js');
+    const memory = { INTERNAL: 45000, BLOCK: 31000, EXTERNAL: 2100000, STACK: 1200, TASK: 'Dsp' };
+    assert.strictEqual(page.describeMemory(memory), '충분 (43 KB / 30 KB / 2050 KB / Dsp 1200 B)');
+    assert.ok(page.describeMemory({ ...memory, INTERNAL: 9000 }).startsWith('부족'));
+    assert.ok(page.describeMemory({ ...memory, STACK: 200 }).startsWith('부족'));
+    assert.strictEqual(page.describeMemory(undefined), '-');
+});
+
 test('only a restart of this start counts as its reason', () => {
     const page = load('web/events.js');
     const restart = { TYPE: 1, VALUE: 0, COUNT: 1, START: 7, SECONDS: 0 };

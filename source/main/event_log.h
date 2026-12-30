@@ -25,7 +25,7 @@ typedef enum
     LOG_TYPE_COUNT
 } tLogType;
 
-#define EVENT_LOG_SIZE  40
+#define EVENT_LOG_SIZE  200     // 3.2 KB. The oldest ones make room for new ones
 
 typedef struct
 {

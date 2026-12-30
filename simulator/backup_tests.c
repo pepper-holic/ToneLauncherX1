@@ -4,6 +4,8 @@
 #include <string.h>
 #include "nvs.h"
 #include "control.h"
+#include "crash_record.h"
+#include "event_log.h"
 #include "preset_favorites.h"
 #include "setlist.h"
 #include "web_extras.h"
@@ -102,8 +104,35 @@ static void test_damaged_backup(void)
     check(is_sane && (fake_system.lock_errors == 0), "damaged backups leave only presets and pictures that exist");
 }
 
+// wifi_config.c has 20 KB for a message
+static void test_full_log(void)
+{
+    static char message[20 * 1024];
+    json_gen_str_t json;
+
+    for (int index = 0; index < 5000; index++)
+    {
+        event_log_load();
+    }
+    for (int index = 0; index < EVENT_LOG_SIZE; index++)
+    {
+        event_log_add(LOG_BLUETOOTH_FAILED, (uint8_t)(100 + index % 2));
+    }
+    memset(crash_caught.reason, 'x', sizeof(crash_caught.reason) - 1);
+    memset(crash_caught.addresses, 0xFF, sizeof(crash_caught.addresses));
+    crash_record_close();
+    crash_record_load("0.1.13 123456789");
+    json_gen_str_start(&json, message, sizeof(message), NULL, NULL);
+    web_extras_build_events_json(&json);
+    json_gen_str_end(&json);
+    printf("full log: %d bytes\n", (int)strlen(message));
+    check((strlen(message) < sizeof(message) - 4096) && (strstr(message, "\"CRASH\"") != NULL) && (strstr(message, "\"MEMORY\"") != NULL)
+        && (message[strlen(message) - 1] == '}'), "the full log with a crash fits in a message");
+}
+
 void test_web_backups(void)
 {
+    test_full_log();
     test_web_backup();
     test_damaged_backup();
 }

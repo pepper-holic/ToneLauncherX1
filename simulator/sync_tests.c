@@ -6,8 +6,10 @@
 #include "esp_system.h"
 #include "bluetooth_name.h"
 #include "control.h"
+#include "crash_record.h"
 #include "event_log.h"
 #include "midi_actions.h"
+#include "nvs.h"
 #include "restart_reason.h"
 #include "solo_boost.h"
 #include "tone_memory.h"
@@ -279,11 +281,12 @@ static void test_event_log(void)
     }
     event_log_get_all(entries);
     check((log_saves == 10) && (entries[0].count == 1000), "what fails again and again is seldom saved");
-    for (int index = 0; index < 100; index++)
+    for (int index = 0; index < EVENT_LOG_SIZE + 50; index++)
     {
         event_log_add(LOG_TONE_DIFFERENT, (uint8_t)index);
     }
-    check((event_log_get_all(entries) == EVENT_LOG_SIZE) && (entries[0].value == 99) && (entries[EVENT_LOG_SIZE - 1].value == 60), "only the newest are kept");
+    check((event_log_get_all(entries) == EVENT_LOG_SIZE) && (entries[0].value == (uint8_t)(EVENT_LOG_SIZE + 49)) && (entries[EVENT_LOG_SIZE - 1].value == 50),
+        "only the newest are kept");
 
     reset_reason = ESP_RST_POWERON;
     bool is_right = restart_reason_get() == RESTART_NORMAL;
@@ -291,6 +294,86 @@ static void test_event_log(void)
     is_right &= restart_reason_get() == RESTART_POWER;
     reset_reason = ESP_RST_TASK_WDT;
     check(is_right && (restart_reason_get() == RESTART_ERROR), "reasons of a restart");
+}
+
+// the log of version 0.1.3 had 40 entries
+static void test_old_log(void)
+{
+    struct
+    {
+        uint32_t version;
+        uint16_t start;
+        uint16_t next;
+        tLogEntry entries[40];
+    } old = {.version = 1, .start = 12, .next = 5};
+    tLogEntry entries[EVENT_LOG_SIZE];
+    nvs_handle_t handle;
+
+    for (int age = 0; age < 40; age++)
+    {
+        old.entries[(old.next + age) % 40] = (tLogEntry){.start = 3, .count = 1, .type = LOG_TONE_DIFFERENT, .value = (uint8_t)age};
+    }
+    nvs_open_from_partition("scenes", "eventlog", NVS_READWRITE, &handle);
+    nvs_set_blob(handle, "log", &old, sizeof(old));
+    event_log_load();
+    event_log_add(LOG_PEDAL_LOST, 0);
+    check((event_log_get_start() == 13) && (event_log_get_all(entries) == 41) && (entries[0].type == LOG_PEDAL_LOST)
+        && (entries[1].value == 39) && (entries[40].value == 0), "an update keeps the old log");
+}
+
+// as crash_catch.c does it
+static void crash(const char* reason)
+{
+    if (crash_record_is_ready())
+    {
+        snprintf(crash_caught.reason, sizeof(crash_caught.reason), "%s", reason);
+        snprintf(crash_caught.task, sizeof(crash_caught.task), "Dsp");
+        crash_caught.seconds = 65;
+        crash_caught.addresses[0] = 0x42001234;
+        crash_caught.addresses[1] = 0x4200abcd;
+        crash_record_close();
+    }
+}
+
+static void test_crash(void)
+{
+    char text[CRASH_TEXT_LENGTH] = "";
+
+    memset(&crash_caught, 0xA5, sizeof(crash_caught));
+    crash_record_load("1.0 aaa");
+    check(!crash_record_get_text(text, sizeof(text)), "no crash after the power was off");
+
+    crash("LoadProhibited");
+    event_log_load();
+    crash_record_load("1.1 bbb");
+    check(crash_record_get_text(text, sizeof(text)) && (strcmp(text, "1.0 aaa | Dsp | LoadProhibited | 65 s | 0x42001234 0x4200abcd") == 0),
+        "a crash is noted, with the firmware that crashed");
+    check(crash_record_get_start() == (uint16_t)(event_log_get_start() - 1), "and in which start it was");
+
+    memset(&crash_caught, 0x5A, sizeof(crash_caught));
+    crash_record_load("1.1 bbb");
+    check(crash_record_get_text(text, sizeof(text)) && (strstr(text, "LoadProhibited") != NULL), "it is there after a loss of power");
+
+    crash("abort");
+    crash_caught.addresses[1] ^= 1;
+    crash_record_load("1.1 bbb");
+    check(crash_record_get_text(text, sizeof(text)) && (strstr(text, "LoadProhibited") != NULL), "a damaged note is ignored");
+
+    char reason[CRASH_REASON_LENGTH];
+    memset(reason, 'x', sizeof(reason) - 1);
+    reason[sizeof(reason) - 1] = 0;
+    for (int index = 0; index < 100; index++)
+    {
+        crash(reason);
+        for (int depth = 0; depth < CRASH_DEPTH; depth++)
+        {
+            crash_caught.addresses[depth] = 0x42001234;
+        }
+        crash_record_close();
+        crash_record_load("0.1.13 123456789");
+    }
+    check(crash_record_get_text(text, sizeof(text)) && (strlen(text) < sizeof(text) - 1) && (strcmp(&text[strlen(text) - 10], "0x42001234") == 0),
+        "the longest note is complete, and replaces the one before");
 }
 
 static void test_footswitch(void)
@@ -322,6 +405,8 @@ int test_sync(void)
     test_scenes();
     test_boost();
     test_event_log();
+    test_old_log();
+    test_crash();
     test_footswitch();
     return failures;
 }

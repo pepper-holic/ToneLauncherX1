@@ -12,6 +12,8 @@
 #include "display.h"
 #include "display_performance.h"
 #include "restart_reason.h"
+#include "memory_status.h"
+#include "esp_app_desc.h"
 #include "SX1509.h"
 #include "CH422G.h"
 #include "main.h"
@@ -121,6 +123,9 @@ void midi_feedback_queue_parameter(midi_feedback_source_t source, uint16_t param
 void midi_feedback_parameter_changed(uint16_t param, float value) {}
 tRestartReason restart_reason_get(void) { return RESTART_NORMAL; }
 uint8_t restart_reason_get_code(void) { return 0; }
+char* esp_app_get_elf_sha256_str(void) { return "123456789"; }
+const esp_app_desc_t* esp_app_get_description(void) { static const esp_app_desc_t app = {"0.1.3"}; return &app; }
+void memory_status_get(tMemoryStatus* status) { *status = (tMemoryStatus){50000, 30000, 2000000, 900, "Dsp"}; }
 const char* ui_text(const char* text) { return text; }
 bool display_performance_is_open(void) { return fake_system.is_performance; }
 

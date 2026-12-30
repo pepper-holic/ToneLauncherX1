@@ -24,7 +24,11 @@
         GETMODELLERDATA: () => ({ MAX_PRESETS: PRESET_COUNT, START_PRESET: 1 }),
         GETSYNCCOMPLETE: () => ({ SYNC: 1 }),
         GETCONFIG: () => config,
-        GETEVENTS: () => ({ START: 12, EVENTS: [{ TYPE: 4, VALUE: 2, COUNT: 1, START: 12, SECONDS: 4 }, { TYPE: 1, VALUE: 0, COUNT: 1, START: 12, SECONDS: 0 }, { TYPE: 12, VALUE: 0, COUNT: 3, START: 9, SECONDS: 3725 }, { TYPE: 77, VALUE: 0, COUNT: 1, START: 2, SECONDS: 60 }] }),
+        GETEVENTS: () => ({
+            START: 12,
+            CRASH: { START: 9, TEXT: '0.1.3 1a2b3c4d5 | Dsp | LoadProhibited | 3725 s | 0x4200abcd 0x42001234' },
+            MEMORY: { INTERNAL: 45000, BLOCK: 31000, EXTERNAL: 2100000, STACK: 1200, TASK: 'Dsp' },
+            EVENTS: [{ TYPE: 4, VALUE: 2, COUNT: 1, START: 12, SECONDS: 4 }, { TYPE: 1, VALUE: 0, COUNT: 1, START: 12, SECONDS: 0 }, { TYPE: 12, VALUE: 0, COUNT: 3, START: 9, SECONDS: 3725 }, { TYPE: 77, VALUE: 0, COUNT: 1, START: 2, SECONDS: 60 }] }),
         GETEXTRAS: () => ({ PC_MAP: range(128, i => i), SKINS: range(PRESET_COUNT, i => i), TEXTS: range(PRESET_COUNT, i => (i === 2 ? '솔로용 "크런치"' : '')), FAVORITES: range(PRESET_COUNT, i => (i < 2 ? 1 : 0)), SETLIST: [4, 0, 2] }),
         GETPRESETNAMES: () => ({ PRESET_NAMES: Object.fromEntries(range(PRESET_COUNT, i => [i, `${i + 1}: ${NAMES[i] || `Preset ${i + 1}`}`])) })
     };

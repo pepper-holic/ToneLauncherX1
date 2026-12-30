@@ -144,11 +144,17 @@
         <h2>펌웨어/정보</h2>
         <div class="row"><span>펌웨어 버전</span><output id="update_version">-</output></div>
         <div class="row"><span>마지막으로 켜진 이유</span><output id="restart_reason">-</output></div>
+        <div class="row"><span>메모리 여유<small>켠 뒤로 가장 적게 남았을 때</small></span><output id="memory">-</output></div>
         <div class="row"><span>펌웨어 업데이트<small>받은 파일의 update.bin(직접 빌드했으면 TonexController.bin)을 고르세요. 새 펌웨어가 시작하지 못하면 기존 펌웨어로 돌아갑니다</small></span><button type="button" class="main" onclick="document.getElementById('update_file').click()">파일 선택</button></div>
         <input type="file" id="update_file" accept=".bin" onchange="updateFirmware(this)" hidden>
         <p id="update_status" role="status"></p>
         <h3>기록</h3>
         <p>톤이 서로 달랐거나, 저장하지 못했거나, 연결이 끊긴 일이 여기 남습니다.</p>
+        <div id="crash" hidden>
+            <p>마지막 프로그램 오류 <small id="crash_time"></small></p>
+            <code id="crash_text"></code>
+            <p>오류를 알려 주실 때 위의 글을 복사해서 같이 보내 주세요.</p>
+        </div>
         <p id="no_events">기록이 없습니다</p>
         <ul id="events"></ul>
         <footer><button type="button" onclick="sendWS({ CMD: 'GETEVENTS' })">새로고침</button></footer>
