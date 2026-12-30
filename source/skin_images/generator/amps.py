@@ -36,23 +36,23 @@ class Amp:
 
 AMPS = {
     "jcm": Amp("Marshmallow", "script", ink=WHITE, piping=(208, 176, 110)),
-    "slvrface": Amp("Bumper Silver", "serif", grille="ribbed", cloth=(120, 128, 134), thread=(70, 116, 150), panel=SILVER, is_panel_on_top=True, knob="black", knobs=9, ink=WHITE, lamp=(255, 70, 50)),
+    "slvrface": Amp("Bender Silver", "script", grille="ribbed", cloth=(120, 128, 134), thread=(70, 116, 150), panel=SILVER, is_panel_on_top=True, knob="black", knobs=9, ink=WHITE, lamp=(255, 70, 50)),
     "tnxablk": Amp("Tone Launcher X1", "plain", grille="perforated", cloth=(66, 66, 70), panel=(34, 34, 37), panel_finish="paint", knob="silver", knobs=6, ink=SILVER, lamp=(90, 255, 120), width=330),
     "5150": Amp("PEA WAVE", "tall", grille="perforated", cloth=(56, 56, 60), panel=SILVER, knob="black", knobs=10, ink=SILVER),
     "ampgchrm": Amp("Amp Egg", "script", shell=(34, 34, 36), grille="diamonds", cloth=(30, 31, 34), thread=(96, 98, 104), panel=(208, 210, 214), is_panel_on_top=True, knob="black", knobs=7, piping=(196, 198, 202), ink=(230, 232, 236), lamp=(255, 60, 40), width=360),
     "fndrtwdg": Amp("Bender Tweed", "script", shell=(206, 164, 92), finish="wood", cloth=(98, 62, 40), thread=(150, 104, 62), panel=(176, 178, 180), is_panel_on_top=True, knob="cream", knobs=6, ink=(236, 206, 150), corners=False),
-    "fndrhtrd": Amp("Bumper Hot", "serif", shell=(44, 42, 42), grille="ribbed", cloth=(96, 90, 82), thread=(54, 50, 46), panel=(206, 206, 204), is_panel_on_top=True, knob="cream", knobs=5, ink=SILVER, width=350),
+    "fndrhtrd": Amp("Bender Hot", "script", shell=(44, 42, 42), grille="ribbed", cloth=(96, 90, 82), thread=(54, 50, 46), panel=(206, 206, 204), is_panel_on_top=True, knob="cream", knobs=5, ink=WHITE, width=350),
     "msbogdul": Amp("MESSY DUAL", "wide", grille="diamonds", cloth=(136, 138, 142), thread=(206, 208, 212), panel=(30, 30, 33), panel_finish="paint", knob="silver", knobs=10, ink=(30, 30, 33)),
     "elgntblu": Amp("Boutique Blue", "hand", ink=(34, 46, 84), shell=(34, 46, 84), cloth=(168, 146, 104), thread=(112, 88, 54), panel=(206, 170, 116), knob="black", knobs=9, piping=(214, 200, 168)),
-    "mdnwhplx": Amp("SHERIFF", "plain", ink=SILVER, shell=WHITE, grille="tubes", cloth=(20, 34, 46), thread=(70, 220, 210), panel=(232, 232, 230), panel_finish="paint", knob="silver", knobs=8, lamp=(60, 220, 210)),
+    "mdnwhplx": Amp("Marshmallow White", "script", ink=SILVER, shell=WHITE, grille="tubes", cloth=(20, 34, 46), thread=(70, 220, 210), panel=(232, 232, 230), panel_finish="paint", knob="silver", knobs=8, lamp=(60, 220, 210), has_plate=True),
     "roljazz": Amp("ROLLING JAZZ", "plain", shell=(34, 34, 36), cloth=(40, 40, 43), thread=(66, 66, 71), panel=(20, 20, 22), panel_finish="paint", is_panel_on_top=True, knob="silver", knobs=11, piping=(150, 152, 158), ink=(226, 228, 232)),
     "orngr120": Amp("TANGERINE", "slab", shell=(224, 106, 30), cloth=(206, 186, 142), thread=(178, 154, 108), panel=(240, 234, 216), panel_finish="paint", knob="black", knobs=6, piping=(240, 234, 220), ink=(52, 32, 20), width=320),
-    "mdnbkplx": Amp("SHERIFF", "plain", ink=(120, 240, 160), shell=(24, 26, 28), grille="tubes", cloth=(12, 34, 24), thread=(90, 240, 140), panel=(24, 26, 28), panel_finish="paint", knob="silver", knobs=8, lamp=(90, 240, 140)),
+    "mdnbkplx": Amp("Marshmallow Black", "script", ink=(120, 240, 160), shell=(24, 26, 28), grille="tubes", cloth=(12, 34, 24), thread=(90, 240, 140), panel=(24, 26, 28), panel_finish="paint", knob="silver", knobs=8, lamp=(90, 240, 140), has_plate=True),
     "fndrtwin": Amp("Bender Twin", "script", grille="ribbed", cloth=(112, 108, 100), thread=(68, 64, 58), panel=(26, 26, 28), panel_finish="paint", is_panel_on_top=True, knob="black", knobs=9, ink=(236, 238, 242), lamp=(255, 60, 40)),
     "ba500": Amp("BASS", "wide", shell=(58, 58, 62), finish="hammered", grille="perforated", cloth=(84, 86, 92), panel=(48, 48, 52), panel_finish="hammered", is_panel_on_top=True, knob="silver", knobs=6, ink=SILVER, lamp=(80, 160, 255), width=330),
     "msamkwd": Amp("Messy Two", "serif", ink=(84, 40, 18), shell=(146, 78, 38), finish="wood", cloth=(178, 150, 106), thread=(120, 90, 54), panel=(28, 26, 26), panel_finish="paint", is_panel_on_top=True, knob="silver", knobs=9, corners=False),
     "mesamkv": Amp("MESSY MARK", "plain", shell=(30, 30, 32), grille="perforated", cloth=(46, 46, 50), panel=(20, 20, 22), panel_finish="paint", is_panel_on_top=True, knob="silver", knobs=11, ink=(236, 236, 236), lamp=(255, 60, 40), has_plate=True),
-    "jtm": Amp("Sheriff", "slab", ink=(250, 238, 206), shell=(40, 34, 32), cloth=(150, 124, 84), thread=(92, 62, 40), panel=(206, 166, 84), knob="gold", knobs=7, piping=(222, 200, 150)),
+    "jtm": Amp("Marshmallow 45", "script", ink=(250, 238, 206), shell=(40, 34, 32), cloth=(150, 124, 84), thread=(92, 62, 40), panel=(206, 166, 84), knob="gold", knobs=7, piping=(222, 200, 150)),
     "jbdumble": Amp("Dumbbell", "script", shell=(132, 82, 46), grille="diamonds", cloth=(26, 26, 28), thread=(112, 112, 108), panel=(206, 206, 202), is_panel_on_top=True, knob="black", knobs=7, piping=(222, 210, 180), ink=(240, 232, 208), lamp=(255, 60, 40), width=345),
     "jetcity": Amp("Jet Village", "script", shell=(30, 48, 92), cloth=(30, 44, 80), thread=(58, 86, 140), panel=(24, 24, 27), panel_finish="paint", knob="silver", knobs=9, piping=(214, 216, 220), ink=SILVER, lamp=(90, 160, 255)),
     "ac30": Amp("Fox", "slab", shell=(30, 28, 28), grille="diamonds", cloth=(74, 36, 30), thread=(158, 116, 76), panel=(126, 34, 36), panel_finish="paint", is_panel_on_top=True, knob="black", knobs=8, piping=(214, 180, 110), ink=(240, 208, 134), width=340),
@@ -61,25 +61,25 @@ AMPS = {
     "friedman": Amp("FRIED HAM", "slab", shell=(30, 29, 29), cloth=(34, 33, 33), thread=(52, 50, 48), panel=(204, 160, 84), knob="black", knobs=9, piping=(204, 160, 84), ink=(222, 182, 104), panel_height=30),
     "supro": Amp("Super Soup", "script", shell=(46, 62, 92), cloth=(176, 180, 184), thread=(126, 130, 138), panel=(60, 160, 178), panel_finish="paint", is_panel_on_top=True, knob="black", knobs=5, ink=(28, 36, 54), width=310, corners=False),
     "diezel": Amp("Diesel Fuel", "brush", shell=(28, 28, 30), grille="perforated", cloth=(38, 38, 42), panel=(196, 198, 202), knob="black", knobs=11, ink=(236, 238, 242), lamp=(90, 160, 255), panel_height=38),
-    "whtmdrn": Amp("MEZZO BARBER", "plain", shell=(28, 28, 30), grille="perforated", cloth=(112, 22, 26), panel=(24, 24, 26), panel_finish="paint", knob="black", knobs=10, ink=(244, 244, 244), lamp=(255, 50, 40)),
+    "whtmdrn": Amp("MODERN GAIN", "plain", shell=(28, 28, 30), grille="perforated", cloth=(112, 22, 26), panel=(24, 24, 26), panel_finish="paint", knob="black", knobs=10, ink=(244, 244, 244), lamp=(255, 50, 40)),
     "woodamp": Amp("Natural Wood", "slab", shell=(188, 138, 74), finish="wood", grille="slats", cloth=(202, 152, 86), panel=(232, 224, 204), panel_finish="paint", knob="black", knobs=9, corners=False),
 }
 
 
 # added later, so they come after the pedals and the numbers of the others stay. The EEZ Studio projects don't have them
 MORE_AMPS = {
-    "jubilee": Amp("Silver Crown", "serif", shell=SILVER, cloth=(38, 36, 40), thread=(100, 96, 95), panel=SILVER, knob="silver", knobs=8, piping=WHITE, ink=WHITE),
-    "dumble": Amp("Velvet Drive", "serif", shell=(42, 38, 36), grille="diamonds", cloth=(96, 80, 54), thread=(188, 165, 124), panel=(36, 32, 30), panel_finish="paint", is_panel_on_top=True, knob="cream", knobs=9, ink=CREAM, piping=CREAM, has_plate=True),
-    "mezza": Amp("MEZZANINE", "wide", shell=(25, 22, 24), grille="metal", cloth=(42, 37, 34), panel=(168, 42, 26), knob="black", knobs=11, ink=WHITE, lamp=(255, 170, 30), piping=(218, 66, 32), has_plate=True),
-    "marsred": Amp("Red Sheriff", "serif", shell=(160, 22, 26), cloth=(36, 32, 28), thread=(86, 68, 58), panel=GOLD, knobs=7, ink=CREAM, piping=GOLD),
-    "bass53": Amp("Low Rider 53", "slab", shell=(194, 141, 64), finish="wood", cloth=(108, 76, 50), thread=(176, 128, 74), panel=(92, 62, 34), is_panel_on_top=True, knob="cream", knobs=5, ink=CREAM, corners=False, width=348),
-    "powerbal": Amp("POWER CORE", "wide", grille="tubes", cloth=(42, 7, 9), thread=(242, 42, 14), panel=(40, 40, 44), knobs=12, knob="silver", ink=SILVER, panel_height=40, has_plate=True),
-    "tweedsm": Amp("Little Tweed", "serif", shell=(222, 168, 80), finish="wood", grille="ribbed", cloth=(150, 106, 62), thread=(230, 188, 120), panel=(182, 168, 148), knob="black", knobs=3, ink=(62, 32, 18), width=275, corners=False),
-    "jbdmb2": Amp("Skyline II", "serif", shell=(45, 66, 86), grille="slats", cloth=(116, 78, 46), panel=(206, 188, 148), knob="black", knobs=9, ink=WHITE, is_panel_on_top=True, piping=GOLD, lamp=(70, 180, 248)),
-    "jbdmb3": Amp("Skyline III", "slab", shell=(226, 213, 182), grille="perforated", cloth=(58, 50, 40), panel=(46, 48, 50), knob="cream", knobs=8, ink=CREAM, is_panel_on_top=True, lamp=(60, 216, 110), width=358),
-    "jbtwin": Amp("Twin Coast", "serif", shell=(112, 44, 36), grille="ribbed", cloth=(176, 162, 136), thread=(94, 72, 56), panel=(64, 38, 27), knob="cream", knobs=10, ink=(56, 32, 26), is_panel_on_top=True, piping=CREAM),
-    "ac30cu": Amp("Copper Chime", "wide", shell=(104, 54, 36), grille="diamonds", cloth=(54, 35, 24), thread=(212, 144, 88), panel=(209, 128, 76), knob="black", knobs=7, ink=GOLD, piping=(240, 174, 94), has_plate=True),
-    "jbmk4": Amp("Sheriff IV", "serif", shell=(46, 62, 44), grille="weave", cloth=(176, 152, 112), thread=(74, 60, 40), panel=GOLD, knob="gold", knobs=6, ink=(40, 30, 18), piping=CREAM),
+    "jubilee": Amp("Marshmallow Silver", "script", shell=SILVER, cloth=(38, 36, 40), thread=(100, 96, 95), panel=SILVER, knob="silver", knobs=8, piping=WHITE, ink=WHITE),
+    "dumble": Amp("Dumbbell Drive", "script", shell=(42, 38, 36), grille="diamonds", cloth=(96, 80, 54), thread=(188, 165, 124), panel=(36, 32, 30), panel_finish="paint", is_panel_on_top=True, knob="cream", knobs=9, ink=CREAM, piping=CREAM, has_plate=True),
+    "mezza": Amp("MEZZO BARBER", "plain", shell=(25, 22, 24), grille="metal", cloth=(42, 37, 34), panel=(168, 42, 26), knob="black", knobs=11, ink=WHITE, lamp=(255, 170, 30), piping=(218, 66, 32), has_plate=True),
+    "marsred": Amp("Marshmallow Red", "script", shell=(160, 22, 26), cloth=(36, 32, 28), thread=(86, 68, 58), panel=GOLD, knobs=7, ink=CREAM, piping=GOLD),
+    "bass53": Amp("Bender 53", "script", shell=(194, 141, 64), finish="wood", cloth=(108, 76, 50), thread=(176, 128, 74), panel=(92, 62, 34), is_panel_on_top=True, knob="cream", knobs=5, ink=CREAM, corners=False, width=348),
+    "powerbal": Amp("ANGLE POWER", "wide", grille="tubes", cloth=(42, 7, 9), thread=(242, 42, 14), panel=(40, 40, 44), knobs=12, knob="silver", ink=SILVER, panel_height=40, has_plate=True),
+    "tweedsm": Amp("Bender Mini", "script", shell=(222, 168, 80), finish="wood", grille="ribbed", cloth=(150, 106, 62), thread=(230, 188, 120), panel=(182, 168, 148), knob="black", knobs=3, ink=(255, 244, 214), width=275, corners=False),
+    "jbdmb2": Amp("Dumbbell II", "script", shell=(45, 66, 86), grille="slats", cloth=(116, 78, 46), panel=(206, 188, 148), knob="black", knobs=9, ink=WHITE, is_panel_on_top=True, piping=GOLD, lamp=(70, 180, 248)),
+    "jbdmb3": Amp("Dumbbell III", "script", shell=(226, 213, 182), grille="perforated", cloth=(58, 50, 40), panel=(46, 48, 50), knob="cream", knobs=8, ink=CREAM, is_panel_on_top=True, lamp=(60, 216, 110), width=358),
+    "jbtwin": Amp("Bender Coast", "script", shell=(112, 44, 36), grille="ribbed", cloth=(176, 162, 136), thread=(94, 72, 56), panel=(64, 38, 27), knob="cream", knobs=10, ink=CREAM, is_panel_on_top=True, piping=CREAM, has_plate=True),
+    "ac30cu": Amp("Fox Copper", "slab", shell=(104, 54, 36), grille="diamonds", cloth=(54, 35, 24), thread=(212, 144, 88), panel=(209, 128, 76), knob="black", knobs=7, ink=GOLD, piping=(240, 174, 94), has_plate=True),
+    "jbmk4": Amp("Marshmallow IV", "script", shell=(46, 62, 44), grille="weave", cloth=(176, 152, 112), thread=(74, 60, 40), panel=GOLD, knob="gold", knobs=6, ink=CREAM, piping=CREAM, has_plate=True),
     "milkman": Amp("Creamery", "serif", shell=CREAM, cloth=(170, 137, 102), thread=(92, 67, 40), panel=(76, 46, 32), panel_finish="paint", knob="cream", knobs=6, ink=CREAM, is_panel_on_top=True, width=342, piping=BROWN),
     "acoustic": Amp("Resonance", "wide", grille="perforated", panel=(58, 148, 192), knob="black", knobs=5, ink=(98, 207, 252), piping=SILVER, lamp=(100, 200, 255)),
     "trace": Amp("Green Line", "wide", shell=(32, 40, 35), grille="metal", cloth=(46, 58, 48), panel=(26, 32, 30), panel_finish="paint", knob="silver", knobs=11, ink=(148, 239, 90), lamp=(104, 255, 60), piping=(80, 184, 60), corners=False),
@@ -89,10 +89,10 @@ MORE_AMPS = {
     "hiwatt": Amp("HIGH WATTAGE", "wide", shell=(22, 22, 24), cloth=(62, 64, 70), thread=(34, 35, 39), panel=(18, 18, 20), panel_finish="paint", knob="black", knobs=7, piping=(236, 236, 232), ink=(244, 244, 240), has_plate=True),
     "laney": Amp("Lion Lane", "serif", shell=(26, 26, 28), cloth=(56, 58, 62), thread=(84, 86, 92), panel=(206, 208, 212), knob="black", knobs=8, piping=(220, 222, 226), ink=(246, 246, 244), lamp=(255, 80, 40), has_plate=True),
     "randall": Amp("Randalf", "brush", shell=(28, 28, 30), cloth=(44, 44, 48), thread=(66, 66, 72), panel=SILVER, knob="black", knobs=9, piping=(196, 198, 202), ink=(236, 238, 242), lamp=(255, 40, 30)),
-    "revv": Amp("REV UP", "wide", shell=(26, 26, 28), cloth=(36, 36, 39), thread=(54, 54, 59), panel=(24, 24, 27), panel_finish="paint", knob="silver", knobs=11, ink=(222, 224, 228), lamp=(180, 90, 255), has_plate=True),
+    "revv": Amp("REVUE 120", "wide", shell=(26, 26, 28), cloth=(26, 12, 44), thread=(180, 90, 255), panel=(24, 24, 27), panel_finish="paint", knob="silver", knobs=11, ink=(214, 170, 255), lamp=(180, 90, 255), has_plate=False, grille="tubes"),
     "prs": Amp("PR Songbird", "hand", shell=(28, 28, 30), cloth=(58, 58, 62), thread=(88, 88, 94), panel=(22, 22, 24), panel_finish="paint", is_panel_on_top=True, knob="black", knobs=9, piping=(150, 152, 158), ink=(232, 234, 238)),
     "lonestar": Amp("Messy Star", "serif", shell=(36, 34, 34), cloth=(166, 140, 98), thread=(96, 70, 42), panel=(32, 30, 30), panel_finish="paint", is_panel_on_top=True, knob="cream", knobs=9, piping=(210, 186, 140), ink=(70, 34, 18)),
-    "hughes": Amp("Huge Kettle", "script", shell=(30, 32, 38), grille="tubes", cloth=(10, 22, 56), thread=(70, 140, 255), panel=(196, 198, 204), knob="black", knobs=9, ink=(226, 236, 250), lamp=(70, 140, 255)),
+    "hughes": Amp("BLUE KETTLE", "plain", shell=(30, 32, 38), grille="tubes", cloth=(10, 22, 56), thread=(70, 140, 255), panel=(196, 198, 204), knob="black", knobs=9, ink=(170, 205, 255), lamp=(70, 140, 255)),
     "soldano": Amp("SOLDIER", "plain", shell=(26, 26, 27), grille="perforated", cloth=(44, 44, 47), panel=SILVER, knob="black", knobs=10, piping=(150, 152, 156), ink=(226, 228, 232)),
     "blkstar": Amp("DARK STAR", "wide", shell=(22, 22, 24), cloth=(34, 34, 37), thread=(62, 64, 70), panel=(24, 24, 26), panel_finish="paint", knob="silver", knobs=10, piping=(150, 154, 162), ink=(240, 240, 240), lamp=(120, 210, 255)),
     "matchlss": Amp("MATCHBOX", "slab", shell=(30, 30, 32), cloth=(48, 48, 52), thread=(72, 72, 78), panel=(20, 20, 22), panel_finish="paint", is_panel_on_top=True, knob="cream", knobs=7, piping=(226, 222, 210), ink=(246, 240, 222), lamp=(255, 200, 90), width=350, has_plate=True),
@@ -107,7 +107,9 @@ MORE_AMPS = {
 def draw_name(image, amp, grille):
     middle = (grille[1] + grille[3]) / 2
     if amp.has_plate or amp.grille in ("tubes", "slats"):
-        plate = (SIZE[0] / 2 - 76, middle - 16, SIZE[0] / 2 + 76, middle + 16)
+        # a small one leaves the tubes visible
+        half, tall = (76, 16) if amp.has_plate or amp.grille == "slats" else (62, 12.5)
+        plate = (SIZE[0] / 2 - half, middle - tall, SIZE[0] / 2 + half, middle + tall)
         parts.shadow(image, plate, 2)
         parts.place(image, lambda size: parts.paint(size, (24, 24, 26)), plate, 2)
         parts.edge(image, plate, 2, 150, 120)

@@ -1,6 +1,7 @@
 """Draws all skins and writes them everywhere they are used.
 
-Usage: python generate.py
+Usage: python generate.py [name ...], such as python generate.py jtm mezza
+With names only those pictures are drawn again. The others keep the fonts they were drawn with.
 Needs numpy, Pillow and the fonts listed in parts.py (Windows). The names on the skins are made up.
 """
 import base64
@@ -134,11 +135,26 @@ def build_container(folder, max_files):
     return BINARIES / folder / "skins.bin"
 
 
+def draw_some(names):
+    """only the .bin files, the EEZ Studio projects keep theirs"""
+    kinds = {"amp": amps.AMPS, "more": amps.MORE_AMPS, "pedal": pedals.PEDALS, "more pedal": pedals.MORE_PEDALS}
+    jobs = [(kind, name) for name in names for kind, skins in kinds.items() if name in skins]
+    if len(jobs) != len(names):
+        sys.exit("there is no picture with one of these names")
+    for job in jobs:
+        write_binary(job[1], draw(job))
+    build_container("16bit", MAX_FILES)
+
+
 def main():
     jobs = [("amp", name) for name in amps.AMPS] + [("pedal", name) for name in pedals.PEDALS]
     project_names = [f"skin_{n}" for n in PROJECT_NAMES] + [f"pskin_{n}" for n in PEDAL_PROJECT_NAMES]
     if len(jobs) != len(project_names):
         sys.exit("a skin has no name in the EEZ Studio projects")
+
+    if sys.argv[1:]:
+        draw_some(sys.argv[1:])
+        return
 
     with ProcessPoolExecutor(WORKERS) as pool:
         images = list(pool.map(draw, jobs))
