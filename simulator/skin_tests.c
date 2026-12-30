@@ -58,7 +58,7 @@ static void test_skin_words(void)
     check((skin_match_name("Bogner \xC3\x9C" "berschall") == AMP_SKIN_BOGNER) && (skin_match_name("Kraken VX Gain 2") == AMP_SKIN_VICTORY)
         && (skin_match_name("VH4 Ch3") == AMP_SKIN_DIEZEL) && (skin_match_name("Herbert Lead") == AMP_SKIN_DIEZEL), "more brands and models");
     check((skin_match_name("Mesa Mark IIC+") == AMP_SKIN_MESAMARKV) && (skin_match_name("JP-2C Lead") == AMP_SKIN_MESAMARKV)
-        && (skin_match_name("Mesa Lonestar") == AMP_SKIN_MESAMARKV) && (skin_match_name("Triple Rectifier") == AMP_SKIN_MESABOOGIEDUAL), "different amps of one brand");
+        && (skin_match_name("Mesa Lonestar") == AMP_SKIN_LONESTAR) && (skin_match_name("Triple Rectifier") == AMP_SKIN_MESABOOGIEDUAL), "different amps of one brand");
     check((skin_match_name("5150 Mesa 4x12 V30") == AMP_SKIN_5150) && (skin_match_name("SLO100 Bogner cab") == AMP_SKIN_SOLDANO)
         && (skin_match_name("TS9 into Fender") == AMP_SKIN_FENDERTWIN), "the amp is more important than the cabinet and the pedal");
     check((skin_match_name("Fndr Dlx CL Sweet") == AMP_SKIN_FENDERTWIN) && (skin_match_name("Mars 800 DR Bright (Amp)") == AMP_SKIN_JCM), "short names of the TONEX tones");
@@ -77,13 +77,13 @@ static void test_names_of_tonenet(void)
         {"TRCK OD50 Clean BAL CAB", AMP_SKIN_TWOROCK}, {"2Rock Trad Clean Mayer Vol 6", AMP_SKIN_TWOROCK},
         {"MTCH PHNX I Crunch2 BAL CAB", AMP_SKIN_MATCHLESS}, {"Bad Cat Cub 111 30 R", AMP_SKIN_MATCHLESS},
         {"BSTAR STJ100 CL B5 M5 T5", AMP_SKIN_BLACKSTAR}, {"ADA MP-1 Crunch", AMP_SKIN_RACK}, {"Plini NDSP", AMP_SKIN_RACK},
-        {"MRSH JT45 I Clean BAL CAB", AMP_SKIN_JCM}, {"TJ 68 Purple Plexi 1 4+", AMP_SKIN_JCM}, {"TJ 66 AC30 JMP Clean", AMP_SKIN_AC30},
+        {"MRSH JT45 I Clean BAL CAB", AMP_SKIN_JTM}, {"TJ 68 Purple Plexi 1 4+", AMP_SKIN_JCM}, {"TJ 66 AC30 JMP Clean", AMP_SKIN_AC30},
         {"SLDN SL100 OD Gain BRI CAB2", AMP_SKIN_SOLDANO}, {"CGT SolSlo100 NRL DCL", AMP_SKIN_SOLDANO},
         {"FMAN B100D II Drive BAL2 CAB", AMP_SKIN_FRIEDMANN}, {"HWTT CUT50 JU Crunch BAL CAB", AMP_SKIN_HIWATT},
-        {"FNDR TWDLX IN Clean BRI CAB", AMP_SKIN_FENDERTWEEDBIG}, {"FNDR BFDLX VIB Clean BRI CAB", AMP_SKIN_FENDERTWIN},
-        {"EV 5050III II Gain BAL CAB", AMP_SKIN_EVH}, {"EV 5050 II Gain BAL CAB", AMP_SKIN_5150},
-        {"MES MKIICP LD Lead WRM CAB3", AMP_SKIN_MESAMARKV}, {"MES TREC III Lead BAL 808 CAB2", AMP_SKIN_MESABOOGIEDUAL},
-        {"MV Lead MZero", AMP_SKIN_WHITEMODERN}, {"Fender Bassman 300", AMP_SKIN_BA500}, {"Revv Generator 120", AMP_SKIN_TONEXAMPBLACK}, {"Darkglass MT900V2 Clean [yamazo]", AMP_SKIN_DARKGLASS},
+        {"FNDR TWDLX IN Clean BRI CAB", AMP_SKIN_BASSMAN53}, {"FNDR BFDLX VIB Clean BRI CAB", AMP_SKIN_FENDERTWIN},
+        {"EV 5050III II Gain BAL CAB", AMP_SKIN_EVH}, {"EV 5050 II Gain BAL CAB", AMP_SKIN_EVH},
+        {"MES MKIICP LD Lead WRM CAB3", AMP_SKIN_MESAMARKWOOD}, {"MES TREC III Lead BAL 808 CAB2", AMP_SKIN_MESABOOGIEDUAL},
+        {"MV Lead MZero", AMP_SKIN_MEZZABARBA}, {"Fender Bassman 300", AMP_SKIN_BA500}, {"Revv Generator 120", AMP_SKIN_REVV}, {"Darkglass MT900V2 Clean [yamazo]", AMP_SKIN_DARKGLASS},
         {"Tone Hammer 500: Marked", AMP_SKIN_AGUILAR}, {"Little Mark III", AMP_SKIN_BA500}, {"GK 800RB BW  PUNKSANS", AMP_SKIN_GALLIEN},
     };
 
@@ -91,6 +91,66 @@ static void test_names_of_tonenet(void)
     {
         check(skin_match_name(names[index].name) == names[index].skin, names[index].name);
     }
+}
+
+static void test_tonenet_catalog(void)
+{
+    // ToneNET rows 59 and 78 specify Mark Wood and EVH. Other titles still use model rules.
+    check((skin_match_name("EV 5050 II Gain Test") == AMP_SKIN_5150)
+        && (skin_match_name("MES MKIICP LD Lead Test") == AMP_SKIN_MESAMARKV), "model rules outside the catalog");
+    check((skin_match_name("Perfect Marshall") == AMP_SKIN_FRIEDMANN)
+        && (skin_match_name("perfect marshall") == AMP_SKIN_JCM), "only exact titles use ToneNET corrections");
+    static const struct
+    {
+        const char* name;
+        uint8_t skin;
+        uint8_t older;
+    } additions[] = {
+        {"Silver Jubilee 2555 Test", AMP_SKIN_SILVERJUBILEE, AMP_SKIN_JCM},
+        {"Dumble ODS Test", AMP_SKIN_DUMBLE, AMP_SKIN_JBDUMBLE1},
+        {"Mezzabarba Test", AMP_SKIN_MEZZABARBA, AMP_SKIN_WHITEMODERN},
+        {"Red Marshall Test", AMP_SKIN_MARSHALLRED, AMP_SKIN_JCM},
+        {"Bassman 53 Test", AMP_SKIN_BASSMAN53, AMP_SKIN_FENDERTWEEDBIG},
+        {"ENGL Powerball Test", AMP_SKIN_ENGLPOWERBALL, AMP_SKIN_ENGL},
+        {"Tweed Champ Test", AMP_SKIN_FENDERTWEEDSMALL, AMP_SKIN_FENDERTWEEDBIG},
+        {"JB Dumble 2 Test", AMP_SKIN_JBDUMBLE2, AMP_SKIN_JBDUMBLE1},
+        {"JB Dumble 3 Test", AMP_SKIN_JBDUMBLE3, AMP_SKIN_JBDUMBLE1},
+        {"JB Twin Test", AMP_SKIN_JBFENDERTWIN, AMP_SKIN_FENDERTWIN},
+        {"AC30 Copper Test", AMP_SKIN_AC30COPPER, AMP_SKIN_AC30},
+        {"JB Marshall MK4 Test", AMP_SKIN_JBMARSHALLMK4, AMP_SKIN_JCM},
+        {"Suhr Riot Test", PEDAL_SKIN_MXRSINGLERED, PEDAL_SKIN_MXRSINGLEORANGE},
+        {"Silver Klon Test", PEDAL_SKIN_KLONSILVER, PEDAL_SKIN_KLONGOLD},
+        {"Bass Big Muff Test", PEDAL_SKIN_BIGMUFFBASS, PEDAL_SKIN_BIGMUFF},
+        {"MXR Double Black Test", PEDAL_SKIN_MXRDOUBLEBLACK, PEDAL_SKIN_MXRDOUBLEBLACK},
+        {"MXR Gold Test", PEDAL_SKIN_MXRSINGLEGOLD, PEDAL_SKIN_MXRSINGLEGOLD},
+        {"Bluesy Driver Test", PEDAL_SKIN_IBANEZDARKBLUE, PEDAL_SKIN_IBANEZDARKBLUE},
+    };
+    for (size_t i = 0; i < sizeof(additions) / sizeof(additions[0]); i++)
+    {
+        check(skin_match_name(additions[i].name) == additions[i].skin
+            && skin_get_older(additions[i].skin) == additions[i].older, additions[i].name);
+    }
+    check(skin_match_name("Fender Princeton Silver + Klon") == AMP_SKIN_SILVERFACE,
+        "a pedal after the amp does not replace it");
+    check(skin_match_name("FNDR TWDLX IN Clean Test") == AMP_SKIN_FENDERTWEEDBIG,
+        "a title outside the catalog still uses the Tweed keyword rule");
+    check((skin_match_name("Milkman Clean") == AMP_SKIN_MILKMAN)
+        && (skin_match_name("Trace Elliot Bass") == AMP_SKIN_TRACE)
+        && (skin_match_name("Acoustic 360 Bass") == AMP_SKIN_ACOUSTIC), "new amp pictures");
+    check((skin_match_name("White Plexi") == AMP_SKIN_MODERNWHITEPLEXI)
+        && (skin_match_name("Black Plexi") == AMP_SKIN_MODERNBLACKPLEXI)
+        && (skin_match_name("Mesa Mark Wood") == AMP_SKIN_MESAMARKWOOD)
+        && (skin_match_name("Jet City JCA") == AMP_SKIN_JETCITY)
+        && (skin_match_name("Hughes Triamp") == AMP_SKIN_HUGHES)
+        && (skin_match_name("Silverface") == AMP_SKIN_SILVERFACE)
+        && (skin_match_name("Hot Rod Deluxe") == AMP_SKIN_FENDERHOTROD), "restored amp pictures");
+    check((skin_get_older(AMP_SKIN_MILKMAN) == AMP_SKIN_WOODAMP)
+        && (skin_get_older(AMP_SKIN_ACOUSTIC) == AMP_SKIN_BA500)
+        && (skin_get_older(AMP_SKIN_TRACE) == AMP_SKIN_BA500), "fallbacks for older skins partitions");
+    skin_choice_set("Perfect Marshall", AMP_SKIN_AC30);
+    check(skin_choice_get("Perfect Marshall") == AMP_SKIN_AC30, "manual choice overrides ToneNET");
+    skin_choice_set("Perfect Marshall", SKIN_AUTOMATIC);
+    check(skin_choice_get("Perfect Marshall") == AMP_SKIN_FRIEDMANN, "automatic restores ToneNET");
 }
 
 static void test_typing_errors(void)
@@ -104,7 +164,8 @@ static void test_typing_errors(void)
 
 static bool is_pedal(uint8_t skin)
 {
-    return ((skin >= PEDAL_SKIN_BIGMUFF) && (skin < AMP_SKIN_BOGNER)) || (skin == PEDAL_SKIN_TONEXPEDAL);
+    return ((skin >= PEDAL_SKIN_BIGMUFF) && (skin < AMP_SKIN_BOGNER)) || (skin == PEDAL_SKIN_TONEXPEDAL)
+        || ((skin >= PEDAL_SKIN_MXRSINGLERED) && (skin <= PEDAL_SKIN_BIGMUFFBASS));
 }
 
 static void test_unknown_pedals(void)
@@ -167,7 +228,7 @@ static void test_merged_skins(void)
 
     skin_choice_load();
     skin_choice_set("My old choice", AMP_SKIN_JTM);
-    check(skin_choice_get("My old choice") == AMP_SKIN_JCM, "a choice from before the merge is kept");
+    check(skin_choice_get("My old choice") == AMP_SKIN_JTM, "a choice from before the merge is kept");
     skin_choice_clear();
 }
 
@@ -199,6 +260,7 @@ int test_skins_and_stage(void)
     test_skins();
     test_skin_words();
     test_names_of_tonenet();
+    test_tonenet_catalog();
     test_typing_errors();
     test_unknown_pedals();
     test_merged_skins();
