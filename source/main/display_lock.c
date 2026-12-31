@@ -3,6 +3,7 @@
 
 #include "lvgl.h"
 #include "display_lock.h"
+#include "display_ws349.h"
 #include "display_tool.h"
 #include "display_widgets.h"
 
@@ -42,6 +43,17 @@ void display_lock_open(lv_obj_t* screen, lv_coord_t bar_height)
     // or swiping would change the preset
     lv_obj_clear_flag(shield, LV_OBJ_FLAG_GESTURE_BUBBLE);
 
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        lv_obj_set_style_bg_color(shield, lv_color_black(), 0);
+        lv_obj_set_style_bg_opa(shield, LV_OPA_30, 0);
+        lv_obj_t* key = ws349_key(shield, 6, 118, 628, 48, "Locked. Hold to unlock", unlock_clicked);
+        lv_obj_set_style_text_color(lv_obj_get_child(key, 0), lv_color_hex(0xffc66b), 0);
+        ws349_hold_key(key, unlock_long_pressed);
+        return;
+    }
+#endif
     lv_obj_t* bar = display_create_bar(shield, LV_VER_RES - bar_height, bar_height, false);
     lv_obj_t* unlock = display_create_tool(bar, "", "Locked. Hold to unlock", 0, LV_HOR_RES, bar_height, unlock_clicked);
     lv_obj_set_style_text_font(lv_obj_get_child(unlock, 0), &ui_font_korean_24, LV_PART_MAIN);

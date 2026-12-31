@@ -79,3 +79,6 @@ figcaption { margin-top: 1.2mm; color: var(--soft); font-size: 8.8pt; }
 .tap .end { left: auto; right: -.7mm; }
 .tap .middle { left: 50%; transform: translateX(-50%); }
 .map .key { width: auto; min-width: 7.4mm; height: 7.4mm; margin: 0; padding: 0 1.4mm; transform: translate(-50%, -50%); border-color: #fff; border-radius: 1.2mm; background: #ff4d3d; color: #fff; line-height: 6.4mm; }
+
+.ws349-photo img { width: 94mm; height: 29mm; object-fit: cover; border: 0; margin: 0 auto; }
+.ws349-photo figcaption { text-align: center; }

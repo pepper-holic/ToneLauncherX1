@@ -15,9 +15,16 @@
 #include "display_setlist.h"
 #include "display_tool.h"
 #include "display_widgets.h"
+#include "display_ws349.h"
 #include "fonts/ui_fonts.h"
 
+#ifdef HAS_WS349_UI
+#define ROW_HEIGHT              (ws349_active() ? strip_y(41) : 56)
+#define LIST_TOP                (ws349_active() ? strip_y(49) : HEADER_HEIGHT)
+#else
 #define ROW_HEIGHT              56
+#define LIST_TOP                HEADER_HEIGHT
+#endif
 #define NUMBER_WIDTH            44
 #define KEY_WIDTH               52
 #define COLUMN_WIDTH            440         // of the setlist
@@ -51,6 +58,14 @@ static void show_start_button(void)
 {
     bool is_started = setlist_is_started();
 
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        display_set_text(lv_obj_get_child(start_button, 0), ui_text(is_started ? "Stop" : "Start"));
+        display_style_lit(start_button, is_started);
+        return;
+    }
+#endif
     display_tool_set_text(start_button, is_started ? LV_SYMBOL_STOP : LV_SYMBOL_PLAY, is_started ? "Stop" : "Start");
     display_tool_set_lit(start_button, is_started);
 }
@@ -131,7 +146,11 @@ static lv_obj_t* create_key(lv_obj_t* row, const char* symbol, lv_coord_t x, uin
     lv_obj_set_size(key, KEY_WIDTH, ROW_HEIGHT);
     lv_obj_set_pos(key, x, 0);
     lv_obj_add_event_cb(key, callback, LV_EVENT_CLICKED, (void*)(uintptr_t)index);
-    lv_obj_center(display_create_label(key, symbol, COLOR_SOFT));
+    lv_obj_t* label = display_create_label(key, symbol, COLOR_SOFT);
+#ifdef HAS_WS349_UI
+    if (ws349_active()) lv_obj_set_style_text_font(label, &strip_small, 0);
+#endif
+    lv_obj_center(label);
     return key;
 }
 
@@ -141,9 +160,13 @@ static void create_text(lv_obj_t* row, const char* text, lv_coord_t x, lv_coord_
 
     lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
     lv_label_set_text(label, text);
-    lv_obj_set_size(label, width, ui_font_korean_24.line_height);
-    lv_obj_set_pos(label, x, (ROW_HEIGHT - ui_font_korean_24.line_height) / 2);
-    lv_obj_set_style_text_font(label, &ui_font_korean_24, LV_PART_MAIN);
+    const lv_font_t* font = &ui_font_korean_24;
+#ifdef HAS_WS349_UI
+    if (ws349_active()) font = &strip_compact;
+#endif
+    lv_obj_set_size(label, width, font->line_height);
+    lv_obj_set_pos(label, x, (ROW_HEIGHT - font->line_height) / 2);
+    lv_obj_set_style_text_font(label, font, LV_PART_MAIN);
     lv_obj_set_style_text_color(label, lv_color_hex(color), LV_PART_MAIN);
 }
 
@@ -165,7 +188,7 @@ static lv_obj_t* create_row(lv_obj_t* column, uint8_t index, lv_coord_t width, i
 
 static lv_obj_t* create_column(lv_coord_t x, lv_coord_t width)
 {
-    lv_obj_t* column = display_create_box(overlay, x, HEADER_HEIGHT, width, LV_VER_RES - HEADER_HEIGHT);
+    lv_obj_t* column = display_create_box(overlay, x, LIST_TOP, width, LV_VER_RES - LIST_TOP);
 
     lv_obj_add_flag(column, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_scroll_dir(column, LV_DIR_VER);
@@ -200,6 +223,13 @@ static void fill_list(void)
         lv_obj_t* hint = display_create_label(list, "Tap the presets on the right\nin the order you play them.", COLOR_SOFT);
         lv_obj_set_width(hint, COLUMN_WIDTH);
         lv_obj_set_y(hint, HINT_TOP);
+#ifdef HAS_WS349_UI
+        if (ws349_active())
+        {
+            lv_obj_set_style_text_font(hint, &strip_small, 0);
+            lv_obj_center(hint);
+        }
+#endif
         lv_obj_set_style_text_align(hint, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
     }
     lv_obj_update_layout(list);
@@ -223,7 +253,11 @@ static void create_presets(void)
         lv_obj_set_style_border_width(row, 1, LV_PART_MAIN);
         lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(row, add_clicked, LV_EVENT_CLICKED, (void*)(uintptr_t)preset);
-        lv_obj_align(display_create_label(row, LV_SYMBOL_PLUS, COLOR_ACCENT), LV_ALIGN_RIGHT_MID, -SCREEN_MARGIN, 0);
+        lv_obj_t* plus = display_create_label(row, LV_SYMBOL_PLUS, COLOR_ACCENT);
+#ifdef HAS_WS349_UI
+        if (ws349_active()) lv_obj_set_style_text_font(plus, &strip_small, 0);
+#endif
+        lv_obj_align(plus, LV_ALIGN_RIGHT_MID, -SCREEN_MARGIN, 0);
     }
 }
 
@@ -240,10 +274,25 @@ void display_setlist_open(void)
     }
 
     overlay = display_create_overlay(objects.screen1);
-    display_create_header(overlay, "Setlist", close_clicked);
-    start_button = display_create_header_button(overlay, LV_SYMBOL_PLAY, "Start", HEADER_CLOSE_WIDTH, START_WIDTH, start_clicked);
-    display_create_header_button(overlay, LV_SYMBOL_TRASH, "Clear", HEADER_CLOSE_WIDTH + START_WIDTH, CLEAR_WIDTH, clear_clicked);
-    display_create_help_button(overlay, HEADER_CLOSE_WIDTH + START_WIDTH + CLEAR_WIDTH, help_clicked);
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        lv_obj_set_style_pad_all(overlay, 0, 0);
+        ws349_text(overlay, "Setlist", 12, 13, COLOR_TEXT);
+        ws349_guard_button(ws349_key(overlay, 206, 3, 58, 43, "?", help_clicked));
+        ws349_guard_button(ws349_key(overlay, 270, 3, 124, 43, "Clear", clear_clicked));
+        start_button = ws349_key(overlay, 400, 3, 124, 43, "Start", start_clicked);
+        ws349_guard_button(start_button);
+        ws349_guard_button(ws349_key(overlay, 530, 3, 104, 43, "Close", close_clicked));
+    }
+    else
+#endif
+    {
+        display_create_header(overlay, "Setlist", close_clicked);
+        start_button = display_create_header_button(overlay, LV_SYMBOL_PLAY, "Start", HEADER_CLOSE_WIDTH, START_WIDTH, start_clicked);
+        display_create_header_button(overlay, LV_SYMBOL_TRASH, "Clear", HEADER_CLOSE_WIDTH + START_WIDTH, CLEAR_WIDTH, clear_clicked);
+        display_create_help_button(overlay, HEADER_CLOSE_WIDTH + START_WIDTH + CLEAR_WIDTH, help_clicked);
+    }
     show_start_button();
 
     create_presets();

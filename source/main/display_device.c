@@ -11,6 +11,8 @@
 #include "display_tone_sync.h"
 #include "display_tool.h"
 #include "display_widgets.h"
+#include "display_ws349.h"
+#include "ui_language.h"
 #include "platform_lcd.h"
 
 #define STEP_WIDTH              80
@@ -130,6 +132,33 @@ static void add_half(lv_obj_t* pair, bool is_right, const char* text, uint32_t c
     }
 }
 
+#ifdef HAS_WS349_UI
+static void strip_device(lv_obj_t* card)
+{
+    // The strip uses a fixed SPI panel, so the WS43B pixel clock is omitted.
+    lv_obj_set_layout(card, 0);
+    lv_obj_set_size(card, LV_HOR_RES, LV_VER_RES);
+    lv_obj_set_style_bg_color(card, lv_color_hex(0x0d1012), 0);
+    lv_obj_t* title = display_create_label(card, ui_language_is_english() ? "Device settings" : "기기 설정", COLOR_TEXT);
+    lv_obj_set_style_text_font(title, &strip_small, 0);
+    lv_obj_set_pos(title, strip_x(14), strip_y(28) - strip_small.line_height/2);
+    ws349_guard_button(ws349_key(card, 526, 6, 108, 44, "Close", display_dialog_close_clicked));
+    static const char* const labels[] = {"Back Up All Tones", "Restore from Backup", "If Tones Differ",
+        "Language", "About", "Reset All Settings"};
+    static const lv_event_cb_t actions[] = {backup_clicked, restore_clicked, sync_clicked,
+        language_clicked, about_clicked, reset_clicked};
+    for (int i = 0; i < 6; ++i)
+    {
+        lv_obj_t* button = ws349_key(card, 6 + 211*(i%3), 56 + 58*(i/3), 205, 52, labels[i], actions[i]);
+        ws349_guard_button(button);
+        lv_obj_t* label = lv_obj_get_child(button, 0);
+        if (ui_language_is_english()) lv_obj_set_style_text_font(label, &strip_compact, 0);
+        else if (actions[i] == language_clicked) display_set_text(label, "언어 / Language");
+        if (actions[i] == reset_clicked) lv_obj_set_style_text_color(label, lv_color_hex(COLOR_DANGER_TEXT), 0);
+    }
+}
+#endif
+
 void display_device_open(void)
 {
     lv_obj_t* card = display_dialog_create();
@@ -139,6 +168,13 @@ void display_device_open(void)
         return;
     }
 
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        strip_device(card);
+        return;
+    }
+#endif
     saved_clock = control_get_config_item_int(CONFIG_ITEM_INT_LCD_PANEL_PIXEL_CLOCK);
     pixel_clock = saved_clock;
     lv_obj_add_event_cb(card, popup_deleted, LV_EVENT_DELETE, NULL);

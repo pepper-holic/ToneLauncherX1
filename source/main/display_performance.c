@@ -11,6 +11,7 @@
 #include "usb_comms.h"
 #include "display_korean.h"
 #include "display_lock.h"
+#include "display_ws349.h"
 #include "display_setlist.h"
 #include "display_tool.h"
 #include "display_widgets.h"
@@ -68,7 +69,11 @@ static void refresh_setlist(void)
     if (setlist_peek_next(control_get_config_item_int(CONFIG_ITEM_LOOP_AROUND), &next))
     {
         control_get_preset_name(next, text);
-        lv_label_set_text_fmt(next_label, "%s\n%s", ui_text("Next"), text);
+#ifdef HAS_WS349_UI
+        if (ws349_active()) lv_label_set_text_fmt(next_label, "%s  %s", ui_text("Next"), text);
+        else
+#endif
+            lv_label_set_text_fmt(next_label, "%s\n%s", ui_text("Next"), text);
     }
     else
     {
@@ -79,6 +84,9 @@ static void refresh_setlist(void)
 // the preset can also be changed by footswitch, MIDI or the pedal, so this follows the current state
 static void refresh(lv_timer_t* timer)
 {
+#ifdef HAS_WS349_UI
+    int previous_position = shown_position;
+#endif
     refresh_setlist();
 
     char name[MAX_PRESET_NAME_LENGTH];
@@ -86,7 +94,11 @@ static void refresh(lv_timer_t* timer)
 
     control_get_preset_name((uint8_t)control_get_current_preset_index(), name);
 
-    if ((index == shown_index) && (strcmp(name, shown_name) == 0))
+    bool unchanged = index == shown_index && strcmp(name, shown_name) == 0;
+#ifdef HAS_WS349_UI
+    if (ws349_active() && previous_position != shown_position) unchanged = false;
+#endif
+    if (unchanged)
     {
         return;
     }
@@ -95,6 +107,23 @@ static void refresh(lv_timer_t* timer)
     memcpy((void*)shown_name, (void*)name, sizeof(shown_name));
     lv_label_set_text_fmt(number_label, "%d", (int)index + usb_get_first_preset_index_for_connected_modeller());
 
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        bool playing = shown_position != NO_POSITION;
+        bool wide = strlen(lv_label_get_text(number_label)) > 2;
+        int left = wide ? 184 : 160;
+        lv_obj_set_width(number_label, strip_x(left - 98));
+        static const lv_font_t* const sizes[] = {&strip_large, &strip_small};
+        int height = strip_y(playing ? 34 : 58);
+        display_fit_text(name_label, name, sizes, 2, strip_x(544-left), height);
+        lv_obj_set_pos(name_label, strip_x(left), strip_y(6) + (height - lv_obj_get_style_height(name_label, 0))/2);
+        lv_obj_set_x(position_label, strip_x(left));
+        lv_obj_set_x(next_label, strip_x(left + 85));
+        lv_obj_set_width(next_label, strip_x(544 - left - 85));
+        return;
+    }
+#endif
     static const lv_font_t* const Fonts[] = {&ui_font_48, &ui_font_34};
     display_fit_text(name_label, name, Fonts, sizeof(Fonts) / sizeof(Fonts[0]), LV_HOR_RES - 2 * SCREEN_MARGIN, ui_font_48.line_height);
 }
@@ -166,16 +195,52 @@ bool display_performance_is_open(void)
     return overlay != NULL;
 }
 
-void display_performance_open(void)
+#ifdef HAS_WS349_UI
+static void strip_side(int x, const char* text, const char* symbol, lv_event_cb_t action)
 {
-    if (overlay != NULL)
-    {
-        return;
-    }
+    lv_obj_t* key = ws349_key(overlay, x, 6, 82, 160, text, action);
+    lv_obj_set_style_bg_color(key, lv_color_hex(0x213545), 0);
+    lv_obj_align(lv_obj_get_child(key, 0), LV_ALIGN_CENTER, 0, strip_y(22));
+    lv_obj_t* arrow = display_create_label(key, symbol, 0xdbf0ff);
+    lv_obj_set_style_text_font(arrow, &strip_large, 0);
+    lv_obj_align(arrow, LV_ALIGN_CENTER, 0, -strip_y(14));
+    ws349_guard_button(key);
+}
 
-    overlay = display_create_overlay(objects.screen1);
-    lv_obj_set_style_bg_color(overlay, lv_color_black(), LV_PART_MAIN);
+static void create_strip(void)
+{
+    lv_obj_set_style_pad_all(overlay, 0, 0);
+    lv_obj_set_style_bg_color(overlay, lv_color_hex(0x0b1013), 0);
+    strip_side(6, "Previous", LV_SYMBOL_LEFT, previous_clicked);
+    strip_side(552, "Next", LV_SYMBOL_RIGHT, next_clicked);
 
+    number_label = display_create_label(overlay, "", 0x72f2b0);
+    lv_obj_set_style_text_font(number_label, &strip_digits, 0);
+    lv_obj_set_style_text_align(number_label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_pos(number_label, strip_x(94), strip_y(35) - strip_digits.line_height/2);
+    name_label = display_create_label(overlay, "", COLOR_TEXT);
+    lv_label_set_long_mode(name_label, LV_LABEL_LONG_DOT);
+    position_label = display_create_label(overlay, "", 0x80c4f8);
+    next_label = display_create_label(overlay, "", 0xb8c9d1);
+    lv_obj_set_style_text_font(position_label, &strip_small, 0);
+    lv_obj_set_style_text_font(next_label, &strip_small, 0);
+    lv_obj_set_y(position_label, strip_y(41));
+    lv_obj_set_y(next_label, strip_y(41));
+    lv_label_set_long_mode(next_label, LV_LABEL_LONG_DOT);
+    lv_obj_set_height(next_label, strip_small.line_height);
+
+    lv_area_t area = {strip_x(94), strip_y(70), strip_x(546)-1, strip_y(116)-1};
+    display_scene_row_create(overlay, &area, SCENE_ROW_PICK);
+    setlist_button = ws349_key(overlay, 94, 122, 128, 44, "Setlist", setlist_clicked);
+    ws349_guard_button(setlist_button);
+    ws349_guard_button(ws349_key(overlay, 228, 122, 128, 44, "Lock", lock_clicked));
+    lv_obj_t* exit = ws349_key(overlay, 362, 122, 184, 44, "Hold to exit", exit_clicked);
+    ws349_hold_key(exit, exit_long_pressed);
+}
+#endif
+
+static void create_standard(void)
+{
     number_label = lv_label_create(overlay);
     lv_obj_set_style_text_font(number_label, &ui_font_digits_160, LV_PART_MAIN);
     lv_obj_set_style_text_color(number_label, lv_color_hex(COLOR_ACCENT), LV_PART_MAIN);
@@ -204,6 +269,23 @@ void display_performance_open(void)
     display_tool_add_line(display_create_icon_tool(bar, LV_SYMBOL_NEXT, "Next", SIDE_BUTTON_WIDTH + EXIT_BUTTON_WIDTH, SIDE_BUTTON_WIDTH, BUTTON_HEIGHT,
         next_clicked));
     lv_obj_add_event_cb(exit, exit_long_pressed, LV_EVENT_LONG_PRESSED, NULL);
+}
+
+void display_performance_open(void)
+{
+    if (overlay != NULL)
+    {
+        return;
+    }
+
+    overlay = display_create_overlay(objects.screen1);
+    lv_obj_set_style_bg_color(overlay, lv_color_black(), LV_PART_MAIN);
+
+#ifdef HAS_WS349_UI
+    if (ws349_active()) create_strip();
+    else
+#endif
+        create_standard();
 
     shown_index = NO_PRESET;
     shown_position = NO_POSITION - 1;

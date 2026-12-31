@@ -6761,3 +6761,9 @@ freely, subject to the following restrictions:
 
     3. This notice may not be removed or altered from any source
     distribution.
+
+==============================================================================
+Manual illustration — Waveshare ESP32-S3-Touch-LCD-3.49 V2
+manual/ws349-v2.jpg (original JPEG, displayed with reduced white margins)
+https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.49-V2/blob/d614cfca6c43daed5696f2c2b423ce04bf9266a1/docs/images/esp32-s3-touch-lcd-3.49-v2.jpg
+Waveshare, Apache License 2.0, see LICENSE.

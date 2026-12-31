@@ -111,3 +111,22 @@
 <div class="two"><figure><img src="images/knob-wide.png" alt="4.3B 확대"><figcaption>4.3B · 노브 확대</figcaption></figure><figure><img src="images/knob-compact.png" alt="3.5인치 숫자"><figcaption>3.5인치 · 숫자 표시</figcaption></figure></div>
 <p>시뮬레이터에서 같은 노브를 움직인 모습입니다. 노브를 잡고 위아래로 밀어 값을 바꿉니다. 숫자를 직접 입력하려면 손을 뗀 다음 숫자 부분을 따로 누릅니다. EQ와 Reverb에서는 점을 잡아 끌고 손을 뗀 뒤 화면을 바꾸세요.</p>
 </section>
+
+<section class="page compact" data-title="3.49인치에서 쓰기">
+<h2>부록 · Waveshare 3.49인치</h2>
+<p class="lead">ESP32-S3-Touch-LCD-3.49는 가로 640×172로 사용합니다. V1에서 화면과 터치를 확인했습니다. V2는 실기 확인 전입니다.</p>
+<figure class="ws349-photo"><img src="ws349-v2.jpg" alt="Waveshare ESP32-S3-Touch-LCD-3.49 V2 전면"><figcaption>3.49인치 V2 제품 사진 · 제조사 데모 화면 · <a href="https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.49-V2/blob/d614cfca6c43daed5696f2c2b423ce04bf9266a1/docs/images/esp32-s3-touch-lcd-3.49-v2.jpg">Waveshare</a> (Apache 2.0)</figcaption></figure>
+<p class="warn">실험용 WS349 펌웨어를 사용하세요. 4.3B용 웹 설치 페이지와 전원 배선, 3.5B용 펌웨어는 이 보드에 적용하지 마세요.</p>
+<h3>설치와 첫 실행</h3>
+<p>Linux에서 Docker를 준비하고 저장소 루트에서 <b>./build.sh --board WS349</b>를 실행합니다. 백업과 USB 설치 방법은 docs/Linux.ko.md를 참고하세요. 첫 실행에서 언어를 고릅니다.</p>
+<div class="two"><figure><img src="images/ws349-home.png" alt="메인 화면"><figcaption>그림과 이름을 좌우로 밀어 프리셋 전환</figcaption></figure><figure><img src="images/ws349-mics.png" alt="마이크 화면"><figcaption>VIR 마이크의 위치, 거리와 혼합 비율</figcaption></figure></div>
+<h3>가로 화면에서 조작하기</h3>
+<table><tr><th style="width:33mm">기능</th><th>방법</th></tr>
+<tr><td>프리셋과 메모</td><td>이름을 누르면 목록이 열립니다. 세로 스크롤이 멈춘 뒤 항목을 누르세요. 메인에서 이름을 길게 누르면 메모를 편집합니다.</td></tr>
+<tr><td>앰프 그림</td><td>그림을 눌러 화살표로 살펴보고 적용을 누르세요. 이름으로 버튼은 자동 선택으로 돌아갑니다.</td></tr>
+<tr><td>이펙트</td><td>짧게 눌러 켜거나 끄고 길게 눌러 편집합니다. 그래프와 숫자 입력창은 생략했습니다. 노브를 위아래로 끌고 EQ는 음색과 주파수를 전환합니다.</td></tr>
+<tr><td>마이크</td><td>Amp를 길게 누르고 Mics를 엽니다. Cab이 VIR일 때 마이크 이름을 눌러 종류를 바꾸고 X로 위치, Z로 거리, Blend로 두 마이크의 비율을 조절합니다.</td></tr>
+<tr><td>저장과 설정</td><td>메인의 … 에서 저장 또는 설정을 고르세요. Global에서 … → 기기 설정을 누르면 백업, 복원, 언어, 정보 등을 볼 수 있습니다.</td></tr>
+<tr><td>공연</td><td>이전·다음, Scene, Boost를 바로 누릅니다. 세트리스트 오른쪽에서 곡을 추가하고 왼쪽에서 순서를 바꿉니다. 잠금 해제나 종료는 0.7초간 누르세요.</td></tr></table>
+<p>전체 초기화와 목록 비우기는 실행 버튼을 0.7초간 누릅니다. 도중에 손을 떼면 취소됩니다. 더 자세한 조작 방법은 저장소의 docs/WS349.ko.md에 있습니다.</p>
+</section>

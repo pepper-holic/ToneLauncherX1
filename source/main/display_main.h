@@ -2,6 +2,7 @@
 #define _DISPLAY_MAIN_H
 
 #include "lvgl.h"
+#include "display_stage.h"
 
 void display_main_filter_touch(lv_indev_data_t *data);
 

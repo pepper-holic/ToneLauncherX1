@@ -10,6 +10,7 @@
 #include "display_keyboard.h"
 #include "display_main_top.h"
 #include "display_widgets.h"
+#include "display_ws349.h"
 #include "fonts/ui_fonts.h"
 
 #define DEFAULT_TEXT    "Preset Description..."
@@ -59,6 +60,21 @@ static void arrange_editor(void)
     lv_obj_set_style_pad_hor(text, EDIT_PADDING, LV_PART_MAIN);
     lv_obj_set_style_pad_ver(text, (EDIT_HEIGHT - ui_font_korean_20.line_height) / 2, LV_PART_MAIN);
     display_main_style_text(text, &ui_font_korean_20, COLOR_TEXT);
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        lv_obj_t* keyboard = objects.ui_entry_keyboard;
+        lv_obj_set_pos(keyboard, 0, strip_y(36));
+        lv_obj_set_height(keyboard, LV_VER_RES - strip_y(36));
+        lv_obj_set_style_text_font(keyboard, &strip_small, LV_PART_ITEMS);
+        lv_obj_set_style_pad_all(keyboard, 4, 0);
+        lv_obj_set_style_pad_gap(keyboard, 5, 0);
+        lv_obj_set_pos(text, 0, 0);
+        lv_obj_set_height(text, strip_y(36));
+        lv_obj_set_style_pad_ver(text, (strip_y(36) - strip_small.line_height)/2, 0);
+        display_main_style_text(text, &strip_small, COLOR_TEXT);
+    }
+#endif
     lv_obj_add_flag(text, LV_OBJ_FLAG_HIDDEN);
     lv_obj_move_foreground(text);
 }
@@ -72,6 +88,9 @@ void display_details_init(const lv_area_t* area)
     lv_label_set_text(note_label, "");
     note_area = *area;
     display_main_style_text(note_label, &ui_font_korean_20, COLOR_SOFT);
+#ifdef HAS_WS349_UI
+    if (ws349_active()) lv_obj_set_style_text_font(note_label, &strip_small, 0);
+#endif
     lv_obj_add_flag(note_label, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -90,8 +109,10 @@ static void show_note(void)
     lv_coord_t width = lv_area_get_width(&note_area);
     lv_point_t size;
 
-    lv_txt_get_size(&size, saved_text, &ui_font_korean_20, 0, 0, width, LV_TEXT_FLAG_NONE);
-    lv_coord_t height = LV_MIN(size.y, MAX_LINES * ui_font_korean_20.line_height);
+    const lv_font_t* font = lv_obj_get_style_text_font(note_label, 0);
+    lv_txt_get_size(&size, saved_text, font, 0, 0, width, LV_TEXT_FLAG_NONE);
+    lv_coord_t height = LV_MIN(size.y, MAX_LINES * font->line_height);
+    height = LV_MIN(height, lv_area_get_height(&note_area));
     lv_obj_set_pos(note_label, note_area.x1, note_area.y2 + 1 - height);
     lv_obj_set_size(note_label, width, height);
     lv_label_set_text(note_label, saved_text);

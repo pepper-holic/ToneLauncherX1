@@ -13,6 +13,7 @@
 | Waveshare ESP32-S3-Touch-LCD-4.3B | `./build.sh` | `source/build_ws43b/`, `dist/` |
 | Guition JC3248W535 | `./build.sh --board JC3248W535` | `source/build_jc3248w/` |
 | Waveshare ESP32-S3-Touch-LCD-3.5B | `./build.sh --board WS35B` | `source/build_ws35b/` |
+| [Waveshare ESP32-S3-Touch-LCD-3.49](WS349.md) | `./build.sh --board WS349` | `source/build_ws349/` |
 
 Use the web installer and release ZIP only on 4.3B. The compact boards have different pin assignments and LCD reset handling. WS35B excludes the plain 3.5. Display and touch were checked on JC3248W535 hardware. WS35B hardware testing is pending.
 
@@ -32,6 +33,8 @@ For an app-only update, the web updater chooses the next OTA slot. Writing an ap
 Save pedal presets in ToneX Editor. On the controller web page, **Backup and reset → Save** exports settings, order, notes, favorites and the setlist. Select that file under **Restore**. Make the raw backup below to keep Scenes and manual picture choices too.
 
 Disconnect the pedal and external power before flashing. For 4.3B, hold BOOT while connecting a USB data cable to the PC and release it. For JC3248W535 and WS35B use the board’s USB data port and enter download mode if needed. Keep the 4.3B screw-terminal 9 V supply away from compact boards. Verify host power for the pedal against the exact board revision before connecting it.
+
+**WS349 download mode** — Hold BOOT, press and release RESET, then release BOOT after about two seconds. Check the port again below. The serial port may disappear when the app takes over USB for the pedal. In the backup example, set `OUT=source/build_ws349`.
 
 ```bash
 ls -l /dev/serial/by-id/
@@ -69,6 +72,9 @@ Run **one** matching line. The script rebuilds and writes the bootloader, partit
 | WS43B | `./build.sh flash "$PORT"` |
 | JC3248W535 | `./build.sh --board JC3248W535 flash "$PORT"` |
 | WS35B | `./build.sh --board WS35B flash "$PORT"` |
+| WS349 | `./build.sh --board WS349 flash "$PORT"` |
+
+**WS349** runs in landscape at 640×172. See [first boot and controls](WS349.md) for language selection, presets, knobs and microphones.
 
 After verification and reboot, check the screen, touch, a saved Scene and the picture list. For connection errors close serial monitors and check the data cable, port and permissions. For a blank screen recheck the model and build target, enter download mode and reflash a known working build for that board.
 

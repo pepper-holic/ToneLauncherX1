@@ -6,6 +6,7 @@
 #include <string.h>
 #include "lvgl.h"
 #include "screens.h"
+#include "actions.h"
 #include "control.h"
 #include "display_help.h"
 #include "display_main.h"
@@ -23,6 +24,7 @@
 #include "display_stage.h"
 #include "display_tool.h"
 #include "display_widgets.h"
+#include "display_ws349.h"
 #include "fonts/ui_fonts.h"
 #include "images/ui_images.h"
 
@@ -224,6 +226,11 @@ static void draw_chain(lv_event_t* e)
 }
 
 // A tap switches the effect, holding opens its settings. The EQ is always on, so a tap opens it as well
+static void display_main_stage_event(tStageId id, lv_event_code_t code)
+{
+    lv_event_send(get_icon(id), (id == STAGE_EQ) ? LV_EVENT_LONG_PRESSED : code, NULL);
+}
+
 static void chain_touched(lv_event_t* e)
 {
     lv_event_code_t code = lv_event_get_code(e);
@@ -241,8 +248,7 @@ static void chain_touched(lv_event_t* e)
         return;
     }
 
-    tStageId id = shown.order[get_pressed_place()];
-    lv_event_send(get_icon(id), (id == STAGE_EQ) ? LV_EVENT_LONG_PRESSED : code, NULL);
+    display_main_stage_event(shown.order[get_pressed_place()], code);
 }
 
 static void chain_released(lv_event_t* e)
@@ -252,8 +258,8 @@ static void chain_released(lv_event_t* e)
 
 // Logical 800x480 coordinates. Ignore small finger jitter, then leave a
 // dead zone between a cancelled tap and a deliberate preset change.
-#define PICTURE_TAP_SLOP 12
-#define PICTURE_SWIPE_DISTANCE 36
+#define PRESET_TAP_SLOP 12
+#define PRESET_SWIPE_DISTANCE 36
 #define TOUCH_RELEASE_MS 80
 
 // AXS15231B can report one tap as multiple contacts. A button may have
@@ -326,16 +332,46 @@ static bool filter_recontact(const lv_indev_data_t *data)
     return false;
 }
 
+#ifdef HAS_WS349_UI
+#define NAME_RELEASE_MS 120
+static bool name_gap;
+#endif
+
 // Bridge gaps in AXS15231B samples while the original control owns the touch.
 void display_main_filter_touch(lv_indev_data_t *data)
 {
     static uint32_t last_contact;
     static lv_point_t last_point;
+#ifdef HAS_WS349_UI
+    if (ws349_active()) ws349_button_touch(data);
+#endif
     if (filter_recontact(data))
     {
         data->state = LV_INDEV_STATE_RELEASED;
         return;
     }
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        static uint32_t gap_start;
+        ws349_list_touch(data);
+        // A contact split before or after a swipe can look like a separate
+        // tap on the same heading. Keep ownership until a stable release.
+        if (data->state == LV_INDEV_STATE_RELEASED && objects.ui_preset_heading_label &&
+            lv_obj_has_state(objects.ui_preset_heading_label, LV_STATE_PRESSED))
+        {
+            if (!name_gap) gap_start = lv_tick_get();
+            name_gap = lv_tick_elaps(gap_start) < NAME_RELEASE_MS;
+            if (name_gap)
+            {
+                data->point = last_point;
+                data->state = LV_INDEV_STATE_PRESSED;
+                return;
+            }
+        }
+        else name_gap = false;
+    }
+#endif
     display_skin_list_filter_touch(data);
     if (data->state == LV_INDEV_STATE_PRESSED)
     {
@@ -344,6 +380,9 @@ void display_main_filter_touch(lv_indev_data_t *data)
     }
     else if (lv_tick_elaps(last_contact) < TOUCH_RELEASE_MS &&
              ((objects.ui_skins && lv_obj_has_state(objects.ui_skins, LV_STATE_PRESSED)) ||
+#ifdef HAS_WS349_UI
+              ws349_turning() ||
+#endif
               display_knob_zoom_filter_gaps() || display_eq_is_dragging() || display_reverb_is_dragging()))
     {
         data->point = last_point;
@@ -351,7 +390,7 @@ void display_main_filter_touch(lv_indev_data_t *data)
     }
 }
 
-static void picture_touched(lv_event_t* e)
+static void preset_touched(lv_event_t* e)
 {
     static lv_point_t start;
     static bool moved, switched;
@@ -365,12 +404,27 @@ static void picture_touched(lv_event_t* e)
         return;
     }
 
+#ifdef HAS_WS349_UI
+    // Waiting for a stable release must not turn a tap into a hold.
+    if (code == LV_EVENT_PRESSING && name_gap)
+        lv_indev_reset_long_press(lv_indev_get_act());
+#endif
     int dx = point.x - start.x;
     int dy = point.y - start.y;
-    if (abs(dx) > PICTURE_TAP_SLOP || abs(dy) > PICTURE_TAP_SLOP)
+    if (abs(dx) > PRESET_TAP_SLOP || abs(dy) > PRESET_TAP_SLOP)
         moved = true;
 
-    if (!switched && abs(dx) >= PICTURE_SWIPE_DISTANCE && abs(dx) > abs(dy))
+    if (code == LV_EVENT_LONG_PRESSED)
+    {
+        if (!moved)
+        {
+            moved = switched = true;
+            action_enable_skin_edit(e);
+        }
+        return;
+    }
+
+    if (!switched && abs(dx) >= PRESET_SWIPE_DISTANCE && abs(dx) > abs(dy))
     {
         switched = true;
         if (dx < 0)
@@ -380,8 +434,21 @@ static void picture_touched(lv_event_t* e)
     }
     else if (code == LV_EVENT_SHORT_CLICKED && !moved)
     {
-        display_skin_list_open();
+        if (lv_event_get_target(e) == objects.ui_preset_heading_label)
+            display_preset_list_open();
+        else
+            display_skin_list_open();
     }
+}
+
+static void bind_preset_swipe(lv_obj_t* target)
+{
+    // Keep the gesture on its starting control and out of the parent.
+    lv_obj_clear_flag(target, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_GESTURE_BUBBLE);
+    lv_obj_add_flag(target, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_PRESS_LOCK);
+    lv_obj_add_event_cb(target, preset_touched, LV_EVENT_PRESSING, NULL);
+    lv_obj_add_event_cb(target, preset_touched, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_event_cb(target, preset_touched, LV_EVENT_SHORT_CLICKED, NULL);
 }
 
 static void list_clicked(lv_event_t* e)
@@ -414,18 +481,16 @@ static void arrange_preset(void)
     lv_obj_set_pos(objects.ui_skins, SCREEN_MARGIN, ROW_TOP);
     lv_obj_set_size(objects.ui_skins, SKIN_WIDTH, ROW_HEIGHT);
     lv_obj_set_pos(objects.ui_skin_image, 0, 0);
-    // Handle the swipe here so the parent cannot change presets a second time.
-    lv_obj_clear_flag(objects.ui_skins, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_GESTURE_BUBBLE);
-    lv_obj_add_flag(objects.ui_skins, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_PRESS_LOCK);
-    lv_obj_add_event_cb(objects.ui_skins, picture_touched, LV_EVENT_PRESSING, NULL);
-    lv_obj_add_event_cb(objects.ui_skins, picture_touched, LV_EVENT_PRESSED, NULL);
-    lv_obj_add_event_cb(objects.ui_skins, picture_touched, LV_EVENT_SHORT_CLICKED, NULL);
+    bind_preset_swipe(objects.ui_skins);
 
     // stays where it can be held to edit, but its text is shown in two parts
     lv_obj_set_pos(objects.ui_preset_heading_label, WINDOW_LEFT, ROW_TOP);
     lv_obj_set_size(objects.ui_preset_heading_label, WINDOW_WIDTH, ROW_HEIGHT);
     lv_obj_set_style_text_opa(objects.ui_preset_heading_label, LV_OPA_TRANSP, LV_PART_MAIN);
 
+#ifdef HAS_WS349_UI
+    if (ws349_active()) return;
+#endif
     lv_obj_t* window = display_create_box(objects.ui_touch_gesture_container, WINDOW_LEFT, ROW_TOP, WINDOW_WIDTH, ROW_HEIGHT);
     display_style_sunken(window);
 
@@ -495,6 +560,21 @@ static void create_buttons(void)
 
 void display_main_init(void)
 {
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        arrange_preset();
+        ws349_main_init();
+        lv_obj_t* heading = objects.ui_preset_heading_label;
+        // A slow swipe must not trigger the generated hold-to-edit action.
+        lv_obj_remove_event_cb(heading, action_enable_skin_edit);
+        bind_preset_swipe(heading);
+        lv_obj_add_event_cb(heading, preset_touched, LV_EVENT_LONG_PRESSED, NULL);
+        lv_obj_move_foreground(objects.ui_debug_text_area);
+        lv_obj_move_foreground(objects.ui_entry_keyboard);
+        return;
+    }
+#endif
     display_skin_tile(objects.screen1, &ui_img_leather);
     display_main_top_init();
     arrange_preset();

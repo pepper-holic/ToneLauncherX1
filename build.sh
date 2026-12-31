@@ -6,8 +6,8 @@ cd "$(dirname "$0")"
 board=WS43B
 if [[ ${1:-} == --board ]]; then
     case ${2:-} in
-        WS43B|WS35B|JC3248W535) board=$2 ;;
-        *) echo "Expected --board WS43B, WS35B or JC3248W535" >&2; exit 2 ;;
+        WS43B|WS35B|WS349|JC3248W535) board=$2 ;;
+        *) echo "Expected --board WS43B, WS35B, WS349 or JC3248W535" >&2; exit 2 ;;
     esac
     shift 2
 fi
@@ -21,7 +21,7 @@ if [[ $# == 2 && $1 == flash ]]; then
     fi
     device=(--device "$port" --group-add "$(stat -c %g "$port")" --env "ESPPORT=$port")
 elif [[ $# != 0 ]]; then
-    echo "Usage: $0 [--board WS43B|WS35B|JC3248W535] [flash /dev/ttyACM0]" >&2
+    echo "Usage: $0 [--board WS43B|WS35B|WS349|JC3248W535] [flash /dev/ttyACM0]" >&2
     exit 2
 fi
 
@@ -34,6 +34,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
         case "$IDF_PRESET" in
             WS43B) (cd /project && python release.py) ;;
             WS35B) out=build_ws35b ;;
+            WS349) out=build_ws349 ;;
             JC3248W535) out=build_jc3248w ;;
         esac
         if [[ -n ${out:-} ]]; then

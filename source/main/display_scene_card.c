@@ -6,6 +6,7 @@
 #include "display_scene_card.h"
 #include "display_stage.h"
 #include "display_widgets.h"
+#include "display_ws349.h"
 
 #define CHIPS_HEIGHT            90          // from here on there are signs of the effects at the lower edge
 #define CHIP_HEIGHT             22
@@ -56,7 +57,11 @@ static void create_chips(tSceneCard* card, lv_coord_t width, lv_coord_t height)
 void display_scene_card_create(tSceneCard* card, lv_obj_t* parent, const char* name, lv_coord_t x, lv_coord_t width, lv_coord_t height,
     bool has_effects)
 {
-    bool has_chips = has_effects && (height >= CHIPS_HEIGHT);
+    bool strip = false;
+#ifdef HAS_WS349_UI
+    strip = ws349_active() && height >= strip_y(100);
+#endif
+    bool has_chips = has_effects && (height >= CHIPS_HEIGHT) && !strip;
     lv_coord_t head_height = has_chips ? height - CHIP_HEIGHT - 2 * CHIP_MARGIN : height;
 
     *card = (tSceneCard){0};
@@ -79,6 +84,15 @@ void display_scene_card_create(tSceneCard* card, lv_obj_t* parent, const char* n
     card->status = display_create_label(card->box, "", COLOR_SOFT);
     lv_obj_set_style_text_font(card->status, &ui_font_korean_20, LV_PART_MAIN);
     lv_obj_align(card->status, LV_ALIGN_TOP_MID, 0, head_height / 2 + 3);
+#ifdef HAS_WS349_UI
+    if (strip)
+    {
+        lv_obj_set_style_text_font(card->name, &strip_large, 0);
+        lv_obj_set_style_text_font(card->status, &strip_small, 0);
+        lv_obj_align(card->name, LV_ALIGN_CENTER, 0, -strip_y(15));
+        lv_obj_align(card->status, LV_ALIGN_CENTER, 0, strip_y(19));
+    }
+#endif
     if (has_chips)
     {
         create_chips(card, width, height);

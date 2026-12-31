@@ -18,6 +18,7 @@
 #include "display_scene_card.h"
 #include "display_scene_row.h"
 #include "display_stage.h"
+#include "display_ws349.h"
 #include "display_widgets.h"
 
 #define KEY_COUNT               (TONE_SCENE_COUNT + 1)
@@ -65,6 +66,27 @@ static uint32_t get_effects(const float* values)
     return effects;
 }
 
+#ifdef HAS_WS349_UI
+static void show_strip_row(tRow* row, uint16_t preset, int current)
+{
+    int count = row->kind == SCENE_ROW_SAVE ? TONE_SCENE_COUNT : KEY_COUNT;
+    for (int i = 0; i < count; ++i)
+    {
+        tSceneCard* card = &row->cards[i];
+        bool boost = i == BOOST_KEY;
+        bool lit = boost ? solo_boost_is_on() : i == current;
+        bool saved = boost || tone_scenes_is_saved(preset, i);
+        uint32_t color = boost ? (lit ? 0xffbe57 : 0x352e24) :
+                         lit ? 0x73efb0 : saved ? 0x232c31 : 0x171e22;
+        if (lv_obj_get_style_bg_color(card->box, 0).full == lv_color_hex(color).full) continue;
+        uint32_t ink = lit ? 0x092317 : boost ? 0xffc66b : saved ? COLOR_TEXT : 0x929fa8;
+        lv_obj_set_style_bg_color(card->box, lv_color_hex(color), 0);
+        lv_obj_set_style_text_color(card->name, lv_color_hex(ink), 0);
+        if (boost) display_set_text(card->name, lit ? "Boost ON" : "Boost");
+    }
+}
+#endif
+
 static void show_scene(tRow* row, uint16_t preset, uint8_t scene, bool is_current, bool is_changed)
 {
     static float values[TONEX_PARAM_LAST];      // too large for the stack
@@ -99,6 +121,13 @@ static void refresh_row(tRow* row)
     bool is_changed;
     int current = tone_scenes_get_current(preset, &is_changed);
 
+#ifdef HAS_WS349_UI
+    if (ws349_active() && row->kind != SCENE_ROW_EDIT)
+    {
+        show_strip_row(row, preset, current);
+        return;
+    }
+#endif
     row->changed_count = is_changed ? LV_MIN(row->changed_count + 1, CHANGED_DELAY) : 0;
     is_changed = row->changed_count >= CHANGED_DELAY;
     for (uint8_t scene = 0; scene < TONE_SCENE_COUNT; scene++)
@@ -255,7 +284,25 @@ static void create_card(tRow* row, lv_obj_t* parent, uint8_t index, const char* 
     tSceneCard* card = &row->cards[index];
     bool can_hold = row->kind == SCENE_ROW_EDIT;
 
-    display_scene_card_create(card, parent, text, index * (width + KEY_GAP), width, height, index != BOOST_KEY);
+#ifdef HAS_WS349_UI
+    if (ws349_active() && row->kind != SCENE_ROW_EDIT)
+    {
+        // One line leaves the whole card available as a touch target.
+        card->box = display_create_box(parent, index * (width + KEY_GAP), 0, width, height);
+        lv_obj_add_flag(card->box, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_style_bg_opa(card->box, LV_OPA_COVER, 0);
+        lv_obj_set_style_radius(card->box, 9, 0);
+        lv_obj_set_style_bg_color(card->box, lv_color_hex(0x455460), LV_STATE_PRESSED);
+        card->name = display_create_label(card->box, text, COLOR_TEXT);
+        lv_obj_set_style_text_font(card->name, &strip_small, 0);
+        lv_obj_center(card->name);
+        ws349_guard_button(card->box);
+    }
+    else
+#endif
+    {
+        display_scene_card_create(card, parent, text, index * (width + KEY_GAP), width, height, index != BOOST_KEY);
+    }
     lv_obj_set_user_data(card->box, (void*)(uintptr_t)index);
     lv_obj_add_event_cb(card->box, key_pressed, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(card->box, key_clicked, can_hold ? LV_EVENT_SHORT_CLICKED : LV_EVENT_CLICKED, row);

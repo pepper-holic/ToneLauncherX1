@@ -53,6 +53,11 @@ static const tStage Stages[STAGE_COUNT] =
     [STAGE_GLOBAL] = {"Global", FINISH_GLOBAL, COLOR_GLOBAL, LAMP_NONE, NULL},
 };
 
+lv_obj_t* display_stage_enable_switch(tStageId id)
+{
+    return Stages[id].enable_switch ? *Stages[id].enable_switch : NULL;
+}
+
 bool display_stage_is_on(tStageId id)
 {
     switch (Stages[id].lamp)

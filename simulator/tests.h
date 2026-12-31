@@ -1,6 +1,7 @@
 #pragma once
 #include <stdint.h>
 // Each returns the number of failures. Some need the state that the one before leaves, so the order matters
+int test_ws349(const char* directory);
 int test_main(const char* directory);
 int test_save(const char* directory);
 int test_presets(const char* directory);

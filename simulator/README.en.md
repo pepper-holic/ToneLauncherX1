@@ -27,11 +27,27 @@ Preview either 3.5-inch board on Linux with the matching command below. The simu
 ./simulator/build/simulator --board WS35B
 ```
 
+### Waveshare 3.49-inch preview
+
+The [WS349 controls](../docs/WS349.md) use a 640×172 landscape window. Drag the picture or preset name sideways, hold an effect to edit it, drag knobs vertically and move microphone sliders horizontally.
+
+```bash
+./simulator/build/simulator --board WS349
+```
+
+Run the Korean and English tests separately. Saved BMPs use the 800×480 LVGL framebuffer. Resize them to exactly 640×172 to see the panel proportions. Check LCD startup, V1/V2 detection and physical touch on hardware.
+
+```bash
+ctest --test-dir simulator/build -R '^ui_ws349$' --output-on-failure
+mkdir -p simulator/build/ws349-en
+./simulator/build/simulator --test-ws349 simulator/build/ws349-en --english
+```
+
 After editing C files, repeat the build command. Run the configure command again after adding files to the generated UI. Reduce the parallel job count on machines with limited RAM.
 
 ## Test without a display
 
-CTest sets the working directory and runs ten suites without opening a window. After a firmware build has fetched the JSON parser, generator and jsmn under `source/managed_components/`, repeat the CMake configure and build commands to include the optional suite `control_tests`.
+CTest sets the working directory and runs the default suites without opening a window. After a firmware build has fetched the JSON parser, generator and jsmn under `source/managed_components/`, repeat the CMake configure and build commands to include the optional suite `control_tests`.
 
 ```bash
 ctest --test-dir simulator/build --output-on-failure -j 6
@@ -49,6 +65,7 @@ ctest --test-dir simulator/build --output-on-failure -j 6
 | `control_tests` (optional) | Settings, presets, setlists, web backup restore, footswitches and MIDI |
 | `ui` | Ordered touch interactions, layout and screenshots in `simulator/build/pictures/` |
 | `ui_compact` | Numeric knob feedback, graph drags and interrupted touches across screen changes |
+| `ui_ws349` | Landscape controls, swipes, knobs, VIR mics, performance mode, dialogs, About and notes |
 | `personas` | Five simulated users with reproducible input sequences |
 
 ### Before opening a pull request
@@ -56,7 +73,7 @@ ctest --test-dir simulator/build --output-on-failure -j 6
 Start with the affected suites and finish with the full CTest run. `module_tests` checks manual picture choices, normalization, Friedman and 808 matches. `ui_compact` simulates brief touch interruptions across screen changes.
 
 ```bash
-ctest --test-dir simulator/build -R '^(module_tests|ui_compact|ui)$' --output-on-failure
+ctest --test-dir simulator/build -R '^(module_tests|ui_compact|ui_ws349|ui)$' --output-on-failure
 ```
 
 Compare the [standard](../manual/images_english/knob-wide.png) and [compact](../manual/images_english/knob-compact.png) views in LVGL coordinates. On hardware, drag a knob down across another button and check that it stays inactive. Drag a graph point, release, then switch screens. Report the board and hardware checks in the PR.

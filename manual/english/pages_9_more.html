@@ -111,3 +111,22 @@
 <div class="two"><figure><img src="images/knob-wide.png" alt="Large knob"><figcaption>4.3B · enlarged knob</figcaption></figure><figure><img src="images/knob-compact.png" alt="Value"><figcaption>3.5-inch · numeric feedback</figcaption></figure></div>
 <p>These simulator views show the same knob. Drag up or down to adjust it. To enter a number, lift your finger and tap the value separately. In EQ and Reverb, drag a point and lift your finger before switching screens.</p>
 </section>
+
+<section class="page compact" data-title="3.49-inch controls">
+<h2>Appendix · Waveshare 3.49-inch</h2>
+<p class="lead">The ESP32-S3-Touch-LCD-3.49 runs in landscape at 640×172. Display and touch were checked on V1. V2 hardware testing is pending.</p>
+<figure class="ws349-photo"><img src="ws349-v2.jpg" alt="Front of the Waveshare ESP32-S3-Touch-LCD-3.49 V2"><figcaption>3.49-inch V2 product photo · Manufacturer demo screen · <a href="https://github.com/waveshareteam/ESP32-S3-Touch-LCD-3.49-V2/blob/d614cfca6c43daed5696f2c2b423ce04bf9266a1/docs/images/esp32-s3-touch-lcd-3.49-v2.jpg">Waveshare</a> (Apache 2.0)</figcaption></figure>
+<p class="warn">Use the experimental WS349 build. The 4.3B installer and power wiring and the 3.5B firmware are incompatible with this board.</p>
+<h3>Installation and first boot</h3>
+<p>With Docker on Linux, run <b>./build.sh --board WS349</b> at the repository root. Follow docs/Linux.md for backup and USB installation. Choose a language on first boot.</p>
+<div class="two"><figure><img src="images/ws349-home.png" alt="Home screen"><figcaption>Swipe the picture or name to switch presets</figcaption></figure><figure><img src="images/ws349-mics.png" alt="Microphones"><figcaption>VIR microphone positions and balance</figcaption></figure></div>
+<h3>Landscape controls</h3>
+<table><tr><th style="width:33mm">Task</th><th>Action</th></tr>
+<tr><td>Presets and notes</td><td>Tap the name to open the list. Scroll vertically and tap a row once it stops. Hold the name on the home screen to edit a note.</td></tr>
+<tr><td>Artwork</td><td>Tap the picture, browse with the arrows and tap Apply. Tap By name to resume automatic selection.</td></tr>
+<tr><td>Effects</td><td>Tap to toggle or hold to edit. Drag knobs vertically. Switch between Tone and Freq in EQ. Graph editing and numeric entry are unavailable.</td></tr>
+<tr><td>Microphones</td><td>Hold Amp and open Mics. With a VIR cabinet, tap each mic name to change type. Adjust X for position, Z for distance and Blend for balance.</td></tr>
+<tr><td>Save and settings</td><td>Open … on the home screen for Save or Settings. In Global, tap … → Device settings for backup, restore, language and About.</td></tr>
+<tr><td>Perform</td><td>Tap Previous, Next, a Scene or Boost. In Setlist, add songs on the right and reorder them on the left. Hold for 0.7 seconds to unlock or exit.</td></tr></table>
+<p>Hold the action button for 0.7 seconds to reset all settings or clear the setlist. Release early to cancel. See docs/WS349.md in the repository for more controls.</p>
+</section>

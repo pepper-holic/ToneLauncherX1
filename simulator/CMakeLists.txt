@@ -8,9 +8,9 @@ set(UI ${SRC}/main/ui_generated_800x480land)
 file(GLOB_RECURSE LVGL_SOURCES ${SRC}/components/lvgl__lvgl/src/*.c)
 file(GLOB UI_SOURCES ${UI}/*.c)
 
-add_executable(simulator skin_partition.c ${SRC}/main/skin_image.c main.c test_tools.c test_main.c test_save.c test_presets.c test_stage.c test_knobs.c test_settings.c test_features.c test_robust.c test_personas.c manual_shots.c fake_controller.c fake_main_screen.c
+add_executable(simulator skin_partition.c ${SRC}/main/skin_image.c main.c test_ws349.c test_tools.c test_main.c test_save.c test_presets.c test_stage.c test_knobs.c test_settings.c test_features.c test_robust.c test_personas.c manual_shots.c fake_controller.c fake_main_screen.c
     ${SRC}/main/display_menu.c ${SRC}/main/display_notice.c ${SRC}/main/display_widgets.c ${SRC}/main/display_tool.c ${SRC}/main/display_scene_card.c ${SRC}/main/display_scene_row.c ${SRC}/main/display_save.c
-    ${SRC}/main/display_korean.c ${SRC}/main/display_preset_list.c ${SRC}/main/display_performance.c ${SRC}/main/display_setlist.c ${SRC}/main/display_lock.c ${SRC}/main/display_language.c ${SRC}/main/display_device.c ${SRC}/main/display_reset.c ${SRC}/main/display_details.c ${SRC}/main/display_keyboard.c ${SRC}/main/hangul_input.c ${SRC}/main/display_case.c ${SRC}/main/ui_language.c ${SRC}/main/setlist.c
+    ${SRC}/main/display_korean.c ${SRC}/main/display_preset_list.c ${SRC}/main/display_performance.c ${SRC}/main/display_setlist.c ${SRC}/main/display_lock.c ${SRC}/main/display_language.c ${SRC}/main/display_ws349.c ${SRC}/main/display_ws349_knobs.c ${SRC}/main/display_device.c ${SRC}/main/display_reset.c ${SRC}/main/display_details.c ${SRC}/main/display_keyboard.c ${SRC}/main/hangul_input.c ${SRC}/main/display_case.c ${SRC}/main/ui_language.c ${SRC}/main/setlist.c
     ${SRC}/main/display_dialog.c ${SRC}/main/display_cabinet.c ${SRC}/main/display_mic_field.c ${SRC}/main/display_mic_icon.c ${SRC}/main/display_speaker.c ${SRC}/main/mic_perspective.c ${SRC}/main/display_backup.c
     ${SRC}/main/tone_scenes.c ${SRC}/main/tone_memory.c ${SRC}/main/event_log.c ${SRC}/main/display_tone_sync.c ${SRC}/main/solo_boost.c ${SRC}/main/cabinet_choice.c fake_nvs.c ${SRC}/main/display_param.c ${SRC}/main/display_plate.c ${SRC}/main/display_slider.c ${SRC}/main/display_dial.c ${SRC}/main/display_knobs.c ${SRC}/main/display_knob_zoom.c ${SRC}/main/display_knob_tap.c ${SRC}/main/display_toggle.c
     ${SRC}/main/display_skin.c ${SRC}/main/display_front.c ${SRC}/main/display_chain.c ${SRC}/main/display_stage.c ${SRC}/main/display_main.c ${SRC}/main/display_skin_list.c ${SRC}/main/display_skin_tabs.c ${SRC}/main/skin_merge.c ${SRC}/main/skin_order.c ${SRC}/main/display_help.c ${SRC}/main/display_help_korean.c ${SRC}/main/display_help_english.c ${SRC}/main/display_eq.c ${SRC}/main/display_dynamics.c ${SRC}/main/display_echo.c ${SRC}/main/display_echo_graph.c ${SRC}/main/note_time.c ${SRC}/main/display_value_box.c ${SRC}/main/display_eq_graph.c ${SRC}/main/display_graph_tag.c ${SRC}/main/eq_curve.c ${SRC}/main/display_main_top.c ${SRC}/main/tone_backup.c ${SRC}/main/tone_origin.c ${SRC}/main/images/ui_images.c
@@ -93,7 +93,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/numeric")
     add_test(NAME ui_compact COMMAND simulator --test-compact "${CMAKE_CURRENT_BINARY_DIR}/numeric")
     add_test(NAME personas COMMAND simulator --personas 1)
-    set_tests_properties(ui ui_compact personas PROPERTIES WORKING_DIRECTORY "${SRC}/..")
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/ws349")
+    add_test(NAME ui_ws349 COMMAND simulator --test-ws349 "${CMAKE_CURRENT_BINARY_DIR}/ws349")
+    set_tests_properties(ui ui_compact ui_ws349 personas PROPERTIES WORKING_DIRECTORY "${SRC}/..")
     # mallinfo2 counts glibc's per-thread freelist as live allocations.
     # Keep the heap-growth assertion independent of the order of UI tests.
     set_tests_properties(ui ui_compact PROPERTIES ENVIRONMENT "GLIBC_TUNABLES=glibc.malloc.tcache_count=0")
