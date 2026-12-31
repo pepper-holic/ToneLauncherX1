@@ -35,7 +35,7 @@ Resolutions are in landscape orientation.
 | [Waveshare ESP32-S3-Touch-LCD-3.5B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5B) | 480×320 | Experimental · [web installer](https://youlsa.github.io/ToneLauncherX1/ws35b/) by youlsa · build and simulator checked · hardware pending |
 | [Waveshare ESP32-S3-Touch-LCD-3.49](docs/WS349.md) | 640×172 | Experimental · [web installer](https://youlsa.github.io/ToneLauncherX1/) by youlsa · V1 display and touch checked · V2 hardware pending |
 
-For **3.5-inch and 3.49-inch boards**, use the web installers in the table, or build with the [Linux board guide](docs/Linux.md). The wiring diagram, install page and release ZIP below are for **4.3B**. Keep the 4.3B 9 V wiring away from the compact boards.
+For **3.5-inch and 3.49-inch boards**, use the web installers in the table, or build with the [Linux board guide](docs/Linux.md). Those installers may be a version behind this repository. The wiring diagram, install page and release ZIP below are for **4.3B**. Keep the 4.3B 9 V wiring away from the compact boards.
 
 ## What you need (4.3B)
 
@@ -59,7 +59,7 @@ The board powers the pedal, so the pedal needs no supply of its own. The sound n
 
 ## Install
 
-**4.3B only.** For a compact model, use the [Linux guide](docs/Linux.md).
+**4.3B only.** For a compact model, use its web installer under [Supported boards](#supported-boards) or the [Linux guide](docs/Linux.md).
 
 You need a computer with Chrome or Edge, and no other program.
 

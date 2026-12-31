@@ -21,7 +21,7 @@ Use the web installer and release ZIP only on 4.3B. The compact boards have diff
 
 | Goal | Method | Effect |
 |---|---|---|
-| First installation | 4.3B installer or USB commands below | Old firmware data may be incompatible |
+| First installation | [Web installer for your board](../README.md#supported-boards) or USB commands below | Old firmware data may be incompatible |
 | Fresh merged image | `first_install.bin` from the 4.3B ZIP or a compact build | Writes from offset zero including gaps and can overwrite settings |
 | App only | On the device web page, open Firmware and about and choose the matching `TonexController.bin` or the 4.3B ZIP’s `update.bin` | Keeps settings and Scenes. Artwork stays unchanged |
 | App and artwork | 4.3B web **Update** or USB commands below | Includes `source/skin_images/16bit/skins.bin` |

@@ -35,7 +35,7 @@ Tone Model 추가(ToneX Editor 사용)와 소리 처리는 지원하지 않습�
 | [Waveshare ESP32-S3-Touch-LCD-3.5B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5B) | 480×320 | 실험용 · [웹 설치](https://youlsa.github.io/ToneLauncherX1/ws35b/) (youlsa님 제공) · 빌드와 시뮬레이터 확인 · 실기 확인 전 |
 | [Waveshare ESP32-S3-Touch-LCD-3.49](docs/WS349.ko.md) | 640×172 | 실험용 · [웹 설치](https://youlsa.github.io/ToneLauncherX1/) (youlsa님 제공) · V1 화면과 터치 확인 · V2 실기 확인 전 |
 
-**3.5인치와 3.49인치**는 위 표의 웹 설치를 사용하거나 [보드별 Linux 설치 안내](docs/Linux.ko.md)를 따라 직접 빌드합니다. 아래 전원 연결도, 설치 페이지와 배포 ZIP은 **4.3B용**입니다. 소형 보드에 4.3B의 9 V 배선을 적용하지 마세요.
+**3.5인치와 3.49인치**는 위 표의 웹 설치를 사용하거나 [보드별 Linux 설치 안내](docs/Linux.ko.md)를 따라 직접 빌드합니다. 웹 설치의 버전은 이 저장소보다 늦을 수 있습니다. 아래 전원 연결도, 설치 페이지와 배포 ZIP은 **4.3B용**입니다. 소형 보드에 4.3B의 9 V 배선을 적용하지 마세요.
 
 ## 준비물 (4.3B)
 
@@ -59,7 +59,7 @@ flowchart LR
 
 ## 설치
 
-**4.3B 전용입니다.** 3.5인치와 3.49인치는 [Linux 안내](docs/Linux.ko.md)를 따르세요.
+**4.3B 전용입니다.** 3.5인치와 3.49인치는 [지원 보드](#지원-보드) 표의 웹 설치나 [Linux 안내](docs/Linux.ko.md)를 따르세요.
 
 PC의 크롬이나 엣지만 있으면 됩니다. 별도 프로그램은 필요 없습니다.
 
