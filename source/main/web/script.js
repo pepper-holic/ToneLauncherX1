@@ -28,7 +28,7 @@ function setToast(message) {
 
 function isReady() {
     if (SocketConnected !== 1 || !isConfigLoaded) {
-        setToast('컨트롤러에 연결되어 있지 않습니다');
+        setToast('컨트롤러 연결 안 됨');
         return false;
     }
     return true;
@@ -44,6 +44,9 @@ function showPage(name) {
 
 function showPageOfAddress() {
     const name = location.hash.slice(1);
+    if (name === 'setlist') {
+        readSetlists();
+    }
     showPage(document.querySelector(`nav a[href="#${CSS.escape(name)}"]`) ? name : 'midi');
 }
 
@@ -95,7 +98,7 @@ const countBytes = text => new TextEncoder().encode(text).length;
 // the controller cuts longer names off, in the middle of a letter
 function findBluetoothProblem(settings) {
     const isTooLong = [settings.BT_CUST_NAME, settings.BT_PERIPH_NAME].some(name => countBytes(name) > BT_NAME_MAX);
-    return isTooLong ? '블루투스 이름이 너무 깁니다.\n(한글은 8자까지)' : null;
+    return isTooLong ? '블루투스 이름 길이 초과\n(한글 8자까지)' : null;
 }
 
 function saveSettings() {
@@ -107,21 +110,21 @@ function saveSettings() {
     if (problem === null) {
         sendWS({ CMD: 'SETCONFIG', ...settings, ...readFootswitches() });
     }
-    setToast(problem || '설정을 저장했습니다.\n다시 시작합니다');
+    setToast(problem || '설정 저장 완료.\n재시작합니다');
 }
 
 // same limits as is_wifi_config_valid() in wifi_config.c, which counts bytes
 function findWifiProblem(name, password, address) {
     if (countBytes(name) < 1 || countBytes(name) > 32) {
-        return 'WiFi 이름은 1~32바이트여야 합니다.\n(한글은 10자까지)';
+        return 'WiFi 이름은 1~32바이트만 가능\n(한글 10자까지)';
     }
     // empty keeps the current password
     if (password !== '' && (countBytes(password) < 8 || countBytes(password) > 63)) {
-        return 'WiFi 비밀번호는\n8~63자로 입력하세요';
+        return 'WiFi 비밀번호는\n8~63자만 가능';
     }
     // browsers don't find any other name
     if (!/^[a-z\d]([a-z\d-]{0,29}[a-z\d])?$/i.test(address)) {
-        return 'mDNS 이름에는 영문, 숫자,\n하이픈(-)만 쓸 수 있습니다';
+        return 'mDNS 이름은 영문, 숫자,\n하이픈(-)만 가능';
     }
     return null;
 }
@@ -135,7 +138,7 @@ function saveWifi() {
     if (problem === null) {
         sendWS({ CMD: 'SETWIFI', ...wifi });
     }
-    setToast(problem || 'WiFi 설정을 보냈습니다.\n다시 시작합니다');
+    setToast(problem || 'WiFi 설정 전송 완료.\n재시작합니다');
 }
 
 function resetConfig(groups, name) {
@@ -143,10 +146,10 @@ function resetConfig(groups, name) {
         return;
     }
     const wifiWarning = groups & CONFIG_RESET_WIFI
-        ? translate('\nWiFi도 초기화되어 TonexConfig (비밀번호 12345678)로 다시 접속해야 합니다.') : '';
-    if (confirm(translate('{0} 설정을 초기화할까요?\n\n되돌릴 수 없고, 컨트롤러가 다시 시작됩니다.', translate(name)) + wifiWarning)) {
+        ? translate('\nWiFi도 초기화되므로 TonexConfig (비밀번호 12345678)로 재접속해야 합니다.') : '';
+    if (confirm(translate('{0} 설정을 초기화할까요?\n\n복구할 수 없으며, 컨트롤러가 재시작됩니다.', translate(name)) + wifiWarning)) {
         sendWS({ CMD: 'RESETCONFIG', GROUPS: groups });
-        setToast(translate('{0} 초기화 요청을 보냈습니다.\n다시 시작합니다', translate(name)));
+        setToast(translate('{0} 초기화 요청 완료.\n재시작합니다', translate(name)));
     }
 }
 
@@ -159,10 +162,11 @@ const REPLIES = {
             maxPresets = data.MAX_PRESETS;
             sendWS({ CMD: 'GETCONFIG' });
             sendWS({ CMD: 'GETEXTRAS' });
+            sendWS({ CMD: 'GETSETLISTS' });
         }
     },
     GETSYNCCOMPLETE: data => {
-        showStatus(data.SYNC === 1 ? '연결됨' : '페달을 기다리는 중', data.SYNC === 1);
+        showStatus(data.SYNC === 1 ? '연결됨' : '페달 대기 중', data.SYNC === 1);
         if (data.SYNC === 1) {
             sendWS({ CMD: 'GETMODELLERDATA' });
             sendWS({ CMD: 'GETPRESETNAMES' });
@@ -173,9 +177,11 @@ const REPLIES = {
     GETCONFIG: showConfig,
     GETEVENTS: showEvents,
     GETEXTRAS: showNotes,
+    GETSETLISTS: showSetlists,
     GETPRESETNAMES: data => {
         presets.names = Object.values(data.PRESET_NAMES);
         drawPresets();
+        drawSetlist();
     }
 };
 
@@ -204,6 +210,7 @@ function connect() {
         // a backup asks for the settings too: they must not replace what is being edited
         const isForBackup = backupRequest !== null;
         handleBackupReply(data);
+        handleToneReply(data);
         if (!isForBackup) {
             REPLIES[data.CMD]?.(data);
         }

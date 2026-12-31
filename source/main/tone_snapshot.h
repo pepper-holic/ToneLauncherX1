@@ -26,6 +26,20 @@ bool tone_snapshot_start_memory(uint16_t active_preset);
 bool tone_snapshot_start_origin(uint16_t active_preset, tToneEffect effect);
 // from now on, this is what tone_snapshot_start_origin() sends. False if the preset isn't loaded or is being changed
 bool tone_snapshot_keep_origin(uint16_t active_preset);
+// sends an effect that was copied, see effect_clipboard.h
+bool tone_snapshot_start_paste(uint16_t active_preset, tToneEffect effect);
+
+// Goes back and forth between two tones: A is the preset as it was when it was selected, B the changed one.
+// Each keeps what is changed while it is heard. Another tone, as a scene or an undo, starts again
+typedef enum
+{
+    COMPARE_NONE,               // not used yet for this preset
+    COMPARE_A,
+    COMPARE_B
+} tCompareSide;
+bool tone_snapshot_start_compare(uint16_t active_preset);   // false if there is no difference yet
+tCompareSide tone_snapshot_get_compare_side(void);          // from any task
+bool tone_snapshot_is_loaded(uint16_t preset);
 bool tone_snapshot_is_scene(void);
 void tone_snapshot_stop(void);                              // the pedal doesn't take the values
 

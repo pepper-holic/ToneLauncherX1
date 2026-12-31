@@ -38,14 +38,14 @@ void display_save_open(void)
         lv_obj_t* hint = ws349_text(card, "A tone that is there already is replaced.", 10, 122, COLOR_SOFT);
         lv_obj_set_style_text_font(hint, &strip_compact, 0);
         lv_obj_set_width(hint, strip_x(305));
-        ws349_guard_button(ws349_key(card, 321, 113, 313, 52, "As the tone for a reset", reset_point_clicked));
+        ws349_guard_button(ws349_key(card, 321, 113, 313, 52, "As the reference tone", reset_point_clicked));
         return;
     }
 #endif
     display_dialog_add_text(card, "Save this tone where?", "A tone that is there already is replaced.");
     lv_obj_t* box = display_create_box(card, 0, 0, DIALOG_WIDTH, SCENE_ROW_HEIGHT + DIALOG_PADDING);
     display_scene_row_create(box, &(lv_area_t){DIALOG_PADDING, 0, DIALOG_WIDTH - DIALOG_PADDING - 1, SCENE_ROW_HEIGHT - 1}, SCENE_ROW_SAVE);
-    display_dialog_add_row(card, "As the tone for a reset", COLOR_TEXT, reset_point_clicked);
+    display_dialog_add_row(card, "As the reference tone", COLOR_TEXT, reset_point_clicked);
     display_dialog_style_quiet(display_create_button(card, "Cancel", DIALOG_WIDTH, DIALOG_BUTTON_HEIGHT, display_dialog_close_clicked));
 }
 

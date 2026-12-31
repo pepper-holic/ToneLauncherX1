@@ -27,15 +27,15 @@ GUIDE = """톤발사대X1 {version}
 처음 설치할 때 (USB)
 README에 있는 설치 페이지를 PC의 Chrome이나 Edge로 여는 것이 가장 쉽습니다.
 페이지를 쓸 수 없으면 아래처럼 합니다.
-1. ToneX Editor로 페달의 프리셋을 백업하고, 보드에서 페달과 9 V 전원을 뺍니다.
+1. ToneX Editor로 페달의 프리셋을 백업하고, 보드에서 페달과 9 V 전원을 분리합니다.
 2. 보드의 BOOT 버튼을 누른 채 PC에 USB로 연결합니다.
-3. PC에 Python이 있으면 아래를 실행합니다. COM5는 장치 관리자의 포트 번호로 바꿉니다.
+3. PC에 Python이 있으면 아래를 실행합니다. COM5는 장치 관리자의 포트 번호로 변경합니다.
    pip install esptool
    esptool --chip esp32s3 --port COM5 write-flash 0x0 first_install.bin
-보드에 있던 설정은 모두 지워집니다. 페달의 톤은 바뀌지 않습니다.
+보드에 있던 설정은 모두 삭제됩니다. 페달의 톤은 변경되지 않습니다.
 
 이미 쓰고 있을 때 (WiFi)
-웹의 "펌웨어/정보"에서 update.bin을 고릅니다. 설정은 남습니다.
+웹의 "펌웨어/정보"에서 update.bin을 선택합니다. 설정은 남습니다.
 
 
 Tone Launcher X1 {version}

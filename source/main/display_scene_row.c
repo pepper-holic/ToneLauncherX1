@@ -39,6 +39,11 @@ typedef struct
 
 static const char* const SceneNames[TONE_SCENE_COUNT] = {"Rhythm", "Lead", "Solo"};
 
+const char* display_scene_get_name(uint8_t scene)
+{
+    return (scene < TONE_SCENE_COUNT) ? SceneNames[scene] : "";
+}
+
 static uint8_t scene_to_save;
 static uint16_t preset_to_save;
 static lv_point_t press_point;

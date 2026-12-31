@@ -17,6 +17,8 @@ const tHelpPage HelpPagesEnglish[HELP_COUNT] =
         {"Favorites", "Show only those with a star"}}},
     [HELP_SETLIST] = {"Setlist", {
         {"Right side", "Tap to add at the end"},
+        {"Song", "Tap for its title, scene and tempo"},
+        {"Name at the top", "Choose another setlist"},
         {"Arrows", "Change the order"},
         {"X", "Take it out"},
         {"Start", "Previous, Next and footswitches follow this list"},

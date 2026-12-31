@@ -230,6 +230,7 @@ static int test_persona(const tPersona* persona, uint32_t actions)
 
 int test_personas(uint32_t seed, uint32_t actions)
 {
+    allow_rare_letters(true);
     int failures = 0;
 
     random_state = seed;

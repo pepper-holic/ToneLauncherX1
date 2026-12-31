@@ -103,24 +103,24 @@ static const char* write_firmware(httpd_req_t* req, const esp_partition_t* targe
 
         if (length == 0)
         {
-            problem = "전송이 끊겼습니다";
+            problem = "전송 중단됨";
         }
         else if (!has_started)
         {
             if (!is_for_this_board(buffer))
             {
-                return "이 보드용 펌웨어 파일이 아닙니다";
+                return "이 보드용 펌웨어 파일 아님";
             }
             if (esp_ota_begin(target, OTA_WITH_SEQUENTIAL_WRITES, &ota) != ESP_OK)
             {
-                return "지금은 업데이트할 수 없습니다. 20초 뒤에 다시 해 보세요";
+                return "현재 업데이트 불가. 20초 후 재시도하세요";
             }
             has_started = true;
         }
 
         if ((problem == NULL) && (esp_ota_write(ota, buffer, length) != ESP_OK))
         {
-            problem = "저장하지 못했습니다";
+            problem = "저장 실패";
         }
         if (problem != NULL)
         {
@@ -136,7 +136,7 @@ static const char* write_firmware(httpd_req_t* req, const esp_partition_t* targe
     // checks the whole file
     if ((esp_ota_end(ota) != ESP_OK) || (esp_ota_set_boot_partition(target) != ESP_OK))
     {
-        return "파일이 손상되었습니다";
+        return "파일 손상";
     }
     return NULL;
 }
@@ -147,17 +147,17 @@ static esp_err_t update_handler(httpd_req_t* req)
 
     if (httpd_req_get_hdr_value_len(req, UPDATE_HEADER) == 0)
     {
-        return send_text(req, "403 Forbidden", "웹 설정 화면에서만 할 수 있습니다");
+        return send_text(req, "403 Forbidden", "웹 설정 화면에서만 가능");
     }
     if ((target == NULL) || (req->content_len < FIRST_BYTES) || (req->content_len > target->size))
     {
-        return send_text(req, "400 Bad Request", "파일 크기가 맞지 않습니다");
+        return send_text(req, "400 Bad Request", "파일 크기 불일치");
     }
 
     char* buffer = heap_caps_malloc(CHUNK_SIZE, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     if (buffer == NULL)
     {
-        return send_text(req, "500 Internal Server Error", "메모리가 부족합니다");
+        return send_text(req, "500 Internal Server Error", "메모리 부족");
     }
 
     ESP_LOGI(TAG, "Writing %u bytes to %s", (unsigned)req->content_len, target->label);

@@ -140,12 +140,12 @@ static int test_backup(const char* directory)
     lv_tabview_set_act(objects.ui_settings_tab_view, HELP_GLOBAL - HELP_FIRST_TAB, LV_ANIM_OFF);
     run_for(200);
     uint32_t requests = fake_controller_backup_requests();
-    click(70, 450);
+    click(250, 450);
     click_popup_row(1, 540);
     save_screenshot(directory, "no_backup");
     failures += check(lv_obj_get_child_cnt(lv_layer_top()) == 0, "without a backup, there is only a message");
     run_for(4000);
-    click(70, 450);
+    click(250, 450);
     if (sim_compact)
     {
         lv_obj_t* card = lv_obj_get_child(lv_obj_get_child(lv_layer_top(), 0), 0);
@@ -230,7 +230,7 @@ static int test_tone_sync(const char* directory)
 
     lv_tabview_set_act(objects.ui_settings_tab_view, HELP_GLOBAL - HELP_FIRST_TAB, LV_ANIM_OFF);
     run_for(200);
-    click(70, 450);
+    click(250, 450);
     click_popup_row(2, 200);
     save_screenshot(directory, "tone_sync_setting");
     click(590, 275);
@@ -337,7 +337,7 @@ static int test_device(const char* directory)
     lv_tabview_set_act(objects.ui_settings_tab_view, HELP_GLOBAL - HELP_FIRST_TAB, LV_ANIM_OFF);
     run_for(200);
     save_screenshot(directory, "device_button");
-    click(70, 450);
+    click(250, 450);
     run_for(100);
     save_screenshot(directory, "device");
     failures += check(lv_obj_get_child_cnt(lv_layer_top()) == 1, "Device on the Global page");
@@ -358,21 +358,21 @@ static int test_device(const char* directory)
     click_popup_row(4, 400);
     failures += check(control_get_config_item_int(CONFIG_ITEM_INT_LCD_PANEL_PIXEL_CLOCK) == LCD_PANEL_CONFIG_PIXEL_CLOCK_MIN, "closing saves the clock");
 
-    click(70, 450);
+    click(250, 450);
     click_popup_row(2, 540);
     save_screenshot(directory, "device_language");
     failures += check(lv_obj_get_child_cnt(lv_layer_top()) == 1, "Language opens");
     display_dialog_close();
     run_for(200);
 
-    click(70, 450);
+    click(250, 450);
     click_popup_row(3, 200);
     save_screenshot(directory, "about");
     failures += check((lv_obj_get_child_cnt(lv_layer_top()) == 1) && is_popup_inside(), "About fits");
     display_dialog_close();
     run_for(200);
 
-    click(70, 450);
+    click(250, 450);
     click_popup_row(3, 540);
     save_screenshot(directory, "device_reset");
     failures += check(fake_controller_last_reset_groups() == 0, "the reset of the controller asks first");

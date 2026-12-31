@@ -1,19 +1,19 @@
 // What the controller has noted down. The numbers are those of event_log.h
 const EVENT_TEXTS = {
-    1: '전압이 낮아져 다시 켜짐',
-    2: '프로그램 오류로 다시 켜짐',
-    3: '저장하지 못함',
-    4: '프리셋 {0}: 컨트롤러 없이 톤이 바뀜',
-    5: '프리셋 {0}: 다른 프리셋으로 바뀜',
-    6: '프리셋 {0}: 페달 톤을 씀',
-    7: '프리셋 {0}: 컨트롤러 톤을 씀',
-    8: '프리셋 {0}: Scene에도 반영함',
-    9: '프리셋 {0}: Scene을 지움',
-    10: 'Boost가 켜진 채로 꺼졌음',
-    11: '페달 연결이 끊김',
-    12: '블루투스 연결이 끊김',
-    13: '블루투스 연결에 실패함',
-    14: '블루투스 장치를 늦게 찾음'
+    1: '전압 부족으로 재시작',
+    2: '프로그램 오류로 재시작',
+    3: '저장 실패',
+    4: '프리셋 {0}: 컨트롤러 없이 톤 변경됨',
+    5: '프리셋 {0}: 다른 프리셋으로 교체됨',
+    6: '프리셋 {0}: 페달 톤 사용',
+    7: '프리셋 {0}: 컨트롤러 톤 사용',
+    8: '프리셋 {0}: Scene 반영',
+    9: '프리셋 {0}: Scene 삭제',
+    10: 'Boost 사용 중 전원 꺼짐',
+    11: '페달 연결 끊김',
+    12: '블루투스 연결 끊김',
+    13: '블루투스 연결 실패',
+    14: '블루투스 장치 검색 지연'
 };
 const RESTART_EVENTS = [1, 2];
 const BLUETOOTH_FAILED = 13;
@@ -21,15 +21,15 @@ const BLUETOOTH_SEARCHED = 14;
 
 // as in bluetooth_log.c: the reason and the seconds of the search. Older notes have neither
 function describeBluetooth(event) {
-    const seconds = translate('찾는 데 {0}초', event.DETAIL & 0xFF);
+    const seconds = translate('검색 {0}초', event.DETAIL & 0xFF);
     if (event.TYPE === BLUETOOTH_SEARCHED) {
         return ` (${seconds})`;
     }
-    return event.TYPE === BLUETOOTH_FAILED && event.VALUE > 0 ? ` (${translate('이유 {0}', `${event.VALUE}-${event.DETAIL >> 8}`)}, ${seconds})` : '';
+    return event.TYPE === BLUETOOTH_FAILED && event.VALUE > 0 ? ` (${translate('원인 {0}', `${event.VALUE}-${event.DETAIL >> 8}`)}, ${seconds})` : '';
 }
 
 function describeEvent(event) {
-    const known = translate(EVENT_TEXTS[event.TYPE] ?? '알 수 없음 ({0})', EVENT_TEXTS[event.TYPE] ? event.VALUE + 1 : event.TYPE);
+    const known = translate(EVENT_TEXTS[event.TYPE] ?? '미확인 ({0})', EVENT_TEXTS[event.TYPE] ? event.VALUE + 1 : event.TYPE);
     // older notes have no reason
     const text = RESTART_EVENTS.includes(event.TYPE) && event.VALUE > 0 ? `${known} (${event.VALUE})` : known + describeBluetooth(event);
     return event.COUNT > 1 ? `${text} ×${event.COUNT}` : text;
@@ -39,7 +39,7 @@ function describeEvent(event) {
 function describeEventTime(event, start) {
     const time = `${Math.floor(event.SECONDS / 60)}:${String(event.SECONDS % 60).padStart(2, '0')}`;
     const ago = start - event.START;
-    return ago === 0 ? translate('이번에 켠 뒤 {0}', time) : translate('{0}번 전에 켰을 때', ago) + ` ${time}`;
+    return ago === 0 ? translate('이번 시작 후 {0}', time) : translate('{0}회 전 시작 시', ago) + ` ${time}`;
 }
 
 function describeRestart(events, start) {
@@ -66,7 +66,7 @@ function showCrash(crash, start) {
     document.getElementById('crash').hidden = !crash;
     if (crash) {
         const ago = (start - crash.START + 65536) % 65536;
-        document.getElementById('crash_time').textContent = translate('{0}번 전에 켰을 때', ago);
+        document.getElementById('crash_time').textContent = translate('{0}회 전 시작 시', ago);
         document.getElementById('crash_text').textContent = crash.TEXT;
     }
 }

@@ -428,6 +428,14 @@ void control_request_save_tone_origin(bool is_by_user);       // if so, it is to
 void control_request_save_tone_memory(uint16_t preset);
 void control_request_save_boost(void);
 void control_request_save_event_log(void);
+void control_request_save_tone_file(void);   // all scenes and the backup, see web_tones.h
+typedef enum
+{
+    TONE_FILE_WAITING,          // until the request is done
+    TONE_FILE_STORED,
+    TONE_FILE_FAILED
+} tToneFileState;
+tToneFileState control_get_tone_file_state(void);       // of the last request, from any task
 void control_update_footswitch_leds(void);
 esp_err_t control_get_connected_modeller_params_locked_access(tModellerParameter** param_ptr);
 esp_err_t control_release_connected_modeller_params_locked_access(void);

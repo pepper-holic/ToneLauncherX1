@@ -22,9 +22,9 @@ test('each event of the controller has a text', () => {
 test('events are described with the preset, the number and the time', () => {
     const page = load('web/events.js');
     const event = { TYPE: 4, VALUE: 2, COUNT: 3, START: 7, SECONDS: 65 };
-    assert.strictEqual(page.describeEvent(event), '프리셋 3: 컨트롤러 없이 톤이 바뀜 ×3');
-    assert.strictEqual(page.describeEventTime(event, 7), '이번에 켠 뒤 1:05');
-    assert.strictEqual(page.describeEventTime(event, 9), '2번 전에 켰을 때 1:05');
+    assert.strictEqual(page.describeEvent(event), '프리셋 3: 컨트롤러 없이 톤 변경됨 ×3');
+    assert.strictEqual(page.describeEventTime(event, 7), '이번 시작 후 1:05');
+    assert.strictEqual(page.describeEventTime(event, 9), '2회 전 시작 시 1:05');
     assert.ok(page.describeEvent({ ...event, TYPE: 99 }).includes('99'));
     assert.ok(page.describeEvent({ ...event, TYPE: 2, VALUE: 7, COUNT: 1 }).endsWith('(7)'));
 });
@@ -32,9 +32,9 @@ test('events are described with the preset, the number and the time', () => {
 test('a Bluetooth failure tells the step, the reason and the search', () => {
     const page = load('web/events.js');
     const event = { TYPE: 13, VALUE: 1, DETAIL: 133 * 256 + 24, COUNT: 2, START: 7, SECONDS: 29 };
-    assert.strictEqual(page.describeEvent(event), '블루투스 연결에 실패함 (이유 1-133, 찾는 데 24초) ×2');
-    assert.strictEqual(page.describeEvent({ ...event, VALUE: 0, DETAIL: 0, COUNT: 1 }), '블루투스 연결에 실패함');
-    assert.strictEqual(page.describeEvent({ ...event, TYPE: 14, VALUE: 0, DETAIL: 40, COUNT: 1 }), '블루투스 장치를 늦게 찾음 (찾는 데 40초)');
+    assert.strictEqual(page.describeEvent(event), '블루투스 연결 실패 (원인 1-133, 검색 24초) ×2');
+    assert.strictEqual(page.describeEvent({ ...event, VALUE: 0, DETAIL: 0, COUNT: 1 }), '블루투스 연결 실패');
+    assert.strictEqual(page.describeEvent({ ...event, TYPE: 14, VALUE: 0, DETAIL: 40, COUNT: 1 }), '블루투스 장치 검색 지연 (검색 40초)');
 });
 
 test('memory that is nearly used up is told', () => {

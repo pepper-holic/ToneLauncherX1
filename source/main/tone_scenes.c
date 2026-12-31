@@ -209,6 +209,22 @@ void tone_scenes_clear(uint16_t preset)
     }
 }
 
+bool tone_scenes_set(uint16_t preset, uint8_t saved, const float* values)
+{
+    tModellerParameter* params;
+
+    if (!is_valid(preset, 0) || (tonex_params_get_locked_access(&params) != ESP_OK))
+    {
+        return false;
+    }
+    memcpy((void*)Scenes[preset].values, (const void*)values, sizeof(Scenes[preset].values));
+    Scenes[preset].version = FORMAT_VERSION;
+    Scenes[preset].saved = saved & ((1 << TONE_SCENE_COUNT) - 1);
+    LastUsed[preset] = 0;
+    tonex_params_release_locked_access();
+    return true;
+}
+
 static bool merge_scene(const tModellerParameter* params, const float* old_values, const float* new_values, float* values)
 {
     bool has_changed = false;

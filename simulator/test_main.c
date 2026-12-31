@@ -23,7 +23,7 @@
 
 #define CHAIN_Y     249
 #define SETTINGS_BAR_Y 425
-#define UNDO_LINE_X 140
+#define SAVE_LINE_X 180
 #define TILE(place) (50 + 100 * (place))
 
 // without Post: Gate, Comp, Mod, Delay, EQ, Amp, Cab, Reverb
@@ -450,29 +450,14 @@ static int test_skins(const char* directory)
     return failures;
 }
 
-static void tap_keys(const char* const* names, int count)
+static void tap_note_keys(const char* const* names, int count)
 {
-    lv_obj_t* keyboard = objects.ui_entry_keyboard;
-
-    for (int index = 0; index < count; index++)
-    {
-        lv_btnmatrix_t* matrix = (lv_btnmatrix_t*)keyboard;
-        for (uint16_t button = 0; button < matrix->btn_cnt; button++)
-        {
-            if (strcmp(lv_btnmatrix_get_btn_text(keyboard, button), names[index]) == 0)
-            {
-                const lv_area_t* area = &matrix->button_areas[button];
-                click(keyboard->coords.x1 + (area->x1 + area->x2) / 2, keyboard->coords.y1 + (area->y1 + area->y2) / 2);
-                run_for(50);
-                break;
-            }
-        }
-    }
+    tap_keys(objects.ui_entry_keyboard, names, count);
 }
 
 static bool is_typed(const char* const* names, int count, const char* expected)
 {
-    tap_keys(names, count);
+    tap_note_keys(names, count);
     const char* text = lv_textarea_get_text(objects.ui_preset_details_text_area);
     if (strcmp(text, expected) != 0)
     {
@@ -488,7 +473,7 @@ static int test_keyboard(const char* directory)
     if (ui_language_is_english())
     {
         // it starts with the letters of the language
-        tap_keys((const char* const[]){"한글"}, 1);
+        tap_note_keys((const char* const[]){"한글"}, 1);
     }
     lv_textarea_set_text(objects.ui_preset_details_text_area, "");
     int failures = check(TYPED("한글 톤", "ㅎ", "ㅏ", "ㄴ", "ㄱ", "ㅡ", "ㄹ", " ", "ㅌ", "ㅗ", "ㄴ"), "typing Korean");
@@ -498,12 +483,12 @@ static int test_keyboard(const char* directory)
     failures += check(TYPED("한글 토꺼aB", "영어", "a", LV_SYMBOL_UP, "B"), "switching to English");
     save_screenshot(directory, "main_keyboard_english");
     failures += check(TYPED("한글 토꺼aB1!ㅏ", "한글", "1#", "1", "!", LV_SYMBOL_LOOP, "ㅏ"), "signs, and back to Korean");
-    tap_keys((const char* const[]){"1#"}, 1);
+    tap_note_keys((const char* const[]){"1#"}, 1);
     save_screenshot(directory, "main_keyboard_signs");
-    tap_keys((const char* const[]){LV_SYMBOL_LOOP}, 1);
+    tap_note_keys((const char* const[]){LV_SYMBOL_LOOP}, 1);
     for (int count = 0; count < 40; count++)
     {
-        tap_keys((const char* const[]){"ㅁ", "ㅏ"}, 2);
+        tap_note_keys((const char* const[]){"ㅁ", "ㅏ"}, 2);
     }
     size_t length = strlen(lv_textarea_get_text(objects.ui_preset_details_text_area));
     failures += check((length <= 63) && (length > 60), "the text stops at the length that can be saved");
@@ -547,10 +532,10 @@ static int test_press(const char* directory)
 
     hold(TILE(DELAY), CHAIN_Y, 800);
     run_for(200);
-    int top = find_line_top(UNDO_LINE_X);
-    touch(UNDO_LINE_X + 80, 450);
-    save_screenshot(directory, "press_undo");
-    failures += check((top < HEIGHT) && (find_line_top(UNDO_LINE_X) == top), "the line next to a touched button stays");
+    int top = find_line_top(SAVE_LINE_X);
+    touch(SAVE_LINE_X + 80, 450);
+    save_screenshot(directory, "press_save");
+    failures += check((top < HEIGHT) && (find_line_top(SAVE_LINE_X) == top), "the line next to a touched button stays");
     failures += check(is_screen_complete(), "a touched button is drawn completely");
     release();
     failures += check(is_screen_complete(), "and after letting it go");

@@ -8,7 +8,8 @@ uint32_t fake_controller_last_reset_groups(void);
 uint32_t fake_controller_tone_restores(void);
 uint32_t fake_controller_lcd_clock(void);
 uint32_t fake_controller_kept_tones(void);
-int32_t fake_controller_reset_effect(void);     // -1 before the first
+int32_t fake_controller_reset_effect(void);
+int32_t fake_controller_pasted_effect(void);     // -1 before the first
 // value of a slider that was sent last, and how many were sent
 int32_t fake_controller_last_sent_value(void);
 uint32_t fake_controller_sent_values(void);

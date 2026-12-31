@@ -35,45 +35,57 @@ static lv_obj_t* number_label;
 static lv_obj_t* name_label;
 static lv_obj_t* setlist_button;
 static lv_obj_t* position_label;
+static lv_obj_t* title_label;       // NULL on the 3.49-inch strip, there is no room
 static lv_obj_t* next_label;
 static lv_timer_t* refresh_timer;
 static uint32_t shown_index;
 static char shown_name[MAX_PRESET_NAME_LENGTH];
 static int shown_position;
-static uint8_t shown_count;
+static uint32_t shown_version;
+
+static void show_title(const char* title)
+{
+    if (title_label != NULL)
+    {
+        lv_label_set_text(title_label, title);
+    }
+}
 
 // where the show is, and what comes next
 static void refresh_setlist(void)
 {
-    char text[MAX_PRESET_NAME_LENGTH] = "";
     int position = setlist_is_started() ? setlist_get_position() : NO_POSITION;
-    uint8_t count = setlist_get_count();
-    uint8_t next;
+    uint32_t version = setlist_get_version();
+    tSetlistSong song;
 
-    if ((position == shown_position) && (count == shown_count))
+    if ((position == shown_position) && (version == shown_version))
     {
         return;
     }
 
     shown_position = position;
-    shown_count = count;
+    shown_version = version;
     display_tool_set_lit(setlist_button, position != NO_POSITION);
     if (position == NO_POSITION)
     {
         lv_label_set_text(position_label, "");
+        show_title("");
         lv_label_set_text(next_label, "");
         return;
     }
 
-    lv_label_set_text_fmt(position_label, "%d / %d", position + 1, count);
-    if (setlist_peek_next(control_get_config_item_int(CONFIG_ITEM_LOOP_AROUND), &next))
+    lv_label_set_text_fmt(position_label, "%d / %d", position + 1, setlist_get_count());
+    show_title(setlist_get_song((uint8_t)position, &song) ? song.title : "");
+    if (setlist_peek_next_song(control_get_config_item_int(CONFIG_ITEM_LOOP_AROUND), &song))
     {
-        control_get_preset_name(next, text);
+        char name[MAX_PRESET_NAME_LENGTH];
+
+        control_get_preset_name(song.preset, name);
 #ifdef HAS_WS349_UI
-        if (ws349_active()) lv_label_set_text_fmt(next_label, "%s  %s", ui_text("Next"), text);
+        if (ws349_active()) lv_label_set_text_fmt(next_label, "%s  %s", ui_text("Next"), (song.title[0] != 0) ? song.title : name);
         else
 #endif
-            lv_label_set_text_fmt(next_label, "%s\n%s", ui_text("Next"), text);
+            lv_label_set_text_fmt(next_label, "%s\n%s", ui_text("Next"), (song.title[0] != 0) ? song.title : name);
     }
     else
     {
@@ -183,7 +195,15 @@ static void create_corners(void)
     lv_obj_set_style_text_font(position_label, &ui_font_34, LV_PART_MAIN);
     lv_obj_set_style_text_color(position_label, lv_color_hex(COLOR_TEXT), LV_PART_MAIN);
 
+    title_label = display_create_label(overlay, "", COLOR_ACCENT);
+    lv_label_set_long_mode(title_label, LV_LABEL_LONG_DOT);
+    lv_obj_set_style_text_font(title_label, &ui_font_korean_20, LV_PART_MAIN);
+    lv_obj_set_size(title_label, SONG_WIDTH, 2 * ui_font_korean_20.line_height);
+    lv_obj_set_pos(title_label, SCREEN_MARGIN, SONG_TOP + ui_font_34.line_height + 6);
+
     next_label = display_create_label(overlay, "", COLOR_SOFT);
+    // titles can have any letter, and only this size has them all
+    lv_obj_set_style_text_font(next_label, &ui_font_korean_20, LV_PART_MAIN);
     lv_label_set_long_mode(next_label, LV_LABEL_LONG_DOT);
     lv_obj_set_size(next_label, SONG_WIDTH, 3 * ui_font_korean_24.line_height);
     lv_obj_set_pos(next_label, right - SONG_WIDTH, SONG_TOP);
@@ -209,6 +229,7 @@ static void strip_side(int x, const char* text, const char* symbol, lv_event_cb_
 
 static void create_strip(void)
 {
+    title_label = NULL;
     lv_obj_set_style_pad_all(overlay, 0, 0);
     lv_obj_set_style_bg_color(overlay, lv_color_hex(0x0b1013), 0);
     strip_side(6, "Previous", LV_SYMBOL_LEFT, previous_clicked);
@@ -223,11 +244,11 @@ static void create_strip(void)
     position_label = display_create_label(overlay, "", 0x80c4f8);
     next_label = display_create_label(overlay, "", 0xb8c9d1);
     lv_obj_set_style_text_font(position_label, &strip_small, 0);
-    lv_obj_set_style_text_font(next_label, &strip_small, 0);
+    lv_obj_set_style_text_font(next_label, &strip_compact, 0);   // it has all letters
     lv_obj_set_y(position_label, strip_y(41));
-    lv_obj_set_y(next_label, strip_y(41));
+    lv_obj_set_y(next_label, strip_y(41) + strip_small.line_height - strip_compact.line_height - 3);
     lv_label_set_long_mode(next_label, LV_LABEL_LONG_DOT);
-    lv_obj_set_height(next_label, strip_small.line_height);
+    lv_obj_set_height(next_label, strip_compact.line_height);
 
     lv_area_t area = {strip_x(94), strip_y(70), strip_x(546)-1, strip_y(116)-1};
     display_scene_row_create(overlay, &area, SCENE_ROW_PICK);

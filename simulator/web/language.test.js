@@ -34,7 +34,7 @@ async function open(locale) {
 
 test('every Korean text has an English one', async () => {
     const english = await (await open('en-US')).evaluate(() => Object.keys(ENGLISH));
-    const inScripts = ['script.js', 'presets.js', 'events.js', 'footswitch.js', 'backup.js', 'update.js']
+    const inScripts = ['script.js', 'presets.js', 'setlists.js', 'tones.js', 'events.js', 'footswitch.js', 'backup.js', 'update.js']
         .flatMap(name => [...read(name).replace(/^\s*\/\/.*$/gm, '').matchAll(/'((?:[^'\\\n]|\\.)*)'/g)].map(match => match[1].replace(/\\n/g, '\n')));
     const inFirmware = [...fs.readFileSync(path.join(WEB, '../firmware_update.c'), 'utf8').matchAll(/"([^"\n]*)"/g)].map(match => match[1]);
     const inPage = [...read('index.html').matchAll(/>([^<>]+)<|placeholder="([^"]+)"|, '([^']+)'\)/g)].map(match => (match[1] ?? match[2] ?? match[3]).trim());

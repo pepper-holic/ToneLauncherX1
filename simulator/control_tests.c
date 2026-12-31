@@ -277,6 +277,21 @@ static void test_setlist(void)
     control_request_preset_up();
     control_drain();
     check(fake_system.preset == 9, "stops at the end of the show");
+    check(fake_system.songs == 0, "songs without scene and tempo ask for nothing");
+
+    tSetlistSong song = {.preset = 5, .scene = 2, .bpm = 96};
+    setlist_set_song(1, &song);
+    requests = fake_system.preset_requests;
+    control_request_preset_down();
+    control_drain();
+    check((fake_system.preset_requests == requests + 1) && (fake_system.songs == 1) && (fake_system.song_preset == 5) && (fake_system.song_scene == 0)
+        && (fake_system.song_bpm == 96), "the tempo of a song is used, but not an empty scene");
+    show_preset(5, "NAME");
+    tone_scenes_capture(5, 1);
+    control_request_preset_down();
+    control_request_preset_up();
+    control_drain();
+    check((fake_system.songs == 2) && (fake_system.song_scene == 2), "and its scene when there is one");
 }
 
 static void test_notes(void)
@@ -374,6 +389,7 @@ int main(void)
     test_language();
     test_reset();
     test_web_backups();
+    test_files();
     test_memory();
     start_fresh();
     test_inputs();

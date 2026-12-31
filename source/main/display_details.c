@@ -133,7 +133,7 @@ void display_details_refresh(void)
     }
     if (!is_editing)
     {
-        display_keyboard_reset();
+        display_keyboard_reset(objects.ui_entry_keyboard);
     }
     if (!is_editing && (strcmp(saved_text, text) != 0))
     {

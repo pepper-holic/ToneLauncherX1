@@ -123,6 +123,13 @@ void turn_slider(lv_obj_t* slider, int32_t from, int32_t to)
     }
 }
 
+static bool has_rare_letters;
+
+void allow_rare_letters(bool is_allowed)
+{
+    has_rare_letters = is_allowed;
+}
+
 static void report_text(const char* place, const char* problem, const char* text)
 {
     text_problems++;
@@ -141,6 +148,10 @@ static void check_label(const lv_obj_t* label, const char* place)
         lv_font_glyph_dsc_t glyph;
         uint32_t letter = _lv_txt_encoded_next(text, &index);
 
+        if (has_rare_letters && (letter >= 0xAC00) && (letter <= 0xD7A3))
+        {
+            continue;
+        }
         if ((letter >= ' ') && (!lv_font_get_glyph_dsc(font, &glyph, letter, 0) || glyph.is_placeholder))
         {
             report_text(place, "missing letter in", text);
@@ -219,6 +230,24 @@ void save_screenshot(const char* directory, const char* name)
 #endif
 }
 
+void tap_keys(lv_obj_t* keyboard, const char* const* names, int count)
+{
+    for (int index = 0; index < count; index++)
+    {
+        lv_btnmatrix_t* matrix = (lv_btnmatrix_t*)keyboard;
+        for (uint16_t button = 0; button < matrix->btn_cnt; button++)
+        {
+            if (strcmp(lv_btnmatrix_get_btn_text(keyboard, button), names[index]) == 0)
+            {
+                const lv_area_t* area = &matrix->button_areas[button];
+                click(keyboard->coords.x1 + (area->x1 + area->x2) / 2, keyboard->coords.y1 + (area->y1 + area->y2) / 2);
+                run_for(50);
+                break;
+            }
+        }
+    }
+}
+
 int check(bool passed, const char* name)
 {
     printf("%s: %s\n", passed ? "PASS" : "FAIL", name);
@@ -230,6 +259,8 @@ bool is_screen_complete(void)
 {
     static lv_color_t shown[WIDTH * HEIGHT];
 
+    // a blinking cursor changes now, not between the two pictures
+    lv_refr_now(NULL);
     memcpy(shown, sim_framebuffer, sizeof(shown));
     lv_obj_invalidate(lv_scr_act());
     lv_refr_now(NULL);

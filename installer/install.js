@@ -9,18 +9,18 @@ const LANGUAGE_KEY = 'language';
 
 const TEXTS = {
     ko: {
-        loading: '펌웨어를 받는 중입니다',
-        connecting: '보드에 연결하는 중입니다',
-        erasing: '보드를 지우는 중입니다. 1분쯤 걸릴 수 있습니다',
-        writing: percent => `쓰는 중입니다. USB를 빼지 마세요 (${percent}%)`,
-        checking: '제대로 써졌는지 확인하는 중입니다',
-        done: '끝났습니다. USB를 뺐다가 BOOT를 누르지 않고 다시 꽂으세요',
-        confirmErase: '보드에 있는 설정과 Scenes를 모두 지우고 설치할까요?\n\n페달의 톤은 바뀌지 않습니다.',
-        noFirmware: '펌웨어 파일을 받지 못했습니다. 인터넷 연결을 확인하고 페이지를 새로 고치세요',
+        loading: '펌웨어 다운로드 중',
+        connecting: '보드 연결 중',
+        erasing: '보드 삭제 중. 최대 1분 소요',
+        writing: percent => `기록 중. USB를 분리하지 마세요 (${percent}%)`,
+        checking: '기록 내용 확인 중',
+        done: '완료. USB를 분리한 뒤 BOOT를 누르지 말고 다시 연결하세요',
+        confirmErase: '보드에 있는 설정과 Scenes를 모두 삭제하고 설치할까요?\n\n페달의 톤은 변경되지 않습니다.',
+        noFirmware: '펌웨어 파일 다운로드 실패. 인터넷 연결 확인 후 새로고침하세요',
         wrongChip: '이 보드는 ESP32-S3가 아닙니다. Waveshare 4.3B 보드가 맞는지 확인하세요',
         wrongFlash: size => `보드의 저장 공간이 16MB가 아닙니다 (${size}). Waveshare 4.3B 보드가 맞는지 확인하세요`,
-        damaged: '쓴 내용이 원본과 다릅니다. 케이블을 바꿔 다시 해 보세요',
-        failed: '설치하지 못했습니다. USB를 뺐다가 BOOT를 누른 채 다시 꽂고 한 번 더 하세요'
+        damaged: '기록 내용이 원본과 불일치. 케이블 교체 후 재시도하세요',
+        failed: '설치 실패. USB를 분리한 뒤 BOOT를 누른 채 다시 연결하고 재시도하세요'
     },
     en: {
         loading: 'Downloading the firmware',

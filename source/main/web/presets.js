@@ -131,25 +131,25 @@ function saveNotes() {
     const changed = findChangedNotes(presets.notes, presets.savedNotes);
     const tooLong = changed.find(note => countBytes(note.TEXT) > NOTE_MAX_BYTES);
     if (tooLong) {
-        setToast(translate('메모가 너무 깁니다: {0}\n(한글은 21자까지)', getPresetName(tooLong.PRESET)));
+        setToast(translate('메모 길이 초과: {0}\n(한글 21자까지)', getPresetName(tooLong.PRESET)));
         return;
     }
     changed.forEach(note => sendWS({ CMD: 'SETNOTE', ...note }));
     presets.savedNotes = presets.notes.map(note => note.trim());
-    setToast('메모를 저장했습니다');
+    setToast('메모 저장 완료');
 }
 
 function savePresetOrder() {
     if (isReady()) {
         sendWS({ CMD: 'SETPRESETORDER', PRESET_ORDER: presets.order });
-        setToast('프리셋 순서를 저장했습니다');
+        setToast('프리셋 순서 저장 완료');
     }
 }
 
 function savePcMap() {
     if (isReady()) {
         sendWS({ CMD: 'SETPCMAP', MAP: presets.pcMap });
-        setToast('PC 맵을 저장했습니다');
+        setToast('PC 맵 저장 완료');
     }
 }
 

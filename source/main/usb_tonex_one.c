@@ -201,6 +201,15 @@ typedef struct
 ** Static vars
 */
 static tPresetChange preset_change;
+
+// scene and tempo of a song, until its preset is loaded
+static struct
+{
+    bool is_waiting;
+    uint16_t preset;
+    uint8_t scene;              // from 1
+    uint8_t bpm;
+} next_song;
 static cdc_acm_dev_hdl_t cdc_dev;
 static tTonexData* TonexData;
 static char preset_name[TONEX_ONE_RESP_OFFSET_PRESET_NAME_LEN + 1];
@@ -1636,6 +1645,7 @@ static esp_err_t usb_tonex_one_process_single_message(uint8_t* data, uint16_t le
                     boot_init_needed = 1;
                     is_synced = false;
                     preset_change.is_waiting = false;
+                    next_song.is_waiting = false;
                     boot_global_request = 1;
                     boot_preset_request = 0;
 
@@ -1774,6 +1784,8 @@ static void usb_tonex_one_change_preset(uint16_t preset)
     uint16_t old_preset = usb_tonex_one_get_current_active_preset();
     bool is_waiting = preset_change.is_waiting;
 
+    // the next song comes after its preset
+    next_song.is_waiting = false;
     tone_sync_preset_leaving(preset);
     tone_snapshot_preset_changing(preset);
 
@@ -1787,6 +1799,36 @@ static void usb_tonex_one_change_preset(uint16_t preset)
     {
         // the same preset again only switches the bypass, its tone may not be sent again
         preset_change_started(preset);
+    }
+}
+
+static void next_song_check(void)
+{
+    uint16_t active_preset = usb_tonex_one_get_current_active_preset();
+
+    if (!next_song.is_waiting)
+    {
+        return;
+    }
+    if (usb_tonex_one_get_selected_preset() != next_song.preset)
+    {
+        // another one was chosen meanwhile, or the change failed
+        next_song.is_waiting = false;
+        return;
+    }
+    if (preset_change.is_waiting || !tone_snapshot_is_loaded(active_preset))
+    {
+        return;
+    }
+
+    next_song.is_waiting = false;
+    if (next_song.scene > 0)
+    {
+        tone_snapshot_start_scene(next_song.preset, next_song.scene - 1, active_preset);
+    }
+    if (next_song.bpm > 0)
+    {
+        usb_modify_parameter(TONEX_GLOBAL_BPM, next_song.bpm);
     }
 }
 
@@ -2025,8 +2067,44 @@ void usb_tonex_one_handle(class_driver_t* driver_obj)
                     {
                         if (!is_synced || !tone_snapshot_start_origin(usb_tonex_one_get_current_active_preset(), (tToneEffect)message.Payload))
                         {
-                            show_message("No original tone yet");
+                            show_message("No reference tone yet");
                         }
+                    } break;
+
+                    case USB_COMMAND_PLAY_SONG:
+                    {
+                        next_song.is_waiting = true;
+                        next_song.preset = message.Payload >> 16;
+                        next_song.scene = (message.Payload >> 8) & 0xFF;
+                        next_song.bpm = message.Payload & 0xFF;
+                    } break;
+
+                    case USB_COMMAND_COMPARE_TONES:
+                    {
+                        if (tone_snapshot_is_restoring())
+                        {
+                            show_message("The tone is still loading. Try again.");
+                        }
+                        else if (!tone_snapshot_start_compare(usb_tonex_one_get_current_active_preset()))
+                        {
+                            show_message("Nothing was changed yet");
+                        }
+                        else
+                        {
+                            show_message((tone_snapshot_get_compare_side() == COMPARE_A) ? "A: before the changes" : "B: with the changes");
+                        }
+                    } break;
+
+                    case USB_COMMAND_PASTE_EFFECT:
+                    {
+                        if (tone_snapshot_is_restoring())
+                        {
+                            // the rest of the other tone would never be sent
+                            show_message("The tone is still loading. Try again.");
+                            break;
+                        }
+                        show_message(tone_snapshot_start_paste(usb_tonex_one_get_current_active_preset(), (tToneEffect)message.Payload)
+                            ? "Pasted" : "Nothing to paste");
                     } break;
 
                     case USB_COMMAND_KEEP_TONE:
@@ -2064,6 +2142,7 @@ void usb_tonex_one_handle(class_driver_t* driver_obj)
             if (is_synced)
             {
                 preset_change_check();
+                next_song_check();
                 tone_sync_run(usb_tonex_one_get_current_active_preset(), pdTICKS_TO_MS(xTaskGetTickCount()));
             }
         } break;

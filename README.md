@@ -7,6 +7,8 @@ A touch screen controller for the **ToneX One** pedal. See your presets by name,
 ![Main screen](manual/images_english/main.png)
 
 > **Beta 0.2.0.** It is being tested on a real board and pedal, and may still have problems. Back up your presets with ToneX Editor before you use it.
+>
+> This page describes the next version, which is in development. The install page has 0.2.0, so some functions can differ. [Changes](CHANGELOG.md)
 
 **[Video (4 min)](https://youtu.be/pwM21rRMo8Y)** · **[Install](#install)** · **[First steps](#first-steps)** · **[Manual (PDF)](manual/ToneLauncherX1_Manual.pdf)** · **[Troubleshooting](#troubleshooting)**
 

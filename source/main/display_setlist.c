@@ -13,6 +13,8 @@
 #include "display_help.h"
 #include "display_korean.h"
 #include "display_setlist.h"
+#include "display_setlists.h"
+#include "display_song.h"
 #include "display_tool.h"
 #include "display_widgets.h"
 #include "display_ws349.h"
@@ -25,6 +27,10 @@
 #define ROW_HEIGHT              56
 #define LIST_TOP                HEADER_HEIGHT
 #endif
+#define ROW_PADDING             4
+#define REFRESH_PERIOD_MS       500
+#define CHOOSER_LEFT            160
+#define CHOOSER_WIDTH           190
 #define NUMBER_WIDTH            44
 #define KEY_WIDTH               52
 #define COLUMN_WIDTH            440         // of the setlist
@@ -36,6 +42,9 @@
 static lv_obj_t* overlay = NULL;
 static lv_obj_t* list;
 static lv_obj_t* start_button;
+static lv_obj_t* chooser;
+static lv_timer_t* refresh_timer;
+static uint32_t shown_version;
 
 static void fill_list(void);
 
@@ -43,6 +52,7 @@ static void close_clicked(lv_event_t* e)
 {
     if (overlay != NULL)
     {
+        lv_timer_del(refresh_timer);
         lv_obj_del_async(overlay);
         overlay = NULL;
     }
@@ -85,6 +95,56 @@ static void start_clicked(lv_event_t* e)
     }
     control_request_setlist_start();
     close_clicked(e);
+}
+
+static void show_chooser(void)
+{
+    char name[SETLIST_TEXT_LENGTH + 16];
+
+    if (chooser == NULL)
+    {
+        return;
+    }
+
+    display_setlists_get_name(setlist_get_selected(), name, sizeof(name));
+    lv_label_set_text_fmt(lv_obj_get_child(chooser, 0), "%s  " LV_SYMBOL_DOWN, name);
+}
+
+static void list_chosen(void)
+{
+    list_changed();
+    show_chooser();
+    show_start_button();
+}
+
+// the web page can change it too
+static void refresh(lv_timer_t* timer)
+{
+    if (setlist_get_version() != shown_version)
+    {
+        fill_list();
+        show_chooser();
+        show_start_button();
+    }
+}
+
+static void chooser_clicked(lv_event_t* e)
+{
+    display_setlists_open(list_chosen);
+}
+
+static void create_chooser(void)
+{
+    chooser = display_create_tool(overlay, "", "", CHOOSER_LEFT, CHOOSER_WIDTH, HEADER_HEIGHT - 1, chooser_clicked);
+    lv_obj_t* label = lv_obj_get_child(chooser, 0);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_DOT);
+    lv_obj_set_size(label, CHOOSER_WIDTH - 2 * SCREEN_MARGIN, ui_font_korean_20.line_height);
+    show_chooser();
+}
+
+static void song_clicked(lv_event_t* e)
+{
+    display_song_open((uint8_t)(uintptr_t)lv_event_get_user_data(e), list_changed);
 }
 
 static void clear_confirmed(void)
@@ -154,7 +214,7 @@ static lv_obj_t* create_key(lv_obj_t* row, const char* symbol, lv_coord_t x, uin
     return key;
 }
 
-static void create_text(lv_obj_t* row, const char* text, lv_coord_t x, lv_coord_t width, uint32_t color)
+static lv_obj_t* create_text(lv_obj_t* row, const char* text, lv_coord_t x, lv_coord_t width, uint32_t color)
 {
     lv_obj_t* label = lv_label_create(row);
 
@@ -168,6 +228,48 @@ static void create_text(lv_obj_t* row, const char* text, lv_coord_t x, lv_coord_
     lv_obj_set_pos(label, x, (ROW_HEIGHT - font->line_height) / 2);
     lv_obj_set_style_text_font(label, font, LV_PART_MAIN);
     lv_obj_set_style_text_color(label, lv_color_hex(color), LV_PART_MAIN);
+    return label;
+}
+
+// two lines: the title or the preset, and what else belongs to the song
+static void add_song_texts(lv_obj_t* row, uint8_t index, lv_coord_t width, bool is_current)
+{
+    tSetlistSong song;
+    char name[MAX_PRESET_NAME_LENGTH];
+    char values[40];
+    char text[sizeof(name) + sizeof(values) + 8];
+    lv_obj_t* first = lv_obj_get_child(row, 1);
+
+    if (!setlist_get_song(index, &song))
+    {
+        return;
+    }
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        if (song.title[0] != 0) lv_label_set_text(first, song.title);
+        return;
+    }
+#endif
+    display_song_describe(&song, values, sizeof(values));
+    lv_snprintf(text, sizeof(text), "%s", values);
+    if (song.title[0] != 0)
+    {
+        // only this size has all letters
+        lv_label_set_text(first, song.title);
+        lv_obj_set_style_text_font(first, &ui_font_korean_20, LV_PART_MAIN);
+        control_get_preset_name(song.preset, name);
+        lv_snprintf(text, sizeof(text), "%s%s%s", values, (values[0] != 0) ? "  \xC2\xB7  " : "", name);
+    }
+    else if (values[0] == 0)
+    {
+        lv_snprintf(text, sizeof(text), "+ Scene, BPM");
+    }
+    lv_obj_set_y(first, ROW_PADDING);
+    lv_obj_t* second = create_text(row, text, SCREEN_MARGIN + NUMBER_WIDTH, width, COLOR_MUTED);
+    lv_obj_set_style_text_font(second, &ui_font_korean_20, LV_PART_MAIN);
+    lv_obj_set_height(second, ui_font_korean_20.line_height);
+    lv_obj_set_y(second, ROW_HEIGHT - ui_font_korean_20.line_height - ROW_PADDING);
 }
 
 static lv_obj_t* create_row(lv_obj_t* column, uint8_t index, lv_coord_t width, int number, uint8_t preset, lv_coord_t name_width, bool is_current)
@@ -197,6 +299,7 @@ static lv_obj_t* create_column(lv_coord_t x, lv_coord_t width)
 
 static void fill_list(void)
 {
+    shown_version = setlist_get_version();
     uint8_t count = setlist_get_count();
     lv_coord_t scroll = lv_obj_get_scroll_y(list);
     lv_coord_t keys_left = COLUMN_WIDTH - 3 * KEY_WIDTH;
@@ -207,6 +310,16 @@ static void fill_list(void)
         bool is_current = setlist_is_started() && (index == setlist_get_position());
         lv_obj_t* row = create_row(list, index, COLUMN_WIDTH, index + 1, setlist_get(index), keys_left - NUMBER_WIDTH - SCREEN_MARGIN, is_current);
 
+        add_song_texts(row, index, keys_left - NUMBER_WIDTH - SCREEN_MARGIN, is_current);
+#ifdef HAS_WS349_UI
+        if (!ws349_active())
+#endif
+        {
+            lv_obj_add_flag(row, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_add_event_cb(row, song_clicked, LV_EVENT_CLICKED, (void*)(uintptr_t)index);
+            lv_obj_set_style_bg_opa(row, LV_OPA_20, LV_PART_MAIN | LV_STATE_PRESSED);
+            lv_obj_set_style_bg_color(row, lv_color_hex(COLOR_TEXT), LV_PART_MAIN | LV_STATE_PRESSED);
+        }
         if (index > 0)
         {
             create_key(row, LV_SYMBOL_UP, keys_left, index, up_clicked);
@@ -294,8 +407,14 @@ void display_setlist_open(void)
         display_create_help_button(overlay, HEADER_CLOSE_WIDTH + START_WIDTH + CLEAR_WIDTH, help_clicked);
     }
     show_start_button();
+    chooser = NULL;
+#ifdef HAS_WS349_UI
+    if (!ws349_active())
+#endif
+        create_chooser();
 
     create_presets();
     list = create_column(0, COLUMN_WIDTH);
     fill_list();
+    refresh_timer = lv_timer_create(refresh, REFRESH_PERIOD_MS, NULL);
 }

@@ -48,8 +48,13 @@ async function misbehave(page, seed, actions) {
             state = (Math.imul(state, 1103515245) + 12345) >>> 0;
             return (state >>> 16) % limit;
         };
+        // connected again soon, or most clicks would meet a page that refuses everything
+        const setTimer = window.setTimeout;
+        window.setTimeout = (callback, delay) => setTimer(callback, delay === RETRY_MS ? delay / 40 : delay);
         for (let i = 0; i < actions; i++) {
-            const controls = [...document.querySelectorAll('nav a, button, select, input:not([type=file])')].filter(control => control.id !== 'language');
+            // the PC map alone has 128 lists, so half of the time it is something else
+            const kinds = random(2) === 0 ? 'nav a, button, select, input:not([type=file])' : 'main button, #wifi input';
+            const controls = [...document.querySelectorAll(kinds)].filter(control => control.id !== 'language');
             const control = controls[random(controls.length)];
             if (control.tagName === 'SELECT') {
                 control.selectedIndex = random(control.options.length);
@@ -85,6 +90,10 @@ function checkMessage(message) {
         assert.ok(isIndexes(message.PRESET_ORDER, 20, 20) && new Set(message.PRESET_ORDER).size === 20);
     } else if (message.CMD === 'SETPCMAP') {
         assert.ok(isIndexes(message.MAP.map(value => (value >= 200 && value < 214 ? 0 : value)), 128, 20));
+    } else if (message.CMD === 'SETSETLIST') {
+        assert.ok(message.LIST >= 0 && message.LIST < 4 && bytes(message.NAME) <= 42 && message.SONGS.length <= 30);
+        message.SONGS.forEach(({ PRESET, SCENE, BPM, TITLE }) =>
+            assert.ok(PRESET < 20 && SCENE >= 0 && SCENE <= 3 && (BPM === 0 || (BPM >= 40 && BPM <= 240)) && bytes(TITLE) <= 42));
     }
 }
 
@@ -99,7 +108,7 @@ test('random clicks, texts and lost connections break nothing, and only valid se
             return sent;
         }));
         // or the test would prove nothing
-        ['SETCONFIG', 'SETWIFI', 'SETPRESETORDER', 'SETPCMAP', 'RESETCONFIG'].forEach(command =>
+        ['SETCONFIG', 'SETWIFI', 'SETPRESETORDER', 'SETPCMAP', 'SETSETLIST', 'RESETCONFIG'].forEach(command =>
             assert.ok(visits.flat().some(message => message.CMD === command), `never sent ${command}`));
     } finally {
         await browser.close();
@@ -122,11 +131,12 @@ test('what is typed before the pedal is ready stays', async () => {
 
 test('a damaged backup is refused, or has only valid values', () => {
     const sent = [];
-    const context = vm.createContext({ translate: (text, value = '') => text.replace('{0}', value), sendWS: message => sent.push(message), setTimeout, clearTimeout });
-    ['presets.js', 'backup.js'].forEach(name => vm.runInContext(fs.readFileSync(path.join(WEB, name), 'utf8'), context));
+    const context = vm.createContext({ translate: (text, value = '') => text.replace('{0}', value), sendWS: message => sent.push(message), setTimeout, clearTimeout, TextEncoder });
+    ['presets.js', 'setlists.js', 'backup.js'].forEach(name => vm.runInContext(fs.readFileSync(path.join(WEB, name), 'utf8'), context));
     const config = { CMD: 'GETCONFIG', BT_MODE: 1, BT_CUST_NAME: 'x', PRESET_ORDER: range(20, i => i), PC_MAP: range(128, i => i % 20) };
     const extras = { PC_MAP: range(128, i => i), SKINS: range(20, i => i), TEXTS: range(20, () => 'a'), FAVORITES: range(20, () => 0), SETLIST: [1, 2] };
-    const current = context.createBackup({ config, extras });
+    const setlists = { LISTS: range(4, i => ({ NAME: `${i}`, SONGS: range(i, () => ({ PRESET: 1, SCENE: 2, BPM: 90, TITLE: 'a' })) })) };
+    const current = context.createBackup({ config, extras, setlists });
     const text = JSON.stringify(current);
     const random = createRandom(99);
     let refused = 0;
@@ -150,7 +160,7 @@ test('a damaged backup is refused, or has only valid values', () => {
         context.sendBackup(backup, current);
         assert.ok(sent[0].PRESET_ORDER.length === 20 && sent[1].TEXTS.every(item => typeof item === 'string'));
         assert.ok(sent[1].SETLIST.every(item => Number.isInteger(item) && item >= 0 && item < 20));
-        assert.ok(Number.isInteger(sent[2].BT_MODE) && typeof sent[2].BT_CUST_NAME === 'string');
+        assert.ok(Number.isInteger(sent.at(-1).BT_MODE) && typeof sent.at(-1).BT_CUST_NAME === 'string');
     }
     assert.ok(refused > MUTATIONS / 2);
 });

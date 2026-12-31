@@ -121,7 +121,8 @@ enum CommandEvents
     EVENT_SET_SKIN,
     EVENT_SAVE_TONE_MEMORY,
     EVENT_SAVE_BOOST,
-    EVENT_SAVE_EVENT_LOG
+    EVENT_SAVE_EVENT_LOG,
+    EVENT_SAVE_TONE_FILE
 };
 
 typedef struct
@@ -386,17 +387,44 @@ static void request_ordered_preset(uint32_t order_index)
     request_preset(ControlData.ConfigData.PresetOrderMappingConfig.PresetOrder[order_index]);
 }
 
+// the scene and the tempo of the song that the setlist is at
+static void play_song(void)
+{
+    tSetlistSong song;
+    uint8_t scene;
+
+    if (!setlist_get_song((uint8_t)setlist_get_position(), &song))
+    {
+        return;
+    }
+    scene = song.scene;
+    if ((scene != 0) && !tone_scenes_is_saved(song.preset, scene - 1))
+    {
+        UI_ShowToast((char*)ui_text("The scene of this song is empty"));
+        scene = 0;
+    }
+    if ((scene != 0) || (song.bpm != 0))
+    {
+        usb_request_song(song.preset, scene, song.bpm);
+    }
+}
+
 static void step_setlist(bool is_forward, bool is_loop)
 {
     int position = setlist_get_position();
     uint8_t previous = (position >= 0) ? setlist_get(position) : MAX_SUPPORTED_PRESETS;
     uint8_t preset;
 
+    if (!setlist_step(is_forward, is_loop, &preset))
+    {
+        return;
+    }
     // the same preset twice in a row: selecting it again could switch the bypass
-    if (setlist_step(is_forward, is_loop, &preset) && ((preset != previous) || (preset != ControlData.PresetIndex)))
+    if ((preset != previous) || (preset != ControlData.PresetIndex))
     {
         request_preset(preset);
     }
+    play_song();
 }
 
 static void step_preset(bool is_forward)
@@ -429,9 +457,32 @@ static void start_setlist(void)
 {
     uint8_t preset;
 
-    if (setlist_start(ControlData.PresetIndex, &preset) && (preset != ControlData.PresetIndex) && (ControlData.USBStatus != 0))
+    if (setlist_start(ControlData.PresetIndex, &preset) && (ControlData.USBStatus != 0))
     {
-        request_preset(preset);
+        if (preset != ControlData.PresetIndex)
+        {
+            request_preset(preset);
+        }
+        play_song();
+    }
+}
+
+static volatile tToneFileState tone_file_state = TONE_FILE_WAITING;
+
+// tones that came from a file on the web page
+static void save_tone_file(void)
+{
+    bool is_saved = tone_backup_save() == ESP_OK;
+
+    for (uint16_t preset = 0; preset < TONE_BACKUP_PRESETS; preset++)
+    {
+        is_saved &= tone_scenes_save(preset) == ESP_OK;
+    }
+    tone_file_state = is_saved ? TONE_FILE_STORED : TONE_FILE_FAILED;
+    report_save(is_saved ? ESP_OK : ESP_FAIL);
+    if (is_saved)
+    {
+        UI_ShowToast((char*)ui_text("Tones loaded from the file"));
     }
 }
 
@@ -721,6 +772,11 @@ static uint8_t process_control_command(tControlMessage* message)
         case EVENT_SAVE_BOOST:
         {
             report_save(solo_boost_save());
+        } break;
+
+        case EVENT_SAVE_TONE_FILE:
+        {
+            save_tone_file();
         } break;
 
         case EVENT_SAVE_EVENT_LOG:
@@ -1738,6 +1794,17 @@ void control_save_lists(void)
             ESP_LOGE(TAG, "control_save_lists queue send failed!");
         }
     }
+}
+
+void control_request_save_tone_file(void)
+{
+    tone_file_state = TONE_FILE_WAITING;
+    request_event(EVENT_SAVE_TONE_FILE, 0);
+}
+
+tToneFileState control_get_tone_file_state(void)
+{
+    return tone_file_state;
 }
 
 void control_request_setlist_start(void)
@@ -2846,9 +2913,9 @@ static uint8_t LoadUserData(void)
     }
 
     preset_favorites_load();
-    setlist_load();
     ui_language_load();
     tone_scenes_load();
+    setlist_load();
     tone_backup_load();
     tone_origin_load();
     skin_choice_load();
@@ -3211,7 +3278,10 @@ static esp_err_t ResetConfig(uint32_t groups)
 
     if (groups == CONFIG_RESET_ALL)
     {
-        return EraseAllUserData();
+        // it is stored somewhere else, and must not keep the rest from being erased
+        esp_err_t setlist_err = setlist_clear();
+        esp_err_t err = EraseAllUserData();
+        return (err == ESP_OK) ? setlist_err : err;
     }
 
     if (groups & CONFIG_RESET_APPEARANCE)

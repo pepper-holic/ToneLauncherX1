@@ -621,6 +621,31 @@ void usb_answer_tone_sync(uint16_t preset, uint8_t answer)
     }
 }
 
+void usb_request_song(uint16_t preset, uint8_t scene, uint8_t bpm)
+{
+    tUSBMessage message = {.Command = USB_COMMAND_PLAY_SONG, .Payload = ((uint32_t)preset << 16) | ((uint32_t)scene << 8) | bpm};
+
+    if (!usb_commands_add(&message))
+    {
+        ESP_LOGE(TAG, "usb_request_song queue send failed!");
+    }
+}
+
+void usb_request_compare(void)
+{
+    send_simple_command(USB_COMMAND_COMPARE_TONES);
+}
+
+void usb_request_paste(uint8_t effect)
+{
+    tUSBMessage message = {.Command = USB_COMMAND_PASTE_EFFECT, .Payload = effect};
+
+    if (!usb_commands_add(&message))
+    {
+        ESP_LOGE(TAG, "usb_request_paste queue send failed!");
+    }
+}
+
 void usb_request_scene(uint16_t preset, uint8_t scene)
 {
     tUSBMessage message = {.Command = USB_COMMAND_LOAD_SCENE, .Payload = ((uint32_t)preset << 8) | scene};

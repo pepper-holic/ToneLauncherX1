@@ -158,6 +158,8 @@ static int test_monkey(void)
     bool is_complete = true;
     bool has_few_popups = true;
 
+    allow_rare_letters(true);
+
     for (uint32_t count = 1; count <= MONKEY_TOUCHES; count++)
     {
         touch_somewhere();
@@ -174,6 +176,7 @@ static int test_monkey(void)
             check_texts("random touches");
         }
     }
+    allow_rare_letters(false);
     return check(has_few_popups, "popups don't pile up") + check(is_complete, "the screen is complete after random touches");
 }
 

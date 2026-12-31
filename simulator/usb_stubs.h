@@ -31,6 +31,8 @@ typedef struct
     uint32_t toggle_bypass;
     bool is_synced;
     char toast[80];
+    uint16_t param;                 // the last one that was asked for
+    float value;
 } tUsbState;
 
 extern tUsbState usb_state;

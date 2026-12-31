@@ -16,4 +16,6 @@ typedef enum
 // Three scenes and the boost. The row follows the changes by itself
 lv_obj_t* display_scene_row_create(lv_obj_t* parent, const lv_area_t* area, tSceneRowKind kind);
 
+const char* display_scene_get_name(uint8_t scene);
+
 #endif

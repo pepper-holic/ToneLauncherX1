@@ -24,6 +24,9 @@ bool tone_scenes_get(uint16_t preset, uint8_t scene, float* values); // TONEX_PA
 bool tone_scenes_has_any(uint16_t preset);
 void tone_scenes_clear(uint16_t preset);                             // Not stored until saved
 
+// All scenes of a preset from a file: "saved" has a bit for each. Not stored until saved
+bool tone_scenes_set(uint16_t preset, uint8_t saved, const float* values);
+
 // Puts the values that differ between "old_values" and "new_values" into the scenes, except where a scene has its
 // own value. Returns false if no scene has changed
 bool tone_scenes_merge(uint16_t preset, const float* old_values, const float* new_values);

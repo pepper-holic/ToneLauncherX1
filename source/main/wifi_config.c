@@ -50,6 +50,8 @@ limitations under the License.
 #include "wifi_access.h"
 #include "web_origin.h"
 #include "web_extras.h"
+#include "web_setlists.h"
+#include "web_tones.h"
 #include "midi_actions.h"
 #include "utf8_text.h"
 #include "firmware_update.h"
@@ -669,6 +671,55 @@ static esp_err_t ws_handler(httpd_req_t *req)
                             ESP_LOGW(TAG, "Extras incomplete");
                         }
                     }
+                    else if (strcmp(str_val, "GETSETLISTS") == 0)
+                    {
+                        json_gen_str_start(&pWebConfig->jstr, pWebConfig->TempBuffer, MAX_TEMP_BUFFER, NULL, NULL);
+                        web_setlists_build_json(&pWebConfig->jstr);
+                        json_gen_str_end(&pWebConfig->jstr);
+
+                        build_send_ws_response_packet(req, pWebConfig->TempBuffer);
+                    }
+                    else if (strcmp(str_val, "SETSETLIST") == 0)
+                    {
+                        if (!web_setlists_apply(&pWebConfig->jctx))
+                        {
+                            ESP_LOGW(TAG, "Setlist refused");
+                        }
+                    }
+                    else if (strcmp(str_val, "BACKUPTONES") == 0)
+                    {
+                        usb_request_tone_backup();
+                    }
+                    else if (strcmp(str_val, "GETTONESTATE") == 0)
+                    {
+                        json_gen_str_start(&pWebConfig->jstr, pWebConfig->TempBuffer, MAX_TEMP_BUFFER, NULL, NULL);
+                        web_tones_build_state_json(&pWebConfig->jstr);
+                        json_gen_str_end(&pWebConfig->jstr);
+
+                        build_send_ws_response_packet(req, pWebConfig->TempBuffer);
+                    }
+                    else if (strcmp(str_val, "GETTONES") == 0)
+                    {
+                        json_gen_str_start(&pWebConfig->jstr, pWebConfig->TempBuffer, MAX_TEMP_BUFFER, NULL, NULL);
+                        web_tones_build_json(&pWebConfig->jstr, &pWebConfig->jctx);
+                        json_gen_str_end(&pWebConfig->jstr);
+
+                        build_send_ws_response_packet(req, pWebConfig->TempBuffer);
+                    }
+                    else if (strcmp(str_val, "SETTONES") == 0)
+                    {
+                        bool is_good = web_tones_apply(&pWebConfig->jctx);
+
+                        json_gen_str_start(&pWebConfig->jstr, pWebConfig->TempBuffer, MAX_TEMP_BUFFER, NULL, NULL);
+                        web_tones_build_reply_json(&pWebConfig->jstr, "SETTONES", is_good);
+                        json_gen_str_end(&pWebConfig->jstr);
+
+                        build_send_ws_response_packet(req, pWebConfig->TempBuffer);
+                    }
+                    else if (strcmp(str_val, "SAVETONES") == 0)
+                    {
+                        control_request_save_tone_file();
+                    }
                     else if (strcmp(str_val, "SETNOTE") == 0)
                     {
                         if (!web_extras_set_note(&pWebConfig->jctx))
@@ -1258,6 +1309,22 @@ static esp_err_t embedded_files_handler(httpd_req_t *req)
         httpd_resp_set_type(req, "application/javascript");
         httpd_resp_set_hdr(req, "Cache-Control", "public, max-age=604800");
         return send_compressed_file(req, (const char*)web_language_js_start, web_language_js_end - web_language_js_start);
+    }
+    else if (strcmp(requested, "setlists.js") == 0) 
+    {
+        extern const unsigned char web_setlists_js_start[] asm("_binary_setlists_js_start");
+        extern const unsigned char web_setlists_js_end[]   asm("_binary_setlists_js_end");
+        httpd_resp_set_type(req, "application/javascript");
+        httpd_resp_set_hdr(req, "Cache-Control", "public, max-age=604800");
+        return send_compressed_file(req, (const char*)web_setlists_js_start, web_setlists_js_end - web_setlists_js_start);
+    }
+    else if (strcmp(requested, "tones.js") == 0) 
+    {
+        extern const unsigned char web_tones_js_start[] asm("_binary_tones_js_start");
+        extern const unsigned char web_tones_js_end[]   asm("_binary_tones_js_end");
+        httpd_resp_set_type(req, "application/javascript");
+        httpd_resp_set_hdr(req, "Cache-Control", "public, max-age=604800");
+        return send_compressed_file(req, (const char*)web_tones_js_start, web_tones_js_end - web_tones_js_start);
     }
     else if (strcmp(requested, "presets.js") == 0) 
     {

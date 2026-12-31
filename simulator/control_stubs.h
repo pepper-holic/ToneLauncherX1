@@ -17,6 +17,10 @@ typedef struct
     uint32_t preset_requests;
     uint16_t ab_slots;
     int scene;
+    uint32_t songs;
+    uint16_t song_preset;
+    uint8_t song_scene;
+    uint8_t song_bpm;
     uint16_t param;                 // the last one that was changed
     float value;
     uint32_t param_changes;
@@ -47,3 +51,4 @@ void restart_board(void);           // keeps what was stored
 void test_inputs(void);
 void test_web_backups(void);
 void test_memory(void);
+void test_files(void);

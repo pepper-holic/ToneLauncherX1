@@ -25,6 +25,11 @@ static const char* const EffectNames[TONE_EFFECT_ALL] =
 
 static tToneEffect effect_shown;
 
+const char* display_reset_get_effect_name(tToneEffect effect)
+{
+    return ((uint32_t)effect < TONE_EFFECT_ALL) ? EffectNames[effect] : "";
+}
+
 static void reset_effect(tToneEffect effect)
 {
     display_dialog_close();
@@ -44,10 +49,32 @@ static void preset_clicked(lv_event_t* e)
     reset_effect(TONE_EFFECT_ALL);
 }
 
+static void selected_clicked(lv_event_t* e)
+{
+    display_dialog_close();
+    if (display_dialog_check_preset())
+    {
+        usb_request_tone_restore();
+    }
+}
+
+#ifdef HAS_WS349_UI
+static void create_strip_choice(lv_obj_t* card, int x, int width, const char* text, lv_event_cb_t callback)
+{
+    lv_obj_t* key = ws349_key(card, x, 108, width, 56, text, callback);
+    lv_obj_t* label = lv_obj_get_child(key, 0);
+
+    lv_obj_set_style_text_font(label, &strip_compact, 0);
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_width(label, strip_x(width - 12));
+    ws349_guard_button(key);
+}
+#endif
+
 void display_reset_open(tToneEffect effect)
 {
     char text[TEXT_LENGTH];
-    lv_obj_t* card = ((uint32_t)effect < TONE_EFFECT_ALL) ? display_dialog_create() : NULL;
+    lv_obj_t* card = display_dialog_create();
 
     if (card == NULL)
     {
@@ -58,19 +85,25 @@ void display_reset_open(tToneEffect effect)
 #ifdef HAS_WS349_UI
     if (ws349_active())
     {
-        ws349_card(card, "What should be reset?", "It gets the tone back that you saved.\nIf you never saved it, the one the controller saw first.");
-        snprintf(text, sizeof(text), ui_text("%s only"), EffectNames[effect]);
-        ws349_guard_button(ws349_key(card, 6, 108, 168, 56, "Cancel", display_dialog_close_clicked));
-        ws349_guard_button(ws349_key(card, 180, 108, 210, 56, text, effect_clicked));
-        lv_obj_t* all = ws349_key(card, 396, 108, 238, 56, "The whole preset", preset_clicked);
-        lv_obj_set_style_text_color(lv_obj_get_child(all, 0), lv_color_hex(COLOR_DANGER_TEXT), 0);
-        ws349_guard_button(all);
+        ws349_card(card, "Go back to which tone?", "The reference tone is chosen with Save.\nIf you never did, it is the one the controller saw first.");
+        ws349_guard_button(ws349_key(card, 526, 5, 108, 44, "Cancel", display_dialog_close_clicked));
+        create_strip_choice(card, 6, 205, "Tone before the changes", selected_clicked);
+        if ((uint32_t)effect < TONE_EFFECT_ALL)
+        {
+            snprintf(text, sizeof(text), ui_text("Reference tone: %s only"), EffectNames[effect]);
+            create_strip_choice(card, 217, 206, text, effect_clicked);
+        }
+        create_strip_choice(card, 429, 205, "Reference tone: whole preset", preset_clicked);
         return;
     }
 #endif
-    display_dialog_add_text(card, "What should be reset?", "It gets the tone back that you saved.\nIf you never saved it, the one the controller saw first.");
-    snprintf(text, sizeof(text), ui_text("%s only"), EffectNames[effect]);
-    display_dialog_add_row(card, text, COLOR_TEXT, effect_clicked);
-    display_dialog_add_row(card, "The whole preset", COLOR_DANGER_TEXT, preset_clicked);
+    display_dialog_add_text(card, "Go back to which tone?", "The reference tone is chosen with Save.\nIf you never did, it is the one the controller saw first.");
+    display_dialog_add_row(card, "Tone before the changes", COLOR_TEXT, selected_clicked);
+    if ((uint32_t)effect < TONE_EFFECT_ALL)
+    {
+        snprintf(text, sizeof(text), ui_text("Reference tone: %s only"), EffectNames[effect]);
+        display_dialog_add_row(card, text, COLOR_TEXT, effect_clicked);
+    }
+    display_dialog_add_row(card, "Reference tone: whole preset", COLOR_TEXT, preset_clicked);
     display_dialog_style_quiet(display_create_button(card, "Cancel", DIALOG_WIDTH, DIALOG_BUTTON_HEIGHT, display_dialog_close_clicked));
 }

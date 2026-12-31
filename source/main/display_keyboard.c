@@ -43,10 +43,23 @@ static const lv_btnmatrix_ctrl_t LetterControls[] = {2, 2, 2, 2, 2, 2, 2, 2, 2, 
 static const lv_btnmatrix_ctrl_t SignControls[] = {2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
     2, 2, 2, 2, 2, 2, 2, 2, 2, GRAY_KEY(3), MODE_KEY(6), GRAY_KEY(2), 8, GRAY_KEY(2), MODE_KEY(3), MODE_KEY(3)};
 
-static lv_obj_t* keys;
-static size_t max_length;
+static lv_obj_t* keys;                              // the one that is typed on, its user data is the length of the text
 static uint32_t composed_until = NOT_COMPOSING;     // the cursor position behind the letter that can still change
 static lv_keyboard_mode_t letters = MODE_ENGLISH;   // before the signs
+
+static size_t get_max_length(void)
+{
+    return (size_t)(uintptr_t)lv_obj_get_user_data(keys);
+}
+
+static void use_keyboard(lv_obj_t* keyboard)
+{
+    if (keys != keyboard)
+    {
+        keys = keyboard;
+        composed_until = NOT_COMPOSING;
+    }
+}
 
 static void set_mode(lv_keyboard_mode_t mode)
 {
@@ -137,7 +150,7 @@ static void type_korean(lv_obj_t* area, uint32_t key)
     int count = hangul_add(before, key, result);
     size_t length = strlen(lv_textarea_get_text(area)) + (size_t)(count - ((before != 0) ? 1 : 0)) * (LETTER_LENGTH - 1);
 
-    if (length > max_length)
+    if (length > get_max_length())
     {
         return;
     }
@@ -169,6 +182,7 @@ static bool take_back(lv_obj_t* area)
 
 static void key_pressed(lv_event_t* e)
 {
+    use_keyboard(lv_event_get_target(e));
     lv_obj_t* area = lv_keyboard_get_textarea(keys);
     uint16_t button = lv_btnmatrix_get_selected_btn(keys);
     const char* text = (button == LV_BTNMATRIX_BTN_NONE) ? NULL : lv_btnmatrix_get_btn_text(keys, button);
@@ -190,7 +204,7 @@ static void key_pressed(lv_event_t* e)
 
     composed_until = NOT_COMPOSING;
     bool is_icon = (uint8_t)text[0] == SYMBOL_BYTE;
-    if (is_icon || (strlen(lv_textarea_get_text(area)) + strlen(text) <= max_length))
+    if (is_icon || (strlen(lv_textarea_get_text(area)) + strlen(text) <= get_max_length()))
     {
         lv_keyboard_def_event_cb(e);
     }
@@ -200,16 +214,24 @@ static void key_pressed(lv_event_t* e)
     }
 }
 
-void display_keyboard_reset(void)
+void display_keyboard_reset(lv_obj_t* keyboard)
 {
-    composed_until = NOT_COMPOSING;
-    set_mode(ui_language_is_english() ? MODE_ENGLISH : MODE_KOREAN);
+    lv_keyboard_mode_t mode = ui_language_is_english() ? MODE_ENGLISH : MODE_KOREAN;
+
+    if (keys == keyboard)
+    {
+        composed_until = NOT_COMPOSING;
+    }
+    if (lv_keyboard_get_mode(keyboard) != mode)
+    {
+        lv_keyboard_set_mode(keyboard, mode);
+    }
 }
 
 void display_keyboard_init(lv_obj_t* keyboard, size_t max_bytes)
 {
-    keys = keyboard;
-    max_length = max_bytes;
+    use_keyboard(keyboard);
+    lv_obj_set_user_data(keys, (void*)(uintptr_t)max_bytes);
 
     lv_keyboard_set_map(keys, MODE_ENGLISH, EnglishMap, LetterControls);
     lv_keyboard_set_map(keys, MODE_ENGLISH_SHIFT, EnglishShiftMap, LetterControls);
@@ -220,5 +242,5 @@ void display_keyboard_init(lv_obj_t* keyboard, size_t max_bytes)
 
     lv_obj_remove_event_cb(keys, lv_keyboard_def_event_cb);
     lv_obj_add_event_cb(keys, key_pressed, LV_EVENT_VALUE_CHANGED, NULL);
-    display_keyboard_reset();
+    display_keyboard_reset(keyboard);
 }

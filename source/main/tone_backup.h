@@ -17,6 +17,10 @@ bool tone_backup_get(uint16_t preset, float* values);       // TONEX_PARAM_LAST 
 
 bool tone_backup_get_name(uint16_t preset, char* name);      // of the time of the backup, MAX_PRESET_NAME_LENGTH
 
+uint32_t tone_backup_get_count(void);                        // complete ones since the start
+// from a file. Not stored until saved
+bool tone_backup_set(uint16_t preset, const char* name, const float* values);
+
 // writes the backup to the flash, for use by the control task
 esp_err_t tone_backup_save(void);
 

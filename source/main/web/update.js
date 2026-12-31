@@ -16,7 +16,7 @@ function showUpdateStatus(text) {
 async function readFirmwareInfo() {
     const response = await fetch('/update', { cache: 'no-store' });
     if (!response.ok) {
-        throw new Error('이 컨트롤러는 WiFi 업데이트를 지원하지 않습니다');
+        throw new Error('WiFi 업데이트 미지원 컨트롤러');
     }
     return response.json();
 }
@@ -34,12 +34,12 @@ function readFirmwareBoard(start) {
 
 function findFirmwareProblem(size, board, info) {
     if (board === null) {
-        return '이 컨트롤러의 펌웨어 파일이 아닙니다. TonexController.bin을 고르세요';
+        return '이 컨트롤러의 펌웨어 파일이 아닙니다. TonexController.bin을 선택하세요';
     }
     if (board !== info.board) {
-        return translate('다른 보드용 펌웨어입니다 ({0})', board);
+        return translate('다른 보드용 펌웨어 ({0})', board);
     }
-    return size > info.max_size ? '파일이 너무 큽니다' : null;
+    return size > info.max_size ? '파일 크기 초과' : null;
 }
 
 function sendFirmware(file) {
@@ -47,9 +47,9 @@ function sendFirmware(file) {
         const request = new XMLHttpRequest();
         request.open('POST', '/update');
         request.setRequestHeader('X-Tonex-Update', '1');
-        request.upload.onprogress = event => showUpdateStatus(translate('보내는 중 {0}%', Math.floor(event.loaded * 100 / event.total)));
-        request.onload = () => (request.status === 200 ? resolve() : reject(new Error(request.responseText || '업데이트하지 못했습니다')));
-        request.onerror = () => reject(new Error('연결이 끊겼습니다. 기존 펌웨어는 그대로입니다'));
+        request.upload.onprogress = event => showUpdateStatus(translate('전송 중 {0}%', Math.floor(event.loaded * 100 / event.total)));
+        request.onload = () => (request.status === 200 ? resolve() : reject(new Error(request.responseText || '업데이트 실패')));
+        request.onerror = () => reject(new Error('연결 끊김. 기존 펌웨어는 유지됩니다'));
         request.send(file);
     });
 }
@@ -65,7 +65,7 @@ async function waitForRestart() {
             // still restarting
         }
     }
-    showUpdateStatus('컨트롤러를 찾지 못했습니다. WiFi 연결을 확인하고 새로고침하세요');
+    showUpdateStatus('컨트롤러 검색 실패. WiFi 연결 확인 후 새로고침하세요');
 }
 
 async function updateFirmware(input) {
@@ -84,11 +84,11 @@ async function updateFirmware(input) {
         if (problem) {
             throw new Error(problem);
         }
-        if (!confirm(translate('펌웨어를 업데이트할까요? 끝날 때까지 전원을 끄지 마세요. 설정과 톤은 그대로입니다.'))) {
+        if (!confirm(translate('펌웨어를 업데이트할까요? 완료될 때까지 전원을 유지하세요. 설정과 톤은 유지됩니다.'))) {
             return;
         }
         await sendFirmware(file);
-        showUpdateStatus('완료했습니다. 다시 시작하는 중입니다...');
+        showUpdateStatus('완료. 재시작 중...');
         await waitForRestart();
     } catch (error) {
         showUpdateStatus(error.message);
@@ -99,4 +99,4 @@ async function updateFirmware(input) {
 
 readFirmwareInfo()
     .then(info => { document.getElementById('update_version').textContent = info.version; })
-    .catch(() => showUpdateStatus('이 컨트롤러는 WiFi 업데이트를 지원하지 않습니다'));
+    .catch(() => showUpdateStatus('WiFi 업데이트 미지원 컨트롤러'));

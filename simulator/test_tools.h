@@ -20,9 +20,14 @@ void turn_slider(lv_obj_t* slider, int32_t from, int32_t to);
 
 // Looks for letters that the font doesn't have, and for text that sticks out of its parent. Done with every screenshot
 void check_texts(const char* place);
+// for random typing: the font only has the 2350 common Korean letters
+void allow_rare_letters(bool is_allowed);
 int get_text_problems(void);
 
 void save_screenshot(const char* directory, const char* name);
+
+// by the text on the keys
+void tap_keys(lv_obj_t* keyboard, const char* const* names, int count);
 
 // returns the number of failures, 0 or 1
 int check(bool passed, const char* name);

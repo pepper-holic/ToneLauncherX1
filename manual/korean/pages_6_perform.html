@@ -1,38 +1,38 @@
-<section class="page" data-part="공연하기" data-title="공연 모드와 Tap tempo">
+<section class="page" data-part="공연" data-title="공연 모드와 Tap tempo">
 <h2>공연 모드와 Tap tempo</h2>
-<p class="lead">무대에서 멀리서도 보이도록 번호와 이름을 크게 띄우고, 실수로 톤을 건드릴 버튼은 모두 뺀 화면입니다.</p>
+<p class="lead">무대에서 멀리서도 보이도록 번호와 이름을 크게 띄우고, 실수로 톤을 변경할 버튼은 모두 제외한 화면입니다.</p>
 <figure style="width:105mm"><img src="images/performance.png" alt="공연 모드"></figure>
 <table>
-<tr><th style="width:44mm">버튼</th><th>하는 일</th></tr>
+<tr><th style="width:44mm">버튼</th><th>기능</th></tr>
 <tr><td>Rhythm, Lead, Solo</td><td>저장해 둔 톤을 불러옵니다. 저장은 메인 화면이나 설정 화면에서 합니다. 색칠된 글자는 켜지는 이펙트의 첫 글자입니다.</td></tr>
-<tr><td>Boost</td><td>전체 볼륨을 올립니다. 다시 누르면 원래대로 돌아옵니다.</td></tr>
-<tr><td>이전, 다음</td><td>프리셋을 바꿉니다. 풋스위치로 바꿔도 화면이 따라옵니다.</td></tr>
+<tr><td>Boost</td><td>전체 볼륨을 올립니다. 다시 누르면 원래 음량으로 복귀합니다.</td></tr>
+<tr><td>이전, 다음</td><td>프리셋을 변경합니다. 풋스위치로 변경해도 화면이 따라옵니다.</td></tr>
 <tr><td>초콜릿 버튼 A~D</td><td>이 화면에서는 차례로 Rhythm, Lead, Solo, Boost입니다. 웹의 "PC 맵"에서 기능을 정해 둔 버튼은 그 기능을 합니다.</td></tr>
 <tr><td>초콜릿 A+B, C+D</td><td>이전, 다음 프리셋. CubeSuite 앱에서 Bank MIDI가 켜져 있어야 합니다.</td></tr>
-<tr><td>길게 눌러 나가기</td><td>아래 가운데를 메인 화면이 나올 때까지 누르고 손을 뗍니다. 짧게 여러 번 누르면 나가지 않습니다.</td></tr>
+<tr><td>길게 눌러 종료</td><td>아래 가운데를 메인 화면이 나올 때까지 누르고 손을 뗍니다. 짧게 여러 번 누르면 종료되지 않습니다.</td></tr>
 </table>
 <h3>Tap tempo</h3>
-<p>메인 화면 위쪽의 BPM을 박자에 맞춰 두 번 이상 두드립니다. 여러 번 두드리면 최대 8박을 평균해서 더 정확해집니다. 40~240 BPM까지 됩니다.</p>
-<p>템포는 <b>Sync를 켠 Mod와 Delay</b>에 적용됩니다. 숫자로 정확히 맞추려면 설정의 Global에서 BPM 노브를 쓰세요. MIDI로는 CC 10을 박자에 맞춰 보내면 됩니다.</p>
-<h3>다른 화면에서 프리셋이 바뀌면</h3>
-<div class="side" style="grid-template-columns:56mm 1fr"><figure><img src="images/notice.png" alt="프리셋 알림"></figure><p style="margin-top:3mm">설정이나 목록을 열어 둔 채 풋스위치나 MIDI로 프리셋을 바꾸면, 바뀐 번호와 이름이 위쪽에 1.5초쯤 나옵니다.</p></div>
+<p>메인 화면 위쪽의 BPM을 박자대로 두 번 이상 누릅니다. 여러 번 누르면 최대 8박을 평균해서 더 정확해집니다. 40~240 BPM까지 됩니다.</p>
+<p>템포는 <b>Sync를 켠 Mod와 Delay</b>에 적용됩니다. 숫자로 정확히 맞추려면 설정의 Global에서 BPM 노브를 사용하세요. MIDI로는 CC 10을 박자에 맞춰 보내면 됩니다.</p>
+<h3>다른 화면에서의 프리셋 변경</h3>
+<div class="side" style="grid-template-columns:56mm 1fr"><figure><img src="images/notice.png" alt="프리셋 알림"></figure><p style="margin-top:3mm">설정이나 목록을 열어 둔 채 풋스위치나 MIDI로 프리셋을 변경하면, 변경된 번호와 이름이 위쪽에 1.5초쯤 나옵니다.</p></div>
 </section>
 
 <section class="page" data-title="세트리스트와 화면 잠금">
 <h2>세트리스트와 화면 잠금</h2>
-<p class="lead">공연에서 칠 순서대로 프리셋을 늘어놓습니다. 시작하면 이전과 다음 버튼이 이 순서를 따릅니다.</p>
-<h3 style="margin-top:0">세트리스트 만들기</h3>
+<p class="lead">공연 순서대로 프리셋을 등록합니다. 시작하면 이전과 다음 버튼이 이 순서대로 작동합니다.</p>
+<h3 style="margin-top:0">세트리스트 작성</h3>
 <div class="side"><figure><img src="images/setlist.png" alt="세트리스트"></figure><ol class="steps">
 <li>공연 모드 왼쪽 위의 <b>세트리스트</b>를 누릅니다.</li>
 <li>오른쪽의 프리셋을 연주할 순서대로 누릅니다. 같은 것을 여러 번 넣어도 됩니다.</li>
-<li>왼쪽의 화살표로 순서를 바꾸고, X로 뺍니다.</li></ol></div>
-<p>최대 30개이고, 저절로 저장되어 전원을 꺼도 남습니다.</p>
-<h3>시작하고 끝내기</h3>
-<div class="side"><figure><img src="images/performance_setlist.png" alt="세트리스트로 공연하기"></figure><ul style="margin-top:3mm">
+<li>왼쪽의 화살표로 순서를 변경하고, X로 삭제합니다.</li></ol></div>
+<p>최대 30개이고, 자동으로 저장되어 전원을 꺼도 남습니다.</p>
+<h3>시작과 종료</h3>
+<div class="side"><figure><img src="images/performance_setlist.png" alt="세트리스트 공연"></figure><ul style="margin-top:3mm">
 <li><b>시작</b>을 누르면 첫 번째 프리셋으로 갑니다. 왼쪽 위에 몇 번째인지, 오른쪽 위에 다음 프리셋이 보입니다.</li>
-<li>화면의 이전/다음, 풋스위치의 이전/다음, MIDI CC 86과 87이 모두 이 순서를 따릅니다.</li>
-<li>마지막에서 멈춥니다. 웹의 "끝에서 처음으로 이어서 넘기기"를 켜면 처음으로 돌아갑니다.</li>
-<li>세트리스트의 <b>끝내기</b>를 누르거나 공연 모드에서 나가면 끝납니다.</li></ul></div>
+<li>화면의 이전/다음, 풋스위치의 이전/다음, MIDI CC 86과 87이 모두 이 순서대로 작동합니다.</li>
+<li>마지막에서 멈춥니다. 웹의 "마지막에서 처음으로 순환"을 켜면 처음으로 이동합니다.</li>
+<li>세트리스트의 <b>종료</b>를 누르거나 공연 모드를 종료하면 끝납니다.</li></ul></div>
 <h3>화면 잠금</h3>
-<div class="side"><figure><img src="images/lock.png" alt="화면 잠금"></figure><p style="margin-top:3mm">오른쪽 위의 <b>화면 잠금</b>을 누르면 땀이나 옷에 스쳐도 눌리지 않습니다. 풋스위치와 MIDI는 그대로 됩니다. 아래의 글씨를 길게 누르면 풀립니다.</p></div>
+<div class="side"><figure><img src="images/lock.png" alt="화면 잠금"></figure><p style="margin-top:3mm">오른쪽 위의 <b>화면 잠금</b>을 누르면 땀이나 옷에 스쳐도 작동하지 않습니다. 풋스위치와 MIDI는 그대로 됩니다. 아래의 문구를 길게 누르면 해제됩니다.</p></div>
 </section>

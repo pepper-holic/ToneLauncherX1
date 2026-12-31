@@ -28,7 +28,7 @@ test('knows how many presets a bank has', () => {
 });
 
 test('checks the WiFi name and password', () => {
-    const { findWifiProblem } = load('presets.js', 'events.js', 'script.js');
+    const { findWifiProblem } = load('presets.js', 'setlists.js', 'events.js', 'script.js');
     assert.strictEqual(findWifiProblem('home', '', 'tonex'), null);
     assert.strictEqual(findWifiProblem('home', '12345678', 'My-tonex-2'), null);
     assert.ok(findWifiProblem('', '', 'tonex'));
@@ -46,11 +46,11 @@ test('sends only the notes that were changed', () => {
 test('the longest note fits into the controller', () => {
     const size = Number(read('control.h').match(/MAX_PRESET_USER_TEXT_LENGTH\s+(\d+)/)[1]);
     assert.ok(read('web/presets.js').includes(`NOTE_MAX_BYTES = ${size - 1};`));
-    assert.ok(html.includes(`한글은 ${Math.floor((size - 1) / 3)}자, 영문은 ${size - 1}자까지`));
+    assert.ok(html.includes(`한글 ${Math.floor((size - 1) / 3)}자, 영문 ${size - 1}자까지`));
 });
 
 test('checks the length of the Bluetooth names', () => {
-    const { findBluetoothProblem } = load('presets.js', 'events.js', 'script.js');
+    const { findBluetoothProblem } = load('presets.js', 'setlists.js', 'events.js', 'script.js');
     assert.strictEqual(findBluetoothProblem({ BT_CUST_NAME: '', BT_PERIPH_NAME: 'x'.repeat(24) }), null);
     assert.ok(findBluetoothProblem({ BT_CUST_NAME: '가'.repeat(9), BT_PERIPH_NAME: 'x' }));
 });

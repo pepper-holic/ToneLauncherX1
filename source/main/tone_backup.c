@@ -39,6 +39,7 @@ static char Names[TONE_BACKUP_PRESETS][MAX_PRESET_NAME_LENGTH];
 static tReaderState reader = READER_IDLE;
 static uint16_t wanted;
 static uint32_t last_time;
+static uint32_t complete_count = 0;
 
 static void make_key(uint16_t preset, char* key)
 {
@@ -104,6 +105,26 @@ bool tone_backup_get_name(uint16_t preset, char* name)
         return false;
     }
     snprintf(name, MAX_PRESET_NAME_LENGTH, "%s", Saved[preset].name);
+    tonex_params_release_locked_access();
+    return true;
+}
+
+uint32_t tone_backup_get_count(void)
+{
+    return complete_count;
+}
+
+bool tone_backup_set(uint16_t preset, const char* name, const float* values)
+{
+    tModellerParameter* params;
+
+    if ((Saved == NULL) || (preset >= TONE_BACKUP_PRESETS) || (tonex_params_get_locked_access(&params) != ESP_OK))
+    {
+        return false;
+    }
+    memcpy((void*)Saved[preset].values, (const void*)values, sizeof(Saved[preset].values));
+    snprintf(Saved[preset].name, sizeof(Saved[preset].name), "%s", name);
+    Saved[preset].version = FORMAT_VERSION;
     tonex_params_release_locked_access();
     return true;
 }
@@ -259,5 +280,6 @@ tToneBackupStep tone_backup_receive(const char* name, const uint8_t* data, uint1
         return TONE_BACKUP_WAIT;
     }
     reader = READER_IDLE;
+    complete_count++;
     return TONE_BACKUP_COMPLETE;
 }

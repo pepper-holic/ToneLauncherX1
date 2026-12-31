@@ -6,6 +6,7 @@
 #include "display_knob_zoom.h"
 #include "fake_controller.h"
 #include "screens.h"
+#include "tone_snapshot.h"
 #include "test_tools.h"
 #include "tone_origin.h"
 #include "tests.h"
@@ -111,68 +112,117 @@ static int test_stomp_switch(const char* directory)
     return failures;
 }
 
-static int test_undo(const char* directory)
-{
-    int failures = 0;
+#define UNDO_X          90
+#define ROW_SELECTED    (-210)      // from the middle of Cancel
+#define ROW_EFFECT      (-138)
+#define ROW_PRESET      (-66)
 
-    click(230, 450);
-    save_screenshot(directory, "14_undo_confirm");
+// returns the height of Cancel, 0 if nothing is open
+static int open_undo(void)
+{
+    lv_area_t box;
+
+    click(UNDO_X, 450);
     lv_obj_t* backdrop = lv_obj_get_child(lv_layer_top(), 0);
     if (backdrop == NULL)
     {
-        return check(false, "Undo button asks first");
+        return 0;
     }
-    lv_area_t buttons;
-    lv_obj_get_coords(lv_obj_get_child(backdrop, 0), &buttons);
-    click(buttons.x1 + 50, buttons.y2 - 30);
-    failures += check(fake_controller_tone_restores() == 0, "Cancel doesn't undo");
-    click(230, 450);
-    click(buttons.x2 - 50, buttons.y2 - 30);
-    failures += check(fake_controller_tone_restores() == 1, "Undo restores the tone");
-    return failures;
+    lv_obj_get_coords(lv_obj_get_child(backdrop, 0), &box);
+    return box.y2 - 30;
 }
 
-static int test_reset(const char* directory)
+static int test_undo(const char* directory)
 {
     int failures = 0;
 
     lv_tabview_set_act(objects.ui_settings_tab_view, TONE_EFFECT_EQ, LV_ANIM_OFF);
     run_for(200);
     save_screenshot(directory, "6_settings");
-    click(70, 450);
-    save_screenshot(directory, "7_reset_confirm");
-    lv_obj_t* backdrop = lv_obj_get_child(lv_layer_top(), 0);
-    failures += check(backdrop != NULL, "Reset button asks first");
-    if (backdrop != NULL)
+    int cancel = open_undo();
+    save_screenshot(directory, "14_undo");
+    if (cancel == 0)
     {
-        lv_area_t box;
-        lv_obj_get_coords(lv_obj_get_child(backdrop, 0), &box);
-        int cancel = box.y2 - 30;
-        uint32_t groups = fake_controller_last_reset_groups();
+        return check(false, "Undo asks which tone");
+    }
+    uint32_t groups = fake_controller_last_reset_groups();
 
-        click(400, cancel);
-        failures += check((lv_obj_get_child_cnt(lv_layer_top()) == 0) && (fake_controller_reset_effect() == -1), "Cancel doesn't reset");
-        click(70, 450);
-        click(400, cancel - 140);
-        failures += check(fake_controller_reset_effect() == TONE_EFFECT_EQ, "the first choice is only the EQ on its page");
-        uint32_t order_index = control_get_current_preset_order_index();
-        click(70, 450);
+    click(400, cancel);
+    failures += check((lv_obj_get_child_cnt(lv_layer_top()) == 0) && (fake_controller_tone_restores() == 0)
+        && (fake_controller_reset_effect() == -1), "Cancel changes nothing");
+    open_undo();
+    click(400, cancel + ROW_SELECTED);
+    failures += check((fake_controller_tone_restores() == 1) && (fake_controller_reset_effect() == -1), "the first choice is the tone of the selection");
+    open_undo();
+    click(400, cancel + ROW_EFFECT);
+    failures += check(fake_controller_reset_effect() == TONE_EFFECT_EQ, "the second one is only the EQ on its page");
+
+    uint32_t order_index = control_get_current_preset_order_index();
+    for (int row = ROW_SELECTED; row <= ROW_PRESET; row += ROW_PRESET - ROW_SELECTED)
+    {
+        open_undo();
         control_request_preset_index((uint8_t)(order_index + 1));
-        click(400, cancel - 66);
-        failures += check(fake_controller_reset_effect() == TONE_EFFECT_EQ, "nothing is reset if the preset has changed meanwhile");
+        click(400, cancel + row);
+        failures += check((fake_controller_tone_restores() == 1) && (fake_controller_reset_effect() == TONE_EFFECT_EQ),
+            "nothing comes back if the preset has changed meanwhile");
         control_request_preset_index((uint8_t)order_index);
         run_for(4000);
-        click(70, 450);
-        click(400, cancel - 66);
-        failures += check(fake_controller_reset_effect() == TONE_EFFECT_ALL, "the second one is the whole preset");
-        failures += check((lv_obj_get_child_cnt(lv_layer_top()) == 0) && (fake_controller_last_reset_groups() == groups), "the settings stay");
     }
+    open_undo();
+    click(400, cancel + ROW_PRESET);
+    failures += check(fake_controller_reset_effect() == TONE_EFFECT_ALL, "the third one is the whole preset");
+    failures += check((lv_obj_get_child_cnt(lv_layer_top()) == 0) && (fake_controller_last_reset_groups() == groups), "the settings stay");
 
-    click(360, 450);
+    lv_tabview_set_act(objects.ui_settings_tab_view, TONE_EFFECT_ALL, LV_ANIM_OFF);
+    run_for(200);
+    cancel = open_undo();
+    save_screenshot(directory, "undo_global");
+    click(400, cancel - 138);
+    failures += check(fake_controller_tone_restores() == 2, "Global has no line for an effect");
+    lv_tabview_set_act(objects.ui_settings_tab_view, TONE_EFFECT_EQ, LV_ANIM_OFF);
+    run_for(200);
+    return failures;
+}
+
+static int test_reference_tone(const char* directory)
+{
+    int failures = 0;
+
+    click(245, 450);
     save_screenshot(directory, "save_settings");
     failures += check(fake_controller_kept_tones() == 0, "Save asks first");
     click(400, 335);
     failures += check(fake_controller_kept_tones() == 1, "then the tone is saved");
+    return failures;
+}
+
+static int test_compare_and_copy(const char* directory)
+{
+    int failures = 0;
+    lv_area_t box;
+
+    lv_tabview_set_act(objects.ui_settings_tab_view, TONE_EFFECT_EQ, LV_ANIM_OFF);
+    run_for(200);
+    click(365, 450);
+    run_for(300);
+    save_screenshot(directory, "compare");
+    failures += check(tone_snapshot_get_compare_side() == COMPARE_A, "A / B switches to the other tone");
+    click(485, 450);
+    lv_obj_t* backdrop = lv_obj_get_child(lv_layer_top(), 0);
+    failures += check(backdrop != NULL, "Copy opens a popup");
+    if (backdrop == NULL)
+    {
+        return failures;
+    }
+    lv_obj_get_coords(lv_obj_get_child(backdrop, 0), &box);
+    click(400, box.y2 - 60 - 36);
+    failures += check((lv_obj_get_child_cnt(lv_layer_top()) == 0) && (fake_controller_pasted_effect() == -1), "the first choice copies");
+    run_for(4000);
+    click(485, 450);
+    save_screenshot(directory, "paste");
+    lv_obj_get_coords(lv_obj_get_child(lv_obj_get_child(lv_layer_top(), 0), 0), &box);
+    click(400, box.y2 - 60 - 36);
+    failures += check(fake_controller_pasted_effect() == TONE_EFFECT_EQ, "then it can be pasted");
     return failures;
 }
 
@@ -190,7 +240,8 @@ int test_settings(const char* directory)
     lv_tabview_set_act(objects.ui_settings_tab_view, 0, LV_ANIM_OFF);
     run_for(300);
     failures += test_undo(directory);
-    failures += test_reset(directory);
+    failures += test_reference_tone(directory);
+    failures += test_compare_and_copy(directory);
     return failures;
 }
 

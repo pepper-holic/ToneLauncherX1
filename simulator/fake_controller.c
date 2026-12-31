@@ -61,6 +61,7 @@ static void show_preset(void)
 void fake_controller_init(void)
 {
     tone_scenes_load();
+    setlist_load();
     tone_backup_load();
     tone_memory_load();
     for (int i = 0; i < MAX_SUPPORTED_PRESETS; i++)
@@ -139,6 +140,20 @@ static void select_preset(uint8_t preset)
     }
 }
 
+static void play_song(void)
+{
+    tSetlistSong song;
+
+    if (setlist_get_song((uint8_t)setlist_get_position(), &song) && (song.scene > 0))
+    {
+        usb_request_scene(song.preset, song.scene - 1);
+    }
+    if (song.bpm > 0)
+    {
+        usb_modify_parameter(TONEX_GLOBAL_BPM, song.bpm);
+    }
+}
+
 static void step_preset(bool is_forward)
 {
     uint8_t preset;
@@ -150,6 +165,7 @@ static void step_preset(bool is_forward)
     else if (setlist_step(is_forward, false, &preset))
     {
         select_preset(preset);
+        play_song();
     }
 }
 
@@ -298,6 +314,7 @@ uint8_t usb_get_first_preset_index_for_connected_modeller(void) { return 1; }
 static bool is_loading;
 void fake_controller_set_loading(bool is_on) { is_loading = is_on; }
 bool tone_snapshot_is_restoring(void) { return is_loading; }
+bool tone_snapshot_is_loaded(uint16_t preset) { return true; }
 
 void usb_request_scene(uint16_t preset, uint8_t scene)
 {
@@ -312,6 +329,13 @@ void usb_request_scene(uint16_t preset, uint8_t scene)
         }
     }
 }
+
+static tCompareSide compare_side;
+static int32_t pasted_effect = -1;
+tCompareSide tone_snapshot_get_compare_side(void) { return compare_side; }
+void usb_request_compare(void) { compare_side = (compare_side == COMPARE_A) ? COMPARE_B : COMPARE_A; }
+void usb_request_paste(uint8_t effect) { pasted_effect = effect; }
+int32_t fake_controller_pasted_effect(void) { return pasted_effect; }
 
 static uint32_t backup_requests;
 static uint32_t tempo_taps;

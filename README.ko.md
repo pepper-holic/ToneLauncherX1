@@ -2,25 +2,27 @@
 
 [English](README.md)
 
-**ToneX One** 페달을 터치 화면으로 조종하는 컨트롤러입니다. 프리셋을 이름으로 고르고, 노브와 그래프로 톤을 만지고, 공연 중에 바로 바꿉니다. 페달의 펌웨어는 순정 그대로 씁니다.
+**ToneX One** 페달을 터치 화면으로 조종하는 컨트롤러입니다. 프리셋을 이름으로 선택하고, 노브와 그래프로 톤을 조절하고, 공연 중에 바로 변경합니다. 페달의 펌웨어는 순정 그대로 사용합니다.
 
 ![메인 화면](manual/images/main.png)
 
 > **베타 0.2.0입니다.** 실제 보드와 페달로 시험하는 중이라 문제가 남아 있을 수 있습니다. 쓰기 전에 ToneX Editor로 프리셋을 백업하세요.
+>
+> 이 문서는 개발 중인 다음 버전 기준입니다. 설치 페이지의 펌웨어는 0.2.0이라 일부 기능이 다를 수 있습니다. [바뀐 점](CHANGELOG.md)
 
-**[영상으로 보기 (4분)](https://youtu.be/ex49mTkN7NA)** · **[설치](#설치)** · **[처음 쓰기](#처음-쓰기)** · **[설명서 (PDF)](manual/톤발사대X1_사용설명서.pdf)** · **[안 될 때](#안-될-때)**
+**[영상으로 보기 (4분)](https://youtu.be/ex49mTkN7NA)** · **[설치](#설치)** · **[기본 사용법](#기본-사용법)** · **[설명서 (PDF)](manual/톤발사대X1_사용설명서.pdf)** · **[문제 해결](#문제-해결)**
 
-## 할 수 있는 것
+## 주요 기능
 
 | | |
 |---|---|
-| ![Amp 노브](manual/images/amp.png)<br>**모든 이펙트.** 노브를 누르고 위아래로 밉니다. | ![EQ 그래프](manual/images/eq_graph.png)<br>**그래프.** EQ, Gate, Comp, Delay, Reverb의 점을 끕니다. |
-| ![Scenes](manual/images/scenes_boost.png)<br>**Scenes.** 프리셋마다 톤 세 개와 볼륨 Boost. | ![공연 모드](manual/images/performance_setlist.png)<br>**공연 모드.** 큰 글씨, 세트리스트, 화면 잠금. |
+| ![Amp 노브](manual/images/amp.png)<br>**모든 이펙트.** 노브를 누르고 상하로 밉니다. | ![EQ 그래프](manual/images/eq_graph.png)<br>**그래프.** EQ, Gate, Comp, Delay, Reverb의 점을 끕니다. |
+| ![Scenes](manual/images/scenes_boost.png)<br>**Scenes.** 프리셋마다 톤 3개와 볼륨 Boost. | ![공연 모드](manual/images/performance_setlist.png)<br>**공연 모드.** 큰 글씨, 세트리스트, 화면 잠금. |
 | ![마이크](manual/images/mics.png)<br>**Cabinet Mics.** 스피커 앞 마이크를 끌어서 옮깁니다. | ![프리셋 목록](manual/images/list.png)<br>**프리셋.** 20개를 이름으로 보고 즐겨찾기도 합니다. |
 
-그 밖에 되돌리기, 전체 톤 백업, Tap tempo, 풋스위치, Bluetooth와 유선 MIDI, WiFi 업데이트, 한국어와 영어가 있습니다.
+그 밖에 톤 되돌리기, 전체 톤 백업, Tap tempo, 풋스위치, Bluetooth와 유선 MIDI, WiFi 업데이트, 한국어와 영어가 있습니다.
 
-Tone Model은 넣을 수 없고(ToneX Editor를 쓰세요), 소리를 직접 처리하지는 않습니다.
+Tone Model 추가(ToneX Editor 사용)와 소리 처리는 지원하지 않습니다.
 
 ## 지원 보드
 
@@ -38,9 +40,9 @@ Tone Model은 넣을 수 없고(ToneX Editor를 쓰세요), 소리를 직접 처
 ## 준비물 (4.3B)
 
 - **IK Multimedia ToneX One**
-- **Waveshare ESP32-S3-Touch-LCD-4.3B**. 끝에 **B**가 있는지 꼭 확인하세요. 설치 페이지의 펌웨어는 이 보드에서만 됩니다. B가 없는 4.3 모델은 지원하지 않습니다.
+- **Waveshare ESP32-S3-Touch-LCD-4.3B**. 끝에 **B**가 있는지 반드시 확인하세요. 설치 페이지의 펌웨어는 이 보드에서만 됩니다. B가 없는 4.3 모델은 지원하지 않습니다.
 - **9 V DC, 1 A 이상 전원**. 보드의 나사 단자에 연결합니다.
-- **데이터가 되는 USB-C 케이블**. 보드와 페달을 연결합니다.
+- **데이터 전송용 USB-C 케이블**. 보드와 페달을 연결합니다.
 
 ```mermaid
 flowchart LR
@@ -59,66 +61,66 @@ flowchart LR
 
 **4.3B 전용입니다.** 3.5인치와 3.49인치는 [Linux 안내](docs/Linux.ko.md)를 따르세요.
 
-PC의 크롬이나 엣지만 있으면 됩니다. 따로 받을 프로그램은 없습니다.
+PC의 크롬이나 엣지만 있으면 됩니다. 별도 프로그램은 필요 없습니다.
 
-1. 보드에서 페달과 9 V 전원을 뺍니다.
+1. 보드에서 페달과 9 V 전원을 분리합니다.
 2. 보드의 **BOOT** 버튼을 누른 채 PC에 USB로 연결하고 손을 뗍니다.
-3. [설치 페이지](https://pepper-holic.github.io/ToneLauncherX1/?lang=ko)를 열고 **설치**를 누른 뒤 목록에서 보드를 고릅니다.
-4. 끝나면 USB를 빼고 페달과 9 V 전원을 연결합니다. **+와 -를 꼭 확인하세요.**
-5. 화면에서 언어를 고릅니다. USB 표시가 초록색이 되면 준비가 끝난 것입니다.
+3. [설치 페이지](https://pepper-holic.github.io/ToneLauncherX1/?lang=ko)를 열고 **설치**를 누른 뒤 목록에서 보드를 선택합니다.
+4. 완료되면 USB를 분리하고 페달과 9 V 전원을 연결합니다. **+와 -를 반드시 확인하세요.**
+5. 화면에서 언어를 선택합니다. USB 표시가 초록색이 되면 준비 완료입니다.
 
-다음부터는 같은 페이지의 **업데이트**를 누르면 설정과 Scenes가 남습니다. USB 없이 WiFi로 하려면 [zip 파일](https://pepper-holic.github.io/ToneLauncherX1/ToneLauncherX1.zip)을 받아 풀고, 웹 화면의 **펌웨어/정보**에서 `update.bin`을 고르세요.
+다음부터는 같은 페이지의 **업데이트**를 누르면 설정과 Scenes가 남습니다. USB 없이 WiFi로 하려면 [zip 파일](https://pepper-holic.github.io/ToneLauncherX1/ToneLauncherX1.zip)을 받아 풀고, 웹 화면의 **펌웨어/정보**에서 `update.bin`을 선택하세요.
 
-## 처음 쓰기
+## 기본 사용법
 
 **3.49인치**는 [WS349 사용법](docs/WS349.ko.md)을 먼저 읽어 보세요. 아래 예시는 4.3B 기준입니다.
 
-| 하려는 것 | 방법 |
+| 기능 | 방법 |
 |---|---|
-| 프리셋 바꾸기 | 메인 화면을 좌우로 밀거나 **목록** 누르기 |
-| 이펙트 켜고 끄기 | 신호 체인에서 짧게 누르기 |
-| 이펙트 설정 열기 | 신호 체인에서 길게 누르기 |
-| 처음 톤으로 돌아가기 | 설정 화면의 **되돌리기** |
-| Scene으로 저장하기 | 메인 화면에서 Rhythm, Lead, Solo를 길게 누르거나 **저장** 누르기 |
-| 공연하기 | **공연 모드**. 나갈 때는 가운데 버튼을 길게 누르기 |
-| 템포 맞추기 | **BPM**을 박자에 맞춰 두드리기 |
-| 도움말 보기 | 화면마다 있는 **?** 누르기 |
+| 프리셋 변경 | 메인 화면을 좌우로 밀거나 **목록** 누르기 |
+| 이펙트 켜기/끄기 | 신호 체인에서 짧게 누르기 |
+| 이펙트 설정 | 신호 체인에서 길게 누르기 |
+| 변경 전 톤으로 복구 | 설정 화면의 **톤 되돌리기** |
+| Scene 저장 | 메인 화면에서 Rhythm, Lead, Solo를 길게 누르거나 **저장** 누르기 |
+| 공연 | **공연 모드**. 종료할 때는 가운데 버튼을 길게 누르기 |
+| 템포 설정 | **BPM**을 박자대로 누르기 |
+| 도움말 | 화면마다 있는 **?** 누르기 |
 
-**Scene을 불러오면 페달에 있던 프리셋의 톤도 바뀝니다.** ToneX One이 바뀐 값을 바로 저장하기 때문입니다. 원래 톤을 먼저 Scene 하나에 저장해 두세요.
+**Scene을 불러오면 페달에 있던 프리셋의 톤도 변경됩니다.** ToneX One이 변경된 값을 바로 저장하기 때문입니다. 원래 톤을 먼저 Scene 하나에 저장해 두세요.
 
-### 세트리스트 만들기
+### 세트리스트 작성
 
 1. **공연 모드**를 열고 왼쪽 위의 **세트리스트**를 누릅니다.
-2. 오른쪽의 프리셋을 연주할 순서대로 누릅니다. 30개까지 넣을 수 있고, 화살표로 순서를 바꿉니다.
-3. **시작**을 누르면 이전과 다음이 이 순서를 따릅니다. 풋스위치와 MIDI도 같습니다.
+2. 오른쪽의 프리셋을 연주할 순서대로 누릅니다. 30개까지 넣을 수 있고, 화살표로 순서를 변경합니다.
+3. **시작**을 누르면 이전과 다음이 이 순서대로 작동합니다. 풋스위치와 MIDI도 같습니다.
 
-오른쪽 위의 **화면 잠금**을 누르면 땀이나 옷에 스쳐도 눌리지 않습니다. 아래의 글씨를 길게 누르면 풀립니다.
+오른쪽 위의 **화면 잠금**을 누르면 땀이나 옷에 스쳐도 작동하지 않습니다. 아래의 문구를 길게 누르면 해제됩니다.
 
-### 폰에서 설정하기
+### 폰에서 설정
 
 MIDI, 블루투스, 풋스위치, WiFi는 웹 화면에서 설정합니다.
 
 1. 전원을 켜고 60초 안에 폰을 WiFi `TonexConfig`에 연결합니다. 비밀번호는 `12345678`입니다.
 2. 브라우저에서 `http://tonex.local`을 엽니다.
-3. **WiFi 비밀번호를 바꾸세요.** 웹 화면에는 로그인이 없습니다.
+3. **WiFi 비밀번호를 변경하세요.** 웹 화면에는 로그인이 없습니다.
 
 ### 풋스위치와 MIDI
 
-누르는 동안만 붙는 모멘터리 풋스위치 두 개는 추가 부품 없이 연결됩니다.
+누르는 동안만 연결되는 모멘터리 풋스위치 두 개는 추가 부품 없이 연결됩니다.
 
-| 스위치 | 단자 | 하는 일 |
+| 스위치 | 단자 | 기능 |
 |---|---|---|
 | 1번 | DI0 | 이전 프리셋. **8초 넘게 누르면 컨트롤러 설정이 초기화됩니다** |
 | 2번 | DI1 | 다음 프리셋 |
 | 공통선 | GND | |
 
-M-Vave 초콜릿 같은 블루투스 MIDI 풋스위치는 저절로 연결됩니다. 초콜릿은 CubeSuite 앱에서 모드를 **Program change A**로 두세요. 순서는 설명서의 "따라 하기 7"에 있습니다. 스위치를 16개까지 달거나 유선 MIDI를 쓰는 방법은 [설명서](manual/톤발사대X1_사용설명서.pdf)에 있습니다.
+M-Vave 초콜릿 같은 블루투스 MIDI 풋스위치는 자동으로 연결됩니다. 초콜릿은 CubeSuite 앱에서 모드를 **Program change A**로 두세요. 순서는 설명서의 "따라 하기 7"에 있습니다. 스위치를 16개까지 달거나 유선 MIDI를 쓰는 방법은 [설명서](manual/톤발사대X1_사용설명서.pdf)에 있습니다.
 
 자주 쓰는 MIDI 명령입니다. 나머지는 [MidiCommands.md](MidiCommands.md)에 있습니다.
 
-| 하려는 것 | 보낼 것 | 값 |
+| 기능 | 전송 명령 | 값 |
 |---|---|---|
-| 프리셋 고르기 | PC | 0~19 |
+| 프리셋 선택 | PC | 0~19 |
 | 이전 / 다음 프리셋 | CC 86 / 87 | 아무 값 |
 | Scene 불러오기 | CC 97 | 0 Rhythm, 1 Lead, 2 Solo |
 | Boost | CC 96 | 127 켜기, 0 끄기 |
@@ -126,20 +128,20 @@ M-Vave 초콜릿 같은 블루투스 MIDI 풋스위치는 저절로 연결됩니
 | Gate / Comp | CC 14 / 18 | 127 켜기, 0 끄기 |
 | Mod / Delay / Reverb | CC 32 / 2 / 75 | 127 켜기, 0 끄기 |
 
-블루투스로 CC를 보내려면 웹에서 "블루투스로 MIDI CC 받기"를 먼저 켜세요.
+블루투스로 CC를 보내려면 웹에서 "블루투스 MIDI CC 수신"을 먼저 켜세요.
 
-## 안 될 때
+## 문제 해결
 
-| 증상 | 확인할 것 |
+| 증상 | 확인 사항 |
 |---|---|
-| 설치 페이지의 목록에 보드가 없음 | USB를 뺐다가 BOOT를 누른 채 다시 꽂습니다. 데이터가 되는 케이블을 쓰세요 |
-| 프리셋 이름이 안 나오고 USB 표시가 회색 | 데이터가 되는 케이블인지 보고, 전원을 껐다 켭니다 |
-| 화면이 깜박이거나 다시 켜짐 | 전원이 9 V, 1 A 이상인지 확인하고 접지를 모두 연결합니다 |
-| 화면이 지글거리거나 울렁거림 | 설정 → Global → 기기에서 LCD 픽셀 클록을 170~180으로 올립니다 |
-| 초콜릿이 안 붙음 | 폰에서 초콜릿 연결을 끊거나 폰의 블루투스를 끕니다 |
-| `TonexConfig`가 안 보임 | 60초가 지나면 꺼집니다. 컨트롤러를 다시 켜세요 |
-| `tonex.local`이 안 열림 | 모바일 데이터를 끄거나 `http://192.168.4.1`을 엽니다 |
-| 마이크를 옮겨도 소리가 같음 | Amp의 Cab을 VIR로 바꿉니다 |
+| 설치 페이지의 목록에 보드가 없음 | USB를 분리한 뒤 BOOT를 누른 채 다시 연결합니다. 데이터 전송용 케이블을 사용하세요 |
+| 프리셋 이름이 안 나오고 USB 표시가 회색 | 데이터 전송용 케이블인지 확인하고, 전원을 재시작합니다 |
+| 화면이 깜박이거나 재시작됨 | 전원이 9 V, 1 A 이상인지 확인하고 접지를 모두 연결합니다 |
+| 화면이 지글거리거나 울렁거림 | 설정 → Global → 기기에서 LCD 픽셀 클록을 170~180으로 높입니다 |
+| 초콜릿 연결 안 됨 | 폰에서 초콜릿 연결을 끊거나 폰의 블루투스를 끕니다 |
+| `TonexConfig`표시 안 됨 | 60초가 지나면 꺼집니다. 컨트롤러를 재시작하세요 |
+| `tonex.local`접속 안 됨 | 모바일 데이터를 끄거나 `http://192.168.4.1`을 엽니다 |
+| 마이크를 옮겨도 소리가 같음 | Amp의 Cab을 VIR로 변경합니다 |
 
 더 자세한 것은 [설명서](manual/톤발사대X1_사용설명서.pdf)에 있습니다. 그래도 안 되면 버전(설정 → Global → 기기 → 정보), 한 일, 생긴 일을 Issues에 적어 주세요. 사진이 있으면 좋습니다.
 
@@ -147,7 +149,7 @@ M-Vave 초콜릿 같은 블루투스 MIDI 풋스위치는 저절로 연결됩니
 
 그림은 소리에 영향을 주지 않습니다. 프리셋 이름에서 앰프나 페달을 찾고, 일부 이름은 기기에 저장한 ToneNET 제목 표로 보정합니다. 인터넷 연결은 필요 없습니다. 예를 들어 `Friedman® BE-100 Deluxe HBE`는 Friedman 계열을, `Plattinos MASA 2C+ 808`은 부스터 대신 Mesa Mark Wood를 표시합니다.
 
-그림을 눌러 직접 고르면 같은 이름에 그 선택을 우선합니다. 이름을 바꾸면 다른 항목으로 취급합니다. **이름으로**를 누르면 자동 선택으로 돌아갑니다.
+그림을 눌러 직접 선택하면 같은 이름에 그 선택을 우선합니다. 이름을 변경하면 다른 항목으로 취급합니다. **자동**을 누르면 자동 선택으로 전환됩니다.
 
 [그림 85장 보기](docs/skins.md) · [이름 판정과 스킨 제작](source/skin_images/ToneNET.md)
 
@@ -165,7 +167,7 @@ Docker를 실행할 수 있는 계정으로 저장소 루트에서 실행합니�
 
 WS43B 펌웨어와 배포 ZIP, 설치 페이지가 각각 `source/build_ws43b/`, `dist/`, `dist/installer/`에 생성됩니다.
 
-보드에 기록할 때는 페달과 9 V 전원을 빼고 **BOOT**를 누른 채 USB로 연결한 뒤 버튼을 놓습니다. `ls -l /dev/serial/by-id/`에서 보드의 포트를 확인하고 아래 예시의 포트를 바꿉니다.
+보드에 기록할 때는 페달과 9 V 전원을 분리하고 **BOOT**를 누른 채 USB로 연결한 뒤 버튼을 놓습니다. `ls -l /dev/serial/by-id/`에서 보드의 포트를 확인하고 아래 예시의 포트를 변경합니다.
 
 ```bash
 ./build.sh flash /dev/ttyACM0
@@ -199,10 +201,10 @@ PC에서 설치 페이지가 열리고, 배포 파일은 `dist`에 생깁니다.
 
 - [simulator/README.md](simulator/README.md): 화면을 PC에서 보고 시험하기
 - `python manual/build.py`: 설명서 만들기
-- [CHANGELOG.md](CHANGELOG.md): 바뀐 점, [KnownIssues.md](KnownIssues.md): 알려진 문제
+- [CHANGELOG.md](CHANGELOG.md): 변경 사항, [KnownIssues.md](KnownIssues.md): 알려진 문제
 
 ## 라이선스
 
-Greg Smith의 [Tonex Controller](https://github.com/Builty/TonexOneController)에서 포크한 비공식 버전이며 [Apache License 2.0](LICENSE)을 따릅니다. ToneX One과의 통신은 [vit3k/tonex_controller](https://github.com/vit3k/tonex_controller)(MIT)의 분석을 바탕으로 합니다. 바꾼 내용은 [NOTICE](NOTICE), 함께 쓴 소프트웨어는 [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)에 있습니다.
+Greg Smith의 [Tonex Controller](https://github.com/Builty/TonexOneController)에서 포크한 비공식 버전이며 [Apache License 2.0](LICENSE)을 따릅니다. ToneX One과의 통신은 [vit3k/tonex_controller](https://github.com/vit3k/tonex_controller)(MIT)의 분석을 바탕으로 합니다. 변경한 내용은 [NOTICE](NOTICE), 사용한 소프트웨어는 [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)에 있습니다.
 
 TONEX는 IK Multimedia Production Srl의 등록 상표입니다. 이 프로젝트는 IK Multimedia와 관계가 없습니다. 화면의 앰프와 페달 그림은 새로 그린 가상의 제품입니다.

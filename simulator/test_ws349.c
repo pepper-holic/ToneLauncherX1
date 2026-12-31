@@ -413,7 +413,10 @@ int test_ws349(const char* directory)
     save_screenshot(directory, "tools");
     tap(75, 110);
     save_screenshot(directory, "reset");
-    tap(74, 135);
+    failures += check(lv_obj_get_child_cnt(lv_layer_top()), "undo asks which tone");
+    run_for(550);
+    tap(580, 25);
+    failures += check(!lv_obj_get_child_cnt(lv_layer_top()), "cancel closes the question");
     run_for(550);
     failures += check(tools_visible(), "amp tools stay open after refresh");
     tap(526, 25);
@@ -467,6 +470,11 @@ int test_ws349(const char* directory)
     setlist_add(slot);
     setlist_add(4);
     setlist_add(0);
+    tSetlistSong song = {.preset = 4, .title = "다섯 개의 달빛"};
+    for (uint8_t index = 0; index < setlist_get_count(); index++)
+    {
+        if (setlist_get(index) == 4) setlist_set_song(index, &song);
+    }
     tap(155, 145);
     failures += check(display_setlist_is_open(), "open setlist from performance");
     save_screenshot(directory, "setlist");

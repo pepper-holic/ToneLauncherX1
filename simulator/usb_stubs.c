@@ -83,7 +83,11 @@ void control_request_save_tone_memory(uint16_t preset) { usb_state.memory_saves+
 void control_request_save_scenes(uint16_t preset) {}
 void control_request_save_boost(void) {}
 void control_request_save_event_log(void) {}
-void usb_modify_parameter(uint16_t index, float value) {}
+void usb_modify_parameter(uint16_t index, float value)
+{
+    usb_state.param = index;
+    usb_state.value = value;
+}
 void control_get_preset_name(uint8_t index, char* name) { name[0] = 0; }
 void midi_feedback_parameter_changed(uint16_t param, float value) { usb_state.feedbacks++; }
 void UI_SetPresetLabel(uint16_t index, char* name) { usb_state.is_synced = false; }

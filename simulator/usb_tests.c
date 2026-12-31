@@ -21,6 +21,7 @@ static void* memmem(const void* data, size_t length, const void* wanted, size_t 
 // the static functions too
 #include "../source/main/usb_tonex_one.c"
 #include "usb_stubs.h"
+#include "song_tests.h"
 
 #define STATE_LENGTH    160
 #define MAX_MESSAGE     4096
@@ -115,6 +116,11 @@ static void send_knob(uint8_t index, float value)
 
     memcpy(&data[6], &value, sizeof(value));
     send_message(0x0309, data, sizeof(data));
+}
+
+static void send_state_of(uint8_t preset)
+{
+    send_state(preset, STATE_LENGTH);
 }
 
 static float get_value(uint16_t index)
@@ -561,6 +567,10 @@ int main(int argc, char** argv)
     usb_tonex_one_deinit();
     usb_tonex_one_init(&driver);
     test_changes();
+    usb_tonex_one_deinit();
+    usb_tonex_one_init(&driver);
+    start_pedal(3);
+    test_songs(&(tSongTools){send_state_of, send_preset, run, check});
     usb_tonex_one_deinit();
     usb_tonex_one_init(&driver);
     start_pedal(3);

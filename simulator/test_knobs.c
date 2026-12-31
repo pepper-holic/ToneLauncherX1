@@ -111,7 +111,7 @@ static int test_knob_toolbar(void)
         // A new contact at the end of a downward stroke may last past the guard.
         hold(x, 450, 550);
         failures += check(lv_obj_get_child_cnt(lv_layer_top()) == 0,
-            i ? "toolbar Undo ignores a broken knob stroke" : "toolbar Reset ignores a broken knob stroke");
+            i ? "toolbar Save ignores a broken knob stroke" : "toolbar Undo ignores a broken knob stroke");
         display_dialog_close();
         run_for(600);
         click(x, 450);

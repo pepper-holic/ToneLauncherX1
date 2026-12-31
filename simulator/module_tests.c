@@ -21,6 +21,7 @@ extern bool fake_nvs_fails;
 int test_math(void);
 int test_skins_and_stage(void);
 int test_setlist(void);
+int test_show(void);
 int test_midi(void);
 int test_utf8(void);
 int test_hangul(void);
@@ -441,6 +442,7 @@ int main(void)
     failures += test_math();
     failures += test_skins_and_stage();
     failures += test_setlist();
+    failures += test_show();
     failures += test_midi();
     failures += test_utf8();
     failures += test_hangul();

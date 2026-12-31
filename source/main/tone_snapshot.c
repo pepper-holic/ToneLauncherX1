@@ -1,7 +1,9 @@
+#include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "control.h"
+#include "effect_clipboard.h"
 #include "tonex_params.h"
 #include "tone_backup.h"
 #include "tone_memory.h"
@@ -22,10 +24,15 @@ static uint16_t NextIndex = TONEX_PARAM_LAST;
 static uint16_t EndIndex = TONEX_PARAM_LAST;
 static uint16_t WaitingPreset = NO_PRESET;          // a scene that was chosen before its preset was read
 static uint8_t WaitingScene;
+static float ToneA[TONEX_PARAM_LAST];
+static float ToneB[TONEX_PARAM_LAST];
+static tCompareSide CompareSide = COMPARE_NONE;
+static bool IsCompareIncomplete = false;            // the pedal took only a part of the tone of this side
 
 static bool start_sending(const float* values, bool is_scene, uint16_t first, uint16_t end)
 {
     TargetValues = values;
+    IsCompareIncomplete = false;
     IsScene = is_scene;
     NextIndex = first;
     EndIndex = end;
@@ -36,6 +43,7 @@ void tone_snapshot_reset(void)
 {
     SavedPreset = NO_PRESET;
     NextIndex = TONEX_PARAM_LAST;
+    CompareSide = COMPARE_NONE;
 }
 
 static void start_waiting_scene(uint16_t preset)
@@ -93,6 +101,7 @@ bool tone_snapshot_start_restore(uint16_t active_preset)
         return false;
     }
 
+    CompareSide = COMPARE_NONE;
     tone_scenes_forget_use(active_preset);
     return start_sending(SavedValues, false, 0, TONEX_PARAM_LAST);
 }
@@ -112,6 +121,7 @@ bool tone_snapshot_start_scene(uint16_t preset, uint8_t scene, uint16_t active_p
         WaitingScene = scene;
         return true;
     }
+    CompareSide = COMPARE_NONE;
     tone_scenes_use(preset, scene);
     return start_sending(SceneValues, true, 0, TONEX_PARAM_LAST);
 }
@@ -143,6 +153,7 @@ bool tone_snapshot_start_backup(uint16_t active_preset)
         return false;
     }
 
+    CompareSide = COMPARE_NONE;
     tone_scenes_forget_use(active_preset);
     return start_sending(SceneValues, false, 0, TONEX_PARAM_LAST);
 }
@@ -160,6 +171,7 @@ bool tone_snapshot_start_origin(uint16_t active_preset, tToneEffect effect)
     }
     if (effect == TONE_EFFECT_ALL)
     {
+        CompareSide = COMPARE_NONE;
         tone_scenes_forget_use(active_preset);
     }
     return start_sending(SceneValues, false, first, end);
@@ -171,6 +183,79 @@ bool tone_snapshot_keep_origin(uint16_t active_preset)
         && tone_origin_keep_current(active_preset, tone_backup_get_synced_name(active_preset));
 }
 
+bool tone_snapshot_start_paste(uint16_t active_preset, tToneEffect effect)
+{
+    uint16_t first;
+    uint16_t end;
+
+    if ((SavedPreset != active_preset) || !tone_origin_get_range(effect, &first, &end) || !effect_clipboard_get(effect, SceneValues))
+    {
+        ESP_LOGW(TAG, "Nothing to paste");
+        return false;
+    }
+    // like a scene: it is the new tone, and nothing is restored
+    return start_sending(SceneValues, true, first, end);
+}
+
+// returns false if it is the same as the saved one
+static bool read_current(float* values)
+{
+    tModellerParameter* params;
+    bool is_changed = false;
+
+    if (tonex_params_get_locked_access(&params) != ESP_OK)
+    {
+        return false;
+    }
+    for (uint16_t index = 0; index < TONEX_PARAM_LAST; index++)
+    {
+        values[index] = params[index].Value;
+        is_changed |= values[index] != SavedValues[index];
+    }
+    tonex_params_release_locked_access();
+    return is_changed;
+}
+
+bool tone_snapshot_start_compare(uint16_t active_preset)
+{
+    // half of one tone and half of the other
+    if ((SavedPreset != active_preset) || tone_snapshot_is_restoring())
+    {
+        return false;
+    }
+
+    if (CompareSide == COMPARE_NONE)
+    {
+        if (!read_current(ToneB))
+        {
+            return false;
+        }
+        memcpy((void*)ToneA, (void*)SavedValues, sizeof(ToneA));
+        CompareSide = COMPARE_B;
+    }
+    else if (IsCompareIncomplete)
+    {
+        // the parameters are a mix of both: send the same side again
+        return start_sending((CompareSide == COMPARE_A) ? ToneA : ToneB, true, 0, TONEX_PARAM_LAST);
+    }
+    else
+    {
+        read_current((CompareSide == COMPARE_A) ? ToneA : ToneB);
+    }
+    CompareSide = (CompareSide == COMPARE_A) ? COMPARE_B : COMPARE_A;
+    return start_sending((CompareSide == COMPARE_A) ? ToneA : ToneB, true, 0, TONEX_PARAM_LAST);
+}
+
+tCompareSide tone_snapshot_get_compare_side(void)
+{
+    return CompareSide;
+}
+
+bool tone_snapshot_is_loaded(uint16_t preset)
+{
+    return SavedPreset == preset;
+}
+
 bool tone_snapshot_is_scene(void)
 {
     return IsScene;
@@ -178,6 +263,7 @@ bool tone_snapshot_is_scene(void)
 
 void tone_snapshot_stop(void)
 {
+    IsCompareIncomplete = (CompareSide != COMPARE_NONE) && ((TargetValues == ToneA) || (TargetValues == ToneB));
     NextIndex = TONEX_PARAM_LAST;
 }
 

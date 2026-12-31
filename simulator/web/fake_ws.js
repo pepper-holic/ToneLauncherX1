@@ -30,9 +30,20 @@
             MEMORY: { INTERNAL: 45000, BLOCK: 31000, EXTERNAL: 2100000, STACK: 1200, TASK: 'Dsp' },
             EVENTS: [{ TYPE: 4, VALUE: 2, COUNT: 1, START: 12, SECONDS: 4 }, { TYPE: 1, VALUE: 0, COUNT: 1, START: 12, SECONDS: 0 }, { TYPE: 12, VALUE: 0, COUNT: 3, START: 9, SECONDS: 3725 }, { TYPE: 77, VALUE: 0, COUNT: 1, START: 2, SECONDS: 60 }] }),
         GETEXTRAS: () => ({ PC_MAP: range(128, i => i), SKINS: range(PRESET_COUNT, i => i), TEXTS: range(PRESET_COUNT, i => (i === 2 ? '솔로용 "크런치"' : '')), FAVORITES: range(PRESET_COUNT, i => (i < 2 ? 1 : 0)), SETLIST: [4, 0, 2] }),
+        GETSETLISTS: () => ({ SELECTED: 0, LISTS: window.simSetlists }),
+        SETSETLIST: ({ LIST, NAME, SONGS }) => {
+            window.simSetlists = window.simSetlists.with(LIST, { NAME, SONGS });
+            return null;
+        },
+        GETTONESTATE: () => ({ PRESETS: PRESET_COUNT, SAVED: 1, READING: 0, STORED: window.simSent.some(({ CMD }) => CMD === 'SAVETONES') ? (window.simStoreResult ?? 1) : 0, COUNT: window.simSent.filter(({ CMD }) => CMD === 'BACKUPTONES').length }),
+        GETTONES: ({ PRESET }) => ({ OK: 1, PRESET, NAME: `Preset ${PRESET + 1}`, TONE: range(100, i => i / 8), SCENES: [range(100, i => i), [], []] }),
+        SETTONES: () => ({ OK: 1 }),
         GETPRESETNAMES: () => ({ PRESET_NAMES: Object.fromEntries(range(PRESET_COUNT, i => [i, `${i + 1}: ${NAMES[i] || `Preset ${i + 1}`}`])) })
     };
 
+    window.simSetlists = [
+        { NAME: 'Saturday', SONGS: [{ PRESET: 4, SCENE: 1, BPM: 128, TITLE: 'Opener' }, { PRESET: 0, SCENE: 0, BPM: 0, TITLE: '' }, { PRESET: 2, SCENE: 3, BPM: 92, TITLE: 'Slow Blues' }] },
+        ...range(3, () => ({ NAME: '', SONGS: [] }))];
     window.simSent = [];
     window.WebSocket = class {
         constructor() {
@@ -42,9 +53,9 @@
         send(text) {
             const message = JSON.parse(text);
             window.simSent.push(message);
-            const reply = replies[message.CMD];
+            const reply = replies[message.CMD]?.(message);
             if (reply) {
-                setTimeout(() => this.onmessage({ data: JSON.stringify({ CMD: message.CMD, ...reply() }) }), 20);
+                setTimeout(() => this.onmessage({ data: JSON.stringify({ CMD: message.CMD, ...reply }) }), 20);
             }
         }
     };
