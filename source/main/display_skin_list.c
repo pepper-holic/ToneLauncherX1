@@ -281,7 +281,7 @@ bool display_skin_list_is_open(void)
     return overlay != NULL;
 }
 
-// ROW1 is optional. Older packs and other screen geometries use load_next().
+// ROW1 is optional. Older packs build equivalent rows in the same PSRAM cache.
 #define ROW_WIDTH       776
 #define ROW_BYTES       (ROW_WIDTH * CELL_HEIGHT * sizeof(lv_color_t))
 #define CACHE_ROWS      8   // up to six visible, one on each side
@@ -301,6 +301,9 @@ typedef struct
 } tRow;
 
 static const esp_partition_t* partition;
+static bool packed_rows;
+static lv_timer_t* warmup;
+static int warm_index;
 static tRowEntry entries[ROW_COUNT];
 static size_t pixels_start;
 static tRow cache[CACHE_ROWS];
@@ -313,7 +316,7 @@ static void show_stats(lv_event_t* e)
 {
     char text[96];
     snprintf(text, sizeof(text), "%s  %lu ms   %lu fps   %lu reads",
-        partition ? "Rows" : "Legacy", (unsigned long)first_ms, (unsigned long)scroll_fps, (unsigned long)row_reads);
+        partition ? (packed_rows ? "Rows" : "RAM rows") : "Legacy", (unsigned long)first_ms, (unsigned long)scroll_fps, (unsigned long)row_reads);
 #ifdef ESP_PLATFORM
     size_t length = strlen(text);
     snprintf(text + length, sizeof(text) - length, "\nPSRAM free   %lu KiB",
@@ -363,18 +366,16 @@ static bool prepare_cache(void)
         return true;
     }
     const esp_partition_t* part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, 0x40, "skins");
-    uint32_t info[14];
+    uint32_t info[14] = {0};
     row_count = skin_section_first_row(SKIN_SECTIONS);
-    if (ROW_WIDTH != CELL_WIDTH * COLUMNS || LV_VER_RES != 480 || !part ||
-        esp_partition_read(part, 0, info, sizeof(info)) != ESP_OK ||
-        memcmp(info, "TLZ4", 4) || info[2] != 1 || info[4] > 255 || info[6] > part->size ||
-        memcmp(&info[8], "ROW1", 4) || info[12] != row_count || row_count > ROW_COUNT ||
-        info[10] < 800 + info[4] * 16 || info[10] > info[6] ||
-        info[6] - info[10] != row_count * (sizeof(tRowEntry) + ROW_BYTES) ||
-        esp_partition_read(part, info[10], entries, row_count * sizeof(tRowEntry)) != ESP_OK || !is_same_order())
-    {
+    if (ROW_WIDTH != CELL_WIDTH * COLUMNS || LV_VER_RES != 480 || !part || row_count > ROW_COUNT)
         return false;
-    }
+    packed_rows = esp_partition_read(part, 0, info, sizeof(info)) == ESP_OK &&
+        !memcmp(info, "TLZ4", 4) && info[2] == 1 && info[4] <= 255 && info[6] <= part->size &&
+        !memcmp(&info[8], "ROW1", 4) && info[12] == row_count &&
+        info[10] >= 800 + info[4] * 16 && info[10] <= info[6] &&
+        info[6] - info[10] == row_count * (sizeof(tRowEntry) + ROW_BYTES) &&
+        esp_partition_read(part, info[10], entries, row_count * sizeof(tRowEntry)) == ESP_OK && is_same_order();
     for (unsigned i = 0; i < CACHE_ROWS; i++)
     {
         lv_img_dsc_t* image = &cache[i].image;
@@ -395,6 +396,39 @@ static bool prepare_cache(void)
     return true;
 }
 
+// The firmware may be newer than the skin partition. Rebuild in display
+// order, mapping missing IDs to the same older pictures as the home screen.
+static bool build_row(int number, lv_color_t* dest)
+{
+    int column_width = ROW_WIDTH / COLUMNS;
+    int position = skin_section_start(section) + (number - first_row) * COLUMNS;
+    int end = skin_section_start(section + 1);
+    lv_color_fill(dest, lv_color_hex(COLOR_BACKGROUND), ROW_WIDTH * CELL_HEIGHT);
+    for (int col = 0; col < COLUMNS && position < end; col++, position++)
+    {
+        lv_img_header_t header;
+        uint8_t skin = SkinOrder[position];
+        const uint8_t* pixels = skin_image_open(&thumbnail, skin, &header);
+        if (!pixels) pixels = skin_image_open(&thumbnail, skin_get_older(skin), &header);
+        if (!pixels) continue;
+
+        lv_img_header_t size = {.w = header.w * SMALL_WIDTH / FULL_WIDTH, .h = header.h * SMALL_WIDTH / FULL_WIDTH};
+        lv_color_t* small = shrink(pixels, &header, &size);
+        if (!small) return false;
+        int x = col * column_width;
+        for (int y = GAP / 2; y < CELL_HEIGHT - GAP / 2; y++)
+        {
+            int inset = GAP / 2 + (y == GAP / 2 || y == CELL_HEIGHT - GAP / 2 - 1);
+            lv_color_fill(dest + y * ROW_WIDTH + x + inset, lv_color_hex(COLOR_PANEL), column_width - 2 * inset);
+        }
+        int origin = (CELL_HEIGHT - size.h) / 2 * ROW_WIDTH + x + (column_width - size.w) / 2;
+        for (int y = 0; y < size.h; y++)
+            memcpy(dest + origin + y * ROW_WIDTH, small + y * size.w, size.w * sizeof(*small));
+        heap_caps_free(small);
+    }
+    return true;
+}
+
 static void read_row(int number)
 {
     if (number < first_row || number > last_row || row_failed)
@@ -409,8 +443,10 @@ static void read_row(int number)
     lv_img_cache_invalidate_src(&row->image);
     row->number = NO_ROW;
     uint8_t* pixels = (uint8_t*)row->image.data;
-    if (esp_partition_read(partition, pixels_start + number * ROW_BYTES, pixels, ROW_BYTES) != ESP_OK ||
-        esp_rom_crc32_le(0, pixels, ROW_BYTES) != entries[number].crc)
+    bool loaded = packed_rows &&
+        esp_partition_read(partition, pixels_start + number * ROW_BYTES, pixels, ROW_BYTES) == ESP_OK &&
+        esp_rom_crc32_le(0, pixels, ROW_BYTES) == entries[number].crc;
+    if (!loaded && !build_row(number, (lv_color_t*)pixels))
     {
         row_failed = true;
         return;
@@ -531,6 +567,11 @@ static void open_rows(void)
     row_failed = false;
     first_row = skin_section_first_row(section);
     last_row = skin_section_first_row(section + 1) - 1;
+    // The largest section currently fits in the eight row cache. Fill it
+    // before LVGL paints the first frame, including rows below the fold.
+    for (int n = first_row; n <= last_row && n < first_row + CACHE_ROWS; n++)
+        read_row(n);
+    skin_image_close(&thumbnail);
     lv_obj_t* content = display_create_box(list, 0, 0, ROW_WIDTH, (last_row - first_row + 1) * CELL_HEIGHT);
     lv_obj_add_flag(content, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_PRESS_LOCK);
     lv_obj_add_event_cb(content, cover_rows, LV_EVENT_COVER_CHECK, NULL);
@@ -585,6 +626,12 @@ static uint8_t get_position(uint8_t skin)
 
 void display_skin_list_open(void)
 {
+    if (warmup)
+    {
+        lv_timer_del(warmup);
+        warmup = NULL;
+        skin_image_close(&thumbnail);
+    }
     if (overlay != NULL)
     {
         return;
@@ -623,4 +670,33 @@ void display_skin_list_open(void)
     show_section(skin_section_of(selected));
     lv_obj_add_event_cb(list, track_scroll, LV_EVENT_SCROLL_BEGIN, NULL);
     lv_obj_add_event_cb(list, track_scroll, LV_EVENT_SCROLL_END, NULL);
+}
+
+// Warm the initially selected section in the background, one row per tick.
+// Opening the picker takes ownership of the same cache and cancels this job.
+static void warm_section(lv_timer_t* timer)
+{
+    if (warm_index == 0 && prepare_cache())
+    {
+        section = skin_section_of(get_position(skin_get_merged(control_get_current_skin())));
+        first_row = skin_section_first_row(section);
+        last_row = skin_section_first_row(section + 1) - 1;
+    }
+    if (partition && !row_failed && warm_index < CACHE_ROWS && first_row + warm_index <= last_row)
+    {
+        read_row(first_row + warm_index++);
+        return;
+    }
+    skin_image_close(&thumbnail);
+    lv_timer_del(timer);
+    warmup = NULL;
+}
+
+void display_skin_list_warm(void)
+{
+    if (!warmup && !overlay && !partition)
+    {
+        warm_index = 0;
+        warmup = lv_timer_create(warm_section, 100, NULL);
+    }
 }

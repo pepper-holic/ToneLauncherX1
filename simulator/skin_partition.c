@@ -25,6 +25,10 @@ const esp_partition_t* esp_partition_find_first(int type, int subtype, const cha
             return NULL;
         }
         fclose(file);
+        // Exercise an app-only upgrade with a different row count. Leave
+        // the individual compressed skins and the real pack untouched.
+        if (getenv("TLX_STALE_SKIN_ROWS") && length >= 56 && !memcmp(data + 32, "ROW1", 4))
+            data[48] ^= 1;
         skins.data = data;
         skins.size = length;
     }

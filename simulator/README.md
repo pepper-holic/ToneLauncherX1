@@ -19,7 +19,7 @@ C 파일 수정 후에는 빌드와 CTest 명령을 다시 실행합니다. 자�
 
 ### 디스플레이 없이 테스트하기
 
-CTest는 기본 시험 10개를 창 없이 실행합니다. [펌웨어 빌드](../README.ko.md#직접-빌드) 후 `source/managed_components/`에 JSON 파서, 생성기와 jsmn이 있으면 CMake 설정과 빌드를 다시 실행하세요. 선택 시험인 `control_tests`가 추가됩니다.
+CTest는 기본 시험을 창 없이 실행합니다. [펌웨어 빌드](../README.ko.md#직접-빌드) 후 `source/managed_components/`에 JSON 파서, 생성기와 jsmn이 있으면 CMake 설정과 빌드를 다시 실행하세요. 선택 시험인 `control_tests`가 추가됩니다.
 
 | 시험 이름 | 확인하는 내용 |
 |---|---|
@@ -32,6 +32,7 @@ CTest는 기본 시험 10개를 창 없이 실행합니다. [펌웨어 빌드](.
 | `flush_tests` | LCD 갱신 영역과 프레임 전송 |
 | `control_tests` (선택) | 설정, 프리셋 이동, 세트리스트, 웹 백업 복원, 풋스위치, MIDI |
 | `ui` | 순서대로 화면 조작, 글자 표시, `simulator/build/pictures/`에 화면 저장 |
+| `ui_stale_skin_rows` | 이전 그림 데이터의 행 수가 달라도 3.5인치 목록 캐시를 구성하는지 확인 |
 | `ui_compact` | 3.5인치 노브 숫자 표시, 그래프 조작, 화면 전환 중 터치 끊김 |
 | `personas` | 조작 습관이 다른 다섯 사용자의 반복 입력 |
 

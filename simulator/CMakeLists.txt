@@ -92,6 +92,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     add_test(NAME ui COMMAND simulator --test "${CMAKE_CURRENT_BINARY_DIR}/pictures")
     file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/numeric")
     add_test(NAME ui_compact COMMAND simulator --test-compact "${CMAKE_CURRENT_BINARY_DIR}/numeric")
+    file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/stale_rows")
+    add_test(NAME ui_stale_skin_rows COMMAND simulator --test-compact "${CMAKE_CURRENT_BINARY_DIR}/stale_rows")
+    set_tests_properties(ui_stale_skin_rows PROPERTIES WORKING_DIRECTORY "${SRC}/.."
+        ENVIRONMENT "TLX_STALE_SKIN_ROWS=1;GLIBC_TUNABLES=glibc.malloc.tcache_count=0")
     add_test(NAME personas COMMAND simulator --personas 1)
     set_tests_properties(ui ui_compact personas PROPERTIES WORKING_DIRECTORY "${SRC}/..")
     # mallinfo2 counts glibc's per-thread freelist as live allocations.
