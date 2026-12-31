@@ -510,5 +510,6 @@ void display_main_init(void)
     lv_timer_create(refresh, REFRESH_PERIOD_MS, NULL);
     refresh_chain();
     refresh_preset();
+    display_skin_list_warm();
     refresh_details();
 }

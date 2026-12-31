@@ -190,10 +190,7 @@ static int test_skin_scroll(const char* directory, lv_obj_t* popup)
     }
     click(400, 84);
     run_for(600);
-    if (rows)
-    {
-        failures += check(lv_obj_get_child_cnt(list) == 2, "one surface for the entire list");
-    }
+    failures += check(lv_obj_get_child_cnt(list) == 2, "one cached surface even with older skin rows");
     // it opens at the picture that is selected
     int bottom = lv_obj_get_scroll_y(list) + lv_obj_get_scroll_bottom(list);
     clock_t start = clock();

@@ -31,7 +31,7 @@ After editing C files, repeat the build command. Run the configure command again
 
 ## Test without a display
 
-CTest sets the working directory and runs ten suites without opening a window. After a firmware build has fetched the JSON parser, generator and jsmn under `source/managed_components/`, repeat the CMake configure and build commands to include the optional suite `control_tests`.
+CTest sets the working directory and runs the default suites without opening a window. After a firmware build has fetched the JSON parser, generator and jsmn under `source/managed_components/`, repeat the CMake configure and build commands to include the optional suite `control_tests`.
 
 ```bash
 ctest --test-dir simulator/build --output-on-failure -j 6
@@ -48,6 +48,7 @@ ctest --test-dir simulator/build --output-on-failure -j 6
 | `flush_tests` | LCD dirty areas and frame transfers |
 | `control_tests` (optional) | Settings, presets, setlists, web backup restore, footswitches and MIDI |
 | `ui` | Ordered touch interactions, layout and screenshots in `simulator/build/pictures/` |
+| `ui_stale_skin_rows` | Compact list caching when the stored artwork has an older row count |
 | `ui_compact` | Numeric knob feedback, graph drags and interrupted touches across screen changes |
 | `personas` | Five simulated users with reproducible input sequences |
 
