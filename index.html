@@ -22,14 +22,14 @@
 </header>
 <main>
     <p id="unsupported" hidden>
-        <span lang="ko">이 브라우저로는 설치할 수 없습니다. PC의 Chrome이나 Edge로 여세요.</span>
+        <span lang="ko">이 브라우저는 미지원입니다. PC의 Chrome이나 Edge를 사용하세요.</span>
         <span lang="en">This browser can't install. Open the page in Chrome or Edge on a computer.</span>
     </p>
 
     <h2><span lang="ko">준비</span><span lang="en">Before you start</span></h2>
     <ol lang="ko">
         <li>이 페이지는 Waveshare ESP32-S3-Touch-LCD-<b>4.3B</b> 전용입니다. 다른 보드는 아래 소형 보드 항목을 확인하세요.</li>
-        <li>페달과 9 V 전원을 보드에서 뺍니다.</li>
+        <li>보드에서 페달과 9 V 전원을 분리합니다.</li>
         <li><b>BOOT</b> 버튼을 누른 채 USB로 PC에 연결하고 손을 뗍니다. 화면은 꺼져 있습니다.</li>
     </ol>
     <ol lang="en">
@@ -41,14 +41,14 @@
     <h2><span lang="ko">설치</span><span lang="en">Install</span></h2>
     <div class="row">
         <p>
-            <span lang="ko"><b>처음 설치</b>보드를 모두 지우고 새로 넣습니다.</span>
+            <span lang="ko"><b>처음 설치</b>보드 전체를 삭제하고 새로 설치합니다.</span>
             <span lang="en"><b>First install</b>Erases the whole board first.</span>
         </p>
         <button type="button" class="main" data-erase="true" disabled><span lang="ko">설치</span><span lang="en">Install</span></button>
     </div>
     <div class="row">
         <p>
-            <span lang="ko"><b>업데이트</b>설정과 Scenes는 그대로 둡니다.</span>
+            <span lang="ko"><b>업데이트</b>설정과 Scenes는 유지됩니다.</span>
             <span lang="en"><b>Update</b>Keeps the settings and scenes.</span>
         </p>
         <button type="button" data-erase="false" disabled><span lang="ko">업데이트</span><span lang="en">Update</span></button>
@@ -59,7 +59,7 @@
         <p id="message" role="status"></p>
     </div>
     <details>
-        <summary><span lang="ko">자세한 기록</span><span lang="en">Log</span></summary>
+        <summary><span lang="ko">상세 기록</span><span lang="en">Log</span></summary>
         <pre id="log"></pre>
     </details>
 
@@ -79,11 +79,11 @@
         <li><a href="https://youlsa.github.io/ToneLauncherX1/ws35b/"><b>Waveshare 3.5B</b></a>: not yet tested on hardware, not for the plain 3.5 model</li>
     </ul>
 
-    <h2><span lang="ko">안 될 때</span><span lang="en">Trouble</span></h2>
+    <h2><span lang="ko">문제 해결</span><span lang="en">Trouble</span></h2>
     <ul lang="ko">
-        <li>목록에 보드가 없으면 USB를 뺐다가 BOOT를 누른 채 다시 꽂습니다.</li>
-        <li>충전 전용이 아닌, 데이터가 되는 케이블을 씁니다.</li>
-        <li>중간에 끊겨도 보드는 고장 나지 않습니다. 처음부터 다시 하면 됩니다.</li>
+        <li>목록에 보드가 없으면 USB를 분리한 뒤 BOOT를 누른 채 다시 연결합니다.</li>
+        <li>충전 전용이 아닌, 데이터 전송용 케이블을 사용합니다.</li>
+        <li>중단돼도 보드는 고장 나지 않습니다. 처음부터 재시도하세요.</li>
     </ul>
     <ul lang="en">
         <li>If the board isn't in the list, unplug it and hold BOOT while you plug it in again.</li>
