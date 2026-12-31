@@ -74,4 +74,12 @@ lv_obj_t* display_create_header_button(lv_obj_t* overlay, const char* icon, cons
 // a button that is on, filled with the accent color
 void display_style_lit(lv_obj_t* button, bool is_lit);
 
+// AXS15231B button contact filtering. Only a real sample may confirm a hold.
+void display_guard_button(lv_obj_t* button);
+void display_button_touch(lv_indev_data_t* data);
+void display_hold_key(lv_obj_t* button, lv_event_cb_t action, lv_coord_t height);
+bool display_button_recent_release(lv_coord_t bottom, uint32_t duration);
+bool display_button_held(void);
+bool display_button_take_hold(uint32_t duration);
+
 #endif

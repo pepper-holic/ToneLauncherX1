@@ -260,6 +260,13 @@ static void create_strip(void)
 }
 #endif
 
+static bool compact_buttons;
+
+void display_performance_use_compact_buttons(void)
+{
+    compact_buttons = true;
+}
+
 static void create_standard(void)
 {
     number_label = lv_label_create(overlay);
@@ -282,14 +289,21 @@ static void create_standard(void)
 
     lv_obj_t* bar = display_create_bar(overlay, LV_VER_RES - BUTTON_HEIGHT - SCREEN_MARGIN, BUTTON_HEIGHT, false);
     lv_obj_set_x(bar, -SCREEN_MARGIN);
-    display_create_icon_tool(bar, LV_SYMBOL_PREV, "Previous", 0, SIDE_BUTTON_WIDTH, BUTTON_HEIGHT, previous_clicked);
+    lv_obj_t* previous = display_create_icon_tool(bar, LV_SYMBOL_PREV, "Previous", 0, SIDE_BUTTON_WIDTH, BUTTON_HEIGHT, previous_clicked);
     lv_obj_t* exit = display_create_icon_tool(bar, LV_SYMBOL_CLOSE, "Hold to exit", SIDE_BUTTON_WIDTH, EXIT_BUTTON_WIDTH, BUTTON_HEIGHT, exit_clicked);
     display_tool_add_line(exit);
     lv_obj_set_style_text_color(lv_obj_get_child(exit, 0), lv_color_hex(COLOR_MUTED), LV_PART_MAIN);
     lv_obj_set_style_text_color(lv_obj_get_child(exit, 1), lv_color_hex(COLOR_MUTED), LV_PART_MAIN);
-    display_tool_add_line(display_create_icon_tool(bar, LV_SYMBOL_NEXT, "Next", SIDE_BUTTON_WIDTH + EXIT_BUTTON_WIDTH, SIDE_BUTTON_WIDTH, BUTTON_HEIGHT,
-        next_clicked));
-    lv_obj_add_event_cb(exit, exit_long_pressed, LV_EVENT_LONG_PRESSED, NULL);
+    lv_obj_t* next = display_create_icon_tool(bar, LV_SYMBOL_NEXT, "Next", SIDE_BUTTON_WIDTH + EXIT_BUTTON_WIDTH, SIDE_BUTTON_WIDTH, BUTTON_HEIGHT,
+        next_clicked);
+    display_tool_add_line(next);
+    if (compact_buttons)
+    {
+        display_guard_button(previous);
+        display_guard_button(next);
+        display_hold_key(exit, exit_long_pressed, 5);
+    }
+    else lv_obj_add_event_cb(exit, exit_long_pressed, LV_EVENT_LONG_PRESSED, NULL);
 }
 
 void display_performance_open(void)

@@ -342,9 +342,7 @@ void display_main_filter_touch(lv_indev_data_t *data)
 {
     static uint32_t last_contact;
     static lv_point_t last_point;
-#ifdef HAS_WS349_UI
-    if (ws349_active()) ws349_button_touch(data);
-#endif
+    display_button_touch(data);
     if (filter_recontact(data))
     {
         data->state = LV_INDEV_STATE_RELEASED;
