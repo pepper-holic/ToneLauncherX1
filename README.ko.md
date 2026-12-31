@@ -6,9 +6,9 @@
 
 ![메인 화면](manual/images/main.png)
 
-> **베타 0.2.0입니다.** 실제 보드와 페달로 시험하는 중이라 문제가 남아 있을 수 있습니다. 쓰기 전에 ToneX Editor로 프리셋을 백업하세요.
+> **베타 0.2.1입니다.** 실제 보드와 페달로 시험하는 중이라 문제가 남아 있을 수 있습니다. 쓰기 전에 ToneX Editor로 프리셋을 백업하세요.
 >
-> 이 문서는 개발 중인 다음 버전 기준입니다. 설치 페이지의 펌웨어는 0.2.0이라 일부 기능이 다를 수 있습니다. [바뀐 점](CHANGELOG.md)
+> [바뀐 점](CHANGELOG.md)
 
 **[영상으로 보기 (4분)](https://youtu.be/ex49mTkN7NA)** · **[설치](#설치)** · **[기본 사용법](#기본-사용법)** · **[설명서 (PDF)](manual/톤발사대X1_사용설명서.pdf)** · **[문제 해결](#문제-해결)**
 
@@ -17,10 +17,10 @@
 | | |
 |---|---|
 | ![Amp 노브](manual/images/amp.png)<br>**모든 이펙트.** 노브를 누르고 상하로 밉니다. | ![EQ 그래프](manual/images/eq_graph.png)<br>**그래프.** EQ, Gate, Comp, Delay, Reverb의 점을 끕니다. |
-| ![Scenes](manual/images/scenes_boost.png)<br>**Scenes.** 프리셋마다 톤 3개와 볼륨 Boost. | ![공연 모드](manual/images/performance_setlist.png)<br>**공연 모드.** 큰 글씨, 세트리스트, 화면 잠금. |
+| ![Scenes](manual/images/scenes_boost.png)<br>**Scenes.** 프리셋마다 톤 3개와 볼륨 Boost(+3, +6, +9 dB). | ![공연 모드](manual/images/performance_setlist.png)<br>**공연 모드.** 큰 글씨, 화면 잠금, 세트리스트 4개(곡마다 제목, Scene, BPM). |
 | ![마이크](manual/images/mics.png)<br>**Cabinet Mics.** 스피커 앞 마이크를 끌어서 옮깁니다. | ![프리셋 목록](manual/images/list.png)<br>**프리셋.** 20개를 이름으로 보고 즐겨찾기도 합니다. |
 
-그 밖에 톤 되돌리기, 전체 톤 백업, Tap tempo, 풋스위치, Bluetooth와 유선 MIDI, WiFi 업데이트, 한국어와 영어가 있습니다.
+그 밖에 톤 되돌리기, 변경 전후 비교(A/B), 이펙트 복사, 전체 톤 백업과 파일 저장, Tap tempo, 풋스위치, Bluetooth와 유선 MIDI, WiFi 업데이트, 한국어와 영어가 있습니다.
 
 Tone Model 추가(ToneX Editor 사용)와 소리 처리는 지원하지 않습니다.
 

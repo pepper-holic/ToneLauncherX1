@@ -20,7 +20,7 @@ add_executable(simulator skin_partition.c ${SRC}/main/skin_image.c main.c test_w
 target_include_directories(simulator PRIVATE stubs . ${UI} ${SRC}/main ${SRC}/components/lvgl__lvgl)
 file(STRINGS ${SRC}/CMakeLists.txt VERSION_LINE REGEX "PROJECT_VER")
 string(REGEX REPLACE ".*\"(.*)\".*" "\\1" APP_VERSION ${VERSION_LINE})
-target_compile_definitions(simulator PRIVATE APP_VERSION="${APP_VERSION}" LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE _CRT_SECURE_NO_WARNINGS)
+target_compile_definitions(simulator PRIVATE APP_VERSION="${APP_VERSION}" LIMIT_HEAP LV_CONF_INCLUDE_SIMPLE LV_LVGL_H_INCLUDE_SIMPLE _CRT_SECURE_NO_WARNINGS)
 
 # firmware modules that need no display
 add_executable(module_tests module_tests.c ${SRC}/main/message_reassembler.c ${SRC}/main/tone_snapshot.c

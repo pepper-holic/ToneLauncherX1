@@ -6,9 +6,9 @@ A touch screen controller for the **ToneX One** pedal. See your presets by name,
 
 ![Main screen](manual/images_english/main.png)
 
-> **Beta 0.2.0.** It is being tested on a real board and pedal, and may still have problems. Back up your presets with ToneX Editor before you use it.
+> **Beta 0.2.1.** It is being tested on a real board and pedal, and may still have problems. Back up your presets with ToneX Editor before you use it.
 >
-> This page describes the next version, which is in development. The install page has 0.2.0, so some functions can differ. [Changes](CHANGELOG.md)
+> [Changes](CHANGELOG.md)
 
 **[Video (4 min)](https://youtu.be/pwM21rRMo8Y)** · **[Install](#install)** · **[First steps](#first-steps)** · **[Manual (PDF)](manual/ToneLauncherX1_Manual.pdf)** · **[Troubleshooting](#troubleshooting)**
 
@@ -17,10 +17,10 @@ A touch screen controller for the **ToneX One** pedal. See your presets by name,
 | | |
 |---|---|
 | ![Amp knobs](manual/images_english/amp.png)<br>**All effects.** Touch a knob and slide up or down. | ![EQ graph](manual/images_english/eq_graph.png)<br>**Graphs.** Drag the points of EQ, Gate, Comp, Delay and Reverb. |
-| ![Scenes](manual/images_english/scenes_boost.png)<br>**Scenes.** Three tones for each preset, and a volume boost. | ![Performance mode](manual/images_english/performance_setlist.png)<br>**Performance mode.** Large text, setlist and screen lock. |
+| ![Scenes](manual/images_english/scenes_boost.png)<br>**Scenes.** Three tones for each preset, and a volume boost (+3, +6 or +9 dB). | ![Performance mode](manual/images_english/performance_setlist.png)<br>**Performance mode.** Large text, screen lock and four setlists with a title, scene and BPM for each song. |
 | ![Cabinet mics](manual/images_english/mics.png)<br>**Cabinet mics.** Drag them in front of the speaker. | ![List of presets](manual/images_english/list.png)<br>**Presets.** All 20 by name, with favorites. |
 
-Also: undo, backup of all tones, tap tempo, footswitches, Bluetooth and wired MIDI, updates by WiFi, English and Korean.
+Also: undo, comparing before and after (A/B), copying effects, backup of all tones, also as a file, tap tempo, footswitches, Bluetooth and wired MIDI, updates by WiFi, English and Korean.
 
 It can't add tone models (use ToneX Editor), and it doesn't process sound.
 
