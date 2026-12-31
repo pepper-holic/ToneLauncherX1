@@ -31,11 +31,11 @@ Resolutions are in landscape orientation.
 | Board | Screen | Installation and checks |
 |---|---|---|
 | [Waveshare ESP32-S3-Touch-LCD-4.3B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3B) | 800×480 | Default · web installer · tested on hardware |
-| [Guition JC3248W535](https://done.land/components/microcontroller/families/esp/esp32/developmentboards/esp32-s3/guitionjc3248w535/) | 480×320 | Experimental · build locally · display and touch tested on hardware |
-| [Waveshare ESP32-S3-Touch-LCD-3.5B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5B) | 480×320 | Experimental · build and simulator checked · hardware pending |
-| [Waveshare ESP32-S3-Touch-LCD-3.49](docs/WS349.md) | 640×172 | Experimental · local build · V1 display and touch checked · V2 hardware pending |
+| [Guition JC3248W535](https://done.land/components/microcontroller/families/esp/esp32/developmentboards/esp32-s3/guitionjc3248w535/) | 480×320 | Experimental · [web installer](https://youlsa.github.io/ToneLauncherX1/jc3248w535/) by youlsa · display and touch tested on hardware |
+| [Waveshare ESP32-S3-Touch-LCD-3.5B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5B) | 480×320 | Experimental · [web installer](https://youlsa.github.io/ToneLauncherX1/ws35b/) by youlsa · build and simulator checked · hardware pending |
+| [Waveshare ESP32-S3-Touch-LCD-3.49](docs/WS349.md) | 640×172 | Experimental · [web installer](https://youlsa.github.io/ToneLauncherX1/) by youlsa · V1 display and touch checked · V2 hardware pending |
 
-For **3.5-inch and 3.49-inch boards**, follow the [Linux board guide](docs/Linux.md). The wiring diagram, web installer and release ZIP below are for **4.3B**. Keep the 4.3B 9 V wiring away from the compact boards.
+For **3.5-inch and 3.49-inch boards**, use the web installers in the table, or build with the [Linux board guide](docs/Linux.md). The wiring diagram, install page and release ZIP below are for **4.3B**. Keep the 4.3B 9 V wiring away from the compact boards.
 
 ## What you need (4.3B)
 
