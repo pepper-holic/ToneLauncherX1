@@ -177,7 +177,19 @@ void display_fit_text(lv_obj_t* label, const char* text, const lv_font_t* const*
 
 // AXS15231B sometimes reports a release in the middle of one contact.
 // Bridge it before the common recontact filter sees a second press.
-#define BUTTON_RELEASE_MS 120
+#define BUTTON_RELEASE_MS 170
+static bool compact_buttons;
+
+void display_use_compact_buttons(void)
+{
+    compact_buttons = true;
+}
+
+bool display_compact_buttons(void)
+{
+    return compact_buttons;
+}
+
 static struct {
     // A hold can delete the button before the finger lifts.
     lv_area_t bounds;
@@ -194,11 +206,19 @@ static void button_down(lv_event_t* e)
     press.started = lv_tick_get();
     press.gap = press.edited = false;
     lv_indev_get_point(lv_indev_get_act(), &press.point);
+    // The main effect strip draws eight independent targets in one object.
+    unsigned columns = (uintptr_t)lv_event_get_user_data(e);
+    if (columns > 1)
+    {
+        int width = lv_area_get_width(&press.bounds) / columns;
+        press.bounds.x1 += ((press.point.x - press.bounds.x1) / width) * width;
+        press.bounds.x2 = press.bounds.x1 + width - 1;
+    }
 }
 
 void display_guard_button(lv_obj_t* button)
 {
-    lv_obj_add_flag(button, LV_OBJ_FLAG_PRESS_LOCK);
+    lv_obj_add_flag(button, LV_OBJ_FLAG_PRESS_LOCK | DISPLAY_TRACKED_TARGET);
     lv_obj_add_event_cb(button, button_down, LV_EVENT_PRESSED, NULL);
 }
 
@@ -227,6 +247,35 @@ void display_button_touch(lv_indev_data_t* data)
         data->point = press.point;
     }
     else press.tracking = false;
+}
+
+// LVGL counts synthetic samples toward LONG_PRESSED. For dual-purpose keys
+// confirm only on a real sample, and consume the click after a confirmed hold.
+static void check_hold(lv_event_t* e)
+{
+    if (display_button_take_hold(LV_INDEV_DEF_LONG_PRESS_TIME))
+        lv_event_send(lv_event_get_target(e), LV_EVENT_READY, NULL);
+}
+
+static void skip_held_click(lv_event_t* e)
+{
+    if (press.edited) lv_event_stop_processing(e);
+}
+
+void display_bind_tap_hold(lv_obj_t* button, unsigned columns, lv_event_cb_t tap, lv_event_cb_t hold, void* context)
+{
+    if (!compact_buttons)
+    {
+        if (tap) lv_obj_add_event_cb(button, tap, LV_EVENT_SHORT_CLICKED, context);
+        lv_obj_add_event_cb(button, hold, LV_EVENT_LONG_PRESSED, context);
+        return;
+    }
+    lv_obj_add_flag(button, LV_OBJ_FLAG_PRESS_LOCK | DISPLAY_TRACKED_TARGET);
+    lv_obj_add_event_cb(button, button_down, LV_EVENT_PRESSED, (void*)(uintptr_t)columns);
+    lv_obj_add_event_cb(button, check_hold, LV_EVENT_PRESSING, NULL);
+    lv_obj_add_event_cb(button, skip_held_click, LV_EVENT_CLICKED, NULL);
+    if (tap) lv_obj_add_event_cb(button, tap, LV_EVENT_CLICKED, context);
+    lv_obj_add_event_cb(button, hold, LV_EVENT_READY, context);
 }
 
 #define STAGE_HOLD_MS 700

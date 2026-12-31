@@ -302,6 +302,7 @@ static void create_pages(void)
     ws349_key(pages[MORE], 165, 60, 151, 104, "Save", save_clicked);
     tap = ws349_key(pages[MORE], 322, 60, 151, 104, "", tap_pressed);
     lv_obj_remove_event_cb(tap, tap_pressed);
+    lv_obj_add_flag(tap, DISPLAY_TEMPO_TARGET);
     lv_obj_add_event_cb(tap, tap_pressed, LV_EVENT_PRESSED, NULL);
     ws349_key(pages[MORE], 479, 60, 153, 104, "Help", help_clicked);
     show_page(HOME);

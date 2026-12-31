@@ -260,13 +260,6 @@ static void create_strip(void)
 }
 #endif
 
-static bool compact_buttons;
-
-void display_performance_use_compact_buttons(void)
-{
-    compact_buttons = true;
-}
-
 static void create_standard(void)
 {
     number_label = lv_label_create(overlay);
@@ -297,7 +290,7 @@ static void create_standard(void)
     lv_obj_t* next = display_create_icon_tool(bar, LV_SYMBOL_NEXT, "Next", SIDE_BUTTON_WIDTH + EXIT_BUTTON_WIDTH, SIDE_BUTTON_WIDTH, BUTTON_HEIGHT,
         next_clicked);
     display_tool_add_line(next);
-    if (compact_buttons)
+    if (display_compact_buttons())
     {
         display_guard_button(previous);
         display_guard_button(next);

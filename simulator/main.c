@@ -22,7 +22,7 @@
 #include "display_menu.h"
 #include "display_main.h"
 #include "display_knob_zoom.h"
-#include "display_performance.h"
+#include "display_widgets.h"
 #include "fake_controller.h"
 #include "sim_screen.h"
 #include "sim_tick.h"
@@ -120,7 +120,7 @@ static void init_ui(void)
     input.read_cb = read_pointer;
     lv_indev_drv_register(&input);
     // Match the panel polling interval when testing brief gaps in contact.
-    if (sim_ws349) lv_timer_set_period(input.read_timer, 10);
+    if (sim_compact) lv_timer_set_period(input.read_timer, 10);
 
     ui_init();
     display_menu_init();
@@ -322,7 +322,7 @@ int main(int argc, char** argv)
     if (sim_compact)
     {
         display_knob_zoom_use_numeric();
-        display_performance_use_compact_buttons();
+        display_use_compact_buttons();
     }
     init_ui();
     if (strip_test) return test_ws349(argv[2]) ? 1 : 0;
