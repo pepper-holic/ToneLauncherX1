@@ -8,7 +8,7 @@ A touch screen controller for the **ToneX One** pedal. See your presets by name,
 
 > **Beta 0.2.0.** It is being tested on a real board and pedal, and may still have problems. Back up your presets with ToneX Editor before you use it.
 
-**[Install](#install)** · **[First steps](#first-steps)** · **[Manual (PDF)](manual/ToneLauncherX1_Manual.pdf)** · **[Troubleshooting](#troubleshooting)**
+**[Video (4 min)](https://youtu.be/pwM21rRMo8Y)** · **[Install](#install)** · **[First steps](#first-steps)** · **[Manual (PDF)](manual/ToneLauncherX1_Manual.pdf)** · **[Troubleshooting](#troubleshooting)**
 
 ## What it does
 
@@ -51,6 +51,8 @@ flowchart LR
 ```
 
 The board powers the pedal, so the pedal needs no supply of its own. The sound never passes through the board.
+
+**Photos and wiring**: the [4.3B wiring guide](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare4.3B.md) of the original project shows the board, its terminals and the footswitches. For the firmware, follow [Install](#install) below instead.
 
 ## Install
 
