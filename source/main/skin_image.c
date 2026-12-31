@@ -4,6 +4,7 @@
 #include "esp_partition.h"
 #include "esp_rom_crc.h"
 #include "skin_image.h"
+#include "display_ws349.h"
 
 #define LEGACY_SIZE     (100u * 8u)
 #define AMP_SIZE        (4u + 397u * 133u * 3u)
@@ -181,6 +182,9 @@ bool skin_image_show(lv_obj_t* object, uint8_t skin)
         return false;
     }
     image.data_size = image.header.w * image.header.h * LV_IMG_PX_SIZE_ALPHA_BYTE;
+#ifdef HAS_WS349_UI
+    if (ws349_active()) ws349_fit_skin(&image);
+#endif
     lv_img_set_src(object, &image);
     return true;
 }

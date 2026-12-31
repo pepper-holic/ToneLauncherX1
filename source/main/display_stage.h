@@ -21,6 +21,7 @@ typedef enum
     STAGE_COUNT
 } tStageId;
 
+lv_obj_t* display_stage_enable_switch(tStageId id);
 bool display_stage_is_on(tStageId id);
 
 // The stages in the order of the signal, without Global. Returns how many. "stages" needs room for STAGE_COUNT

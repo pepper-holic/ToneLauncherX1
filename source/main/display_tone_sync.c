@@ -15,6 +15,8 @@
 #include "display_performance.h"
 #include "display_tone_sync.h"
 #include "display_widgets.h"
+#include "display_ws349.h"
+#include "ui_language.h"
 
 #define CHECK_PERIOD_MS         100
 #define CHOICE_HEIGHT           72
@@ -61,6 +63,28 @@ static lv_obj_t* create_choice(lv_obj_t* parent, const char* text, lv_coord_t x,
     return button;
 }
 
+#ifdef HAS_WS349_UI
+static lv_obj_t* strip_choice(lv_obj_t* parent, int x, int width, const char* text,
+                              lv_event_cb_t callback, int value)
+{
+    lv_obj_t* button = ws349_key(parent, x, 108, width, 56, text, callback);
+    lv_obj_remove_event_cb(button, callback);
+    lv_obj_add_event_cb(button, callback, LV_EVENT_CLICKED, (void*)(uintptr_t)value);
+    ws349_guard_button(button);
+    return button;
+}
+
+static void clear_held(lv_event_t* e)
+{
+    lv_indev_wait_release(lv_indev_get_act());
+    if (card != NULL)
+    {
+        close_question();
+        usb_answer_tone_sync(asked_preset, TONE_ANSWER_CLEAR_SCENES);
+    }
+}
+#endif
+
 static void create_different(void)
 {
     static char text[TEXT_LENGTH];
@@ -68,6 +92,21 @@ static void create_different(void)
 
     tone_memory_describe(asked_preset, changes, sizeof(changes));
     lv_snprintf(text, sizeof(text), "%s\n%s", ui_text("It was changed without this controller."), changes);
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        ws349_card(card, "The tone of this preset is different", text);
+        lv_obj_t* later = strip_choice(card, 526, 108, "Later", answer_clicked, TONE_ANSWER_LATER);
+        lv_obj_set_y(later, strip_y(4));
+        lv_obj_set_height(later, strip_y(43));
+        bool scenes = tone_scenes_has_any(asked_preset);
+        strip_choice(card, 6, scenes ? 143 : 310, "Pedal Tone", answer_clicked, TONE_ANSWER_PEDAL);
+        strip_choice(card, scenes ? 155 : 322, scenes ? 168 : 312, "Controller Tone", answer_clicked, TONE_ANSWER_CONTROLLER);
+        if (scenes)
+            strip_choice(card, 329, 305, "Pedal Tone, Update Scenes Too", answer_clicked, TONE_ANSWER_PEDAL_AND_SCENES);
+        return;
+    }
+#endif
     display_dialog_add_text(card, "The tone of this preset is different", text);
 
     lv_obj_t* row = display_create_box(card, 0, 0, DIALOG_WIDTH, CHOICE_HEIGHT);
@@ -82,6 +121,21 @@ static void create_different(void)
 
 static void create_replaced(void)
 {
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        ws349_card(card, "Another preset is here now", "Its scenes were saved for the preset before.\nClear them?");
+        strip_choice(card, 6, 310, "Keep Scenes", answer_clicked, TONE_ANSWER_PEDAL);
+        lv_obj_t* clear = ws349_key(card, 322, 108, 312, 56, "Clear Scenes", clear_held);
+        lv_obj_remove_event_cb(clear, clear_held);
+        lv_label_set_text_fmt(lv_obj_get_child(clear, 0), "%s %s",
+                              ui_language_is_english() ? "Hold to" : "길게 눌러", ui_text("Clear Scenes"));
+        ws349_hold_key(clear, clear_held);
+        lv_obj_clear_flag(clear, LV_OBJ_FLAG_PRESS_LOCK);
+        lv_obj_set_style_bg_color(clear, lv_color_hex(COLOR_DANGER), 0);
+        return;
+    }
+#endif
     display_dialog_add_text(card, "Another preset is here now", "Its scenes were saved for the preset before.\nClear them?");
 
     lv_obj_t* row = display_create_box(card, 0, 0, DIALOG_WIDTH, CHOICE_HEIGHT);
@@ -159,6 +213,20 @@ void display_tone_sync_open_setting(void)
         return;
     }
 
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        ws349_card(dialog, "When the tones are different",
+                   "For presets that were changed without this controller.\nWhich tone do you want to use?");
+        ws349_guard_button(ws349_key(dialog, 526, 5, 108, 43, "Close", display_dialog_close_clicked));
+        for (int i = 0; i < TONE_SYNC_LAST; ++i)
+        {
+            lv_obj_t* key = strip_choice(dialog, 6 + 211*i, 205, Names[i], setting_clicked, i);
+            display_style_lit(key, control_get_config_item_int(CONFIG_ITEM_TONE_SYNC) == i);
+        }
+        return;
+    }
+#endif
     display_dialog_add_text(dialog, "When the tones are different",
         "For presets that were changed without this controller.\nWhich tone do you want to use?");
     lv_obj_t* row = display_create_box(dialog, 0, 0, DIALOG_WIDTH, CHOICE_HEIGHT);

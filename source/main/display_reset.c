@@ -8,6 +8,7 @@
 #include "display_korean.h"
 #include "display_reset.h"
 #include "display_widgets.h"
+#include "display_ws349.h"
 
 #define TEXT_LENGTH             40
 
@@ -54,6 +55,19 @@ void display_reset_open(tToneEffect effect)
     }
 
     effect_shown = effect;
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        ws349_card(card, "What should be reset?", "It gets the tone back that you saved.\nIf you never saved it, the one the controller saw first.");
+        snprintf(text, sizeof(text), ui_text("%s only"), EffectNames[effect]);
+        ws349_guard_button(ws349_key(card, 6, 108, 168, 56, "Cancel", display_dialog_close_clicked));
+        ws349_guard_button(ws349_key(card, 180, 108, 210, 56, text, effect_clicked));
+        lv_obj_t* all = ws349_key(card, 396, 108, 238, 56, "The whole preset", preset_clicked);
+        lv_obj_set_style_text_color(lv_obj_get_child(all, 0), lv_color_hex(COLOR_DANGER_TEXT), 0);
+        ws349_guard_button(all);
+        return;
+    }
+#endif
     display_dialog_add_text(card, "What should be reset?", "It gets the tone back that you saved.\nIf you never saved it, the one the controller saw first.");
     snprintf(text, sizeof(text), ui_text("%s only"), EffectNames[effect]);
     display_dialog_add_row(card, text, COLOR_TEXT, effect_clicked);

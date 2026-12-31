@@ -34,6 +34,7 @@ CTest는 기본 시험을 창 없이 실행합니다. [펌웨어 빌드](../READ
 | `ui` | 순서대로 화면 조작, 글자 표시, `simulator/build/pictures/`에 화면 저장 |
 | `ui_stale_skin_rows` | 이전 그림 데이터의 행 수가 달라도 3.5인치 목록 캐시를 구성하는지 확인 |
 | `ui_compact` | 3.5인치 노브 숫자 표시, 그래프 조작, 화면 전환 중 터치 끊김 |
+| `ui_ws349` | 640×172 전용 화면, 스와이프, 노브, VIR 마이크, 공연 모드, 정보·확인창과 메모 |
 | `personas` | 조작 습관이 다른 다섯 사용자의 반복 입력 |
 
 ### PR을 보내기 전에
@@ -41,7 +42,7 @@ CTest는 기본 시험을 창 없이 실행합니다. [펌웨어 빌드](../READ
 변경한 기능부터 확인하고 전체 CTest를 한 번 더 실행합니다. `module_tests`는 수동 그림 선택, 제목 정규화, Friedman과 808 보정 사례를 검사합니다. `ui_compact`는 화면 전환 중 터치가 잠깐 끊기는 입력도 재현합니다.
 
 ```bash
-ctest --test-dir simulator/build -R '^(module_tests|ui_compact|ui)$' --output-on-failure
+ctest --test-dir simulator/build -R '^(module_tests|ui_compact|ui_ws349|ui)$' --output-on-failure
 ```
 
 [일반 화면](../manual/images/knob-wide.png)과 [3.5인치 화면](../manual/images/knob-compact.png)을 비교하세요. 두 캡처는 모두 LVGL 좌표 기준입니다. 실제 보드에서는 노브에서 아래로 끌어도 다른 버튼이 눌리지 않는지, 그래프의 점을 움직인 뒤 손을 떼고 화면을 바꿀 수 있는지 확인하세요. PR에는 보드명과 실기에서 확인한 범위를 적습니다.
@@ -61,6 +62,22 @@ Linux에서 3.5인치 화면을 미리 보려면 보드에 맞는 명령을 실�
 ```bash
 ./simulator/build/simulator --board JC3248W535
 ./simulator/build/simulator --board WS35B
+```
+
+### Waveshare 3.49인치
+
+[WS349 조작 안내](../docs/WS349.ko.md)와 같은 640×172 가로 창입니다. 마우스로 앰프 그림이나 이름을 좌우로 밀고, 이펙트를 길게 눌러 편집합니다. 노브는 위아래로, 마이크 슬라이더는 좌우로 끕니다.
+
+```bash
+./simulator/build/simulator --board WS349
+```
+
+한글 테스트와 영문 테스트를 별도로 실행합니다. 캡처는 800×480 LVGL 프레임버퍼입니다. 실제 화면 비율로 보려면 640×172로 변환하세요. 패널 초기화, V1/V2 감지와 실제 터치는 보드에서 확인합니다.
+
+```bash
+ctest --test-dir simulator/build -R '^ui_ws349$' --output-on-failure
+mkdir -p simulator/build/ws349-en
+./simulator/build/simulator --test-ws349 simulator/build/ws349-en --english
 ```
 
 화면이 비어 있거나 스킨을 찾지 못하면 현재 폴더에서 `source/skin_images/16bit/skins.bin`을 읽을 수 있는지 확인하세요. 그래픽 세션이 없는 서버에서는 위의 CTest를 사용합니다.

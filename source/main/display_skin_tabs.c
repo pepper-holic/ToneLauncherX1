@@ -2,7 +2,7 @@
 #include "display_tool.h"
 #include "skin_order.h"
 
-static const char* const Names[SKIN_SECTIONS] = {"Clean", "Crunch", "High Gain", "Bass Amps", "Pedals"};
+const char* const SkinTabNames[SKIN_SECTIONS] = {"Clean", "Crunch", "High Gain", "Bass Amps", "Pedals"};
 
 static lv_obj_t* tabs[SKIN_SECTIONS];
 static void (*tab_chosen)(uint8_t section);
@@ -35,7 +35,7 @@ void display_skin_tabs_create(lv_obj_t* parent, lv_coord_t y, uint8_t section, v
     tab_chosen = chosen;
     for (uint8_t index = 0; index < SKIN_SECTIONS; index++)
     {
-        tabs[index] = display_create_tool(bar, "", Names[index], index * width, width, SKIN_TABS_HEIGHT - 1, tab_clicked);
+        tabs[index] = display_create_tool(bar, "", SkinTabNames[index], index * width, width, SKIN_TABS_HEIGHT - 1, tab_clicked);
         if (index > 0)
         {
             display_tool_add_line(tabs[index]);

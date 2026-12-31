@@ -8,6 +8,7 @@
 #include "usb_comms.h"
 #include "display_dialog.h"
 #include "display_notice.h"
+#include "display_ws349.h"
 #include "display_performance.h"
 #include "display_preset_list.h"
 #include "display_setlist.h"
@@ -36,6 +37,13 @@ static void show_preset(uint32_t preset)
     control_get_preset_name((uint8_t)preset, name);
     lv_snprintf(number, sizeof(number), "%d", (int)control_get_current_preset_order_index() + usb_get_first_preset_index_for_connected_modeller());
 
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        ws349_toast(name, number, SHOWN_MS);
+        return;
+    }
+#endif
     lv_obj_t* number_label = display_toast(number);
     lv_obj_t* toast = lv_obj_get_parent(number_label);
     lv_obj_set_style_text_font(number_label, &ui_font_30, LV_PART_MAIN);

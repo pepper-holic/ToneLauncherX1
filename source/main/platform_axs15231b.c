@@ -31,7 +31,86 @@ limitations under the License.
 #include "platform_common.h"
 #include "platform_lcd.h"
 
-#if CONFIG_BOARD_WS35B
+#if CONFIG_BOARD_WS349
+#include "main.h"
+enum { LCD_CLK = 10, LCD_D0 = 11, LCD_D1 = 12, LCD_D2 = 13, LCD_D3 = 14, LCD_CS = 9 };
+// V1 routes the TCA9554 interrupt (10k pull-up) to IO42, V2 to IO8.
+// The other pin feeds LCD_BL through a resistor. Sample with weak pull-downs
+// before driving either pin. Reading the input register clears a pending IRQ.
+static gpio_num_t ws349_backlight(i2c_master_dev_handle_t io)
+{
+    const gpio_config_t inputs = {
+        .pin_bit_mask = (1ULL << GPIO_NUM_8) | (1ULL << GPIO_NUM_42),
+        .mode = GPIO_MODE_INPUT, .pull_down_en = GPIO_PULLDOWN_ENABLE,
+    };
+    ESP_ERROR_CHECK(gpio_config(&inputs));
+    vTaskDelay(pdMS_TO_TICKS(30));
+    uint8_t reg = 0, pins;
+    for (int i = 0; i < 10; i++)
+    {
+        ESP_ERROR_CHECK(i2c_master_transmit_receive(io, &reg, 1, &pins, 1, 100));
+        vTaskDelay(pdMS_TO_TICKS(10));
+        int int8 = gpio_get_level(GPIO_NUM_8);
+        int int42 = gpio_get_level(GPIO_NUM_42);
+        if (int8 != int42)
+        {
+            ESP_ERROR_CHECK(gpio_set_pull_mode(GPIO_NUM_8, GPIO_FLOATING));
+            ESP_ERROR_CHECK(gpio_set_pull_mode(GPIO_NUM_42, GPIO_FLOATING));
+            return int8 ? GPIO_NUM_42 : GPIO_NUM_8;
+        }
+    }
+    return GPIO_NUM_NC;
+}
+
+// Touch uses a separate bus. Keep the power latch and audio pins untouched.
+static void reset_ws349_panel(void)
+{
+    enum { BL_EN = 1 << 1, RESET = 1 << 5 };
+    i2c_master_bus_handle_t bus;
+    ESP_ERROR_CHECK(i2c_master_get_bus_handle(I2C_MASTER_NUM_2, &bus));
+    const i2c_device_config_t cfg = {
+        .dev_addr_length = I2C_ADDR_BIT_LEN_7, .device_address = 0x20, .scl_speed_hz = 300000,
+    };
+    i2c_master_dev_handle_t io;
+    ESP_ERROR_CHECK(i2c_master_bus_add_device(bus, &cfg, &io));
+    uint8_t out[] = {1, 0}, dir[] = {3, 0};
+    ESP_ERROR_CHECK(i2c_master_transmit_receive(io, out, 1, out + 1, 1, 100));
+    ESP_ERROR_CHECK(i2c_master_transmit_receive(io, dir, 1, dir + 1, 1, 100));
+    gpio_num_t bl = ws349_backlight(io);
+    ESP_ERROR_CHECK(bl == GPIO_NUM_NC ? ESP_ERR_NOT_FOUND : ESP_OK);
+    const bool v1 = bl == GPIO_NUM_8;
+    // BL_EN enables the converter. LCD_BL is inverted: 0% duty gives full brightness.
+    ESP_ERROR_CHECK(gpio_set_level(bl, 0));
+    ESP_ERROR_CHECK(gpio_set_direction(bl, GPIO_MODE_OUTPUT));
+    out[1] |= BL_EN;
+    dir[1] &= ~BL_EN;
+    if (v1)
+    {
+        ESP_ERROR_CHECK(gpio_set_level(GPIO_NUM_21, 1));
+        ESP_ERROR_CHECK(gpio_set_direction(GPIO_NUM_21, GPIO_MODE_OUTPUT));
+    }
+    else
+    {
+        out[1] |= RESET;
+        dir[1] &= ~RESET;
+    }
+    ESP_ERROR_CHECK(i2c_master_transmit(io, out, sizeof(out), 100));
+    ESP_ERROR_CHECK(i2c_master_transmit(io, dir, sizeof(dir), 100));
+    vTaskDelay(pdMS_TO_TICKS(30));
+    for (int level = 0; level <= 1; level++)
+    {
+        if (v1)
+            ESP_ERROR_CHECK(gpio_set_level(GPIO_NUM_21, level));
+        else
+        {
+            out[1] = (out[1] & ~RESET) | (level ? RESET : 0);
+            ESP_ERROR_CHECK(i2c_master_transmit(io, out, sizeof(out), 100));
+        }
+        vTaskDelay(pdMS_TO_TICKS(level ? 30 : 250));
+    }
+    ESP_ERROR_CHECK(i2c_master_bus_rm_device(io));
+}
+#elif CONFIG_BOARD_WS35B
 // Waveshare ESP32-S3-Touch-LCD-3.5B, ESP-IDF demo 05_lvgl_example.
 // The AXS15231B register sequence matches the JC3248W535 panel.
 enum { LCD_CLK = 5, LCD_D0 = 1, LCD_D1 = 2, LCD_D2 = 3, LCD_D3 = 4, LCD_CS = 12 };
@@ -65,7 +144,12 @@ enum { LCD_CLK = 47, LCD_D0 = 21, LCD_D1 = 48, LCD_D2 = 40, LCD_D3 = 39, LCD_CS 
 #define LCD_BACKLIGHT GPIO_NUM_1
 #endif
 
-enum { UI_W = 800, UI_H = 480, PANEL_W = 320, PANEL_H = 480, ROWS = 16 };
+enum { UI_W = 800, UI_H = 480, ROWS = 16 };
+#if CONFIG_BOARD_WS349
+enum { PANEL_W = 172, PANEL_H = 640 };
+#else
+enum { PANEL_W = 320, PANEL_H = 480 };
+#endif
 _Static_assert(PANEL_H % ROWS == 0, "DMA stripes must cover complete panel rows");
 _Static_assert(sizeof(lv_color_t) == 2 && !LV_COLOR_16_SWAP, "Expected native RGB565");
 static SemaphoreHandle_t sent;
@@ -74,6 +158,11 @@ static uint16_t *panel_cache;
 static bool flipped;
 
 static const axs15231b_lcd_init_cmd_t lcd_init_cmds[] = {
+#if CONFIG_BOARD_WS349
+    // This panel has its own factory settings. Only exit sleep and enable display.
+    {0x11, NULL, 0, 100},
+    {0x29, NULL, 0, 100},
+#else
     {0xBB, (uint8_t[]){0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x5A, 0xA5}, 8, 0},
     {0xA0, (uint8_t[]){0xC0, 0x10, 0x00, 0x02, 0x00, 0x00, 0x04, 0x3F, 0x20, 0x05, 0x3F, 0x3F, 0x00, 0x00, 0x00, 0x00, 0x00}, 17, 0},
     {0xA2, (uint8_t[]){0x30, 0x3C, 0x24, 0x14, 0xD0, 0x20, 0xFF, 0xE0, 0x40, 0x19, 0x80, 0x80, 0x80, 0x20, 0xf9, 0x10, 0x02, 0xff, 0xff, 0xF0, 0x90, 0x01, 0x32, 0xA0, 0x91, 0xE0, 0x20, 0x7F, 0xFF, 0x00, 0x5A}, 31, 0},
@@ -106,6 +195,7 @@ static const axs15231b_lcd_init_cmd_t lcd_init_cmds[] = {
     {0x13, (uint8_t[]){0x00}, 0, 0},
     {0x11, (uint8_t[]){0x00}, 0, 120},
     {0x2C, (uint8_t[]){0x00, 0x00, 0x00, 0x00}, 4, 0},
+#endif
 };
 
 static bool IRAM_ATTR transfer_done(esp_lcd_panel_io_handle_t io, esp_lcd_panel_io_event_data_t *event, void *ctx)
@@ -120,10 +210,18 @@ static inline int scale_y(int col) { return (2 * col + 1) * UI_H / (2 * PANEL_W)
 
 void platform_adjust_touch_coords(lv_coord_t *x, lv_coord_t *y)
 {
+#if CONFIG_BOARD_WS349
+    // The strip reports touch in landscape, opposite the default display orientation.
+    int row = LV_CLAMP(0, *x, PANEL_H - 1);
+    int col = LV_CLAMP(0, *y, PANEL_W - 1);
+    *x = scale_x(flipped ? row : PANEL_H - 1 - row);
+    *y = scale_y(flipped ? col : PANEL_W - 1 - col);
+#else
     int col = LV_CLAMP(0, *x, PANEL_W - 1);
     int row = LV_CLAMP(0, *y, PANEL_H - 1);
     *x = scale_x(flipped ? PANEL_H - 1 - row : row);
     *y = scale_y(flipped ? col : PANEL_W - 1 - col);
+#endif
 }
 
 // Interpolate in RGB565 without bleeding between channels. The three lanes
@@ -138,14 +236,22 @@ static inline uint32_t blend_x(const lv_color_t *src, int x, int weight)
     return lanes(src[x].full) * (4 - weight) + lanes(src[x + 1].full) * weight;
 }
 
-// Every 5x3 source block maps to an independent 3x2 group of panel pixels.
-// Include the entire group so interpolation at dirty rectangle edges stays exact.
+
 static void scale_area(const lv_area_t *area, const lv_color_t *pixels)
 {
+#if CONFIG_BOARD_WS349
+    // Include both neighbors of each dirty edge for bilinear sampling.
+    int left = LV_MAX(0, area->x1 * PANEL_H / UI_W - 1);
+    int right = LV_MIN(PANEL_H, area->x2 * PANEL_H / UI_W + 2);
+    int top = LV_MAX(0, area->y1 * PANEL_W / UI_H - 1);
+    int bottom = LV_MIN(PANEL_W, area->y2 * PANEL_W / UI_H + 2);
+#else
+    // Each 5x3 source block maps to an independent 3x2 group of panel pixels.
     int left = area->x1 / 5 * 3;
     int right = (area->x2 / 5 + 1) * 3;
     int top = area->y1 / 3 * 2;
     int bottom = (area->y2 / 3 + 1) * 2;
+#endif
     for (int row = left; row < right; row += ROWS)
     {
         int count = LV_MIN(ROWS, right - row);
@@ -153,13 +259,25 @@ static void scale_area(const lv_area_t *area, const lv_color_t *pixels)
         for (int i = 0; i < count; i++)
         {
             int x = row + i;
+#if CONFIG_BOARD_WS349
+            int fx = (2 * x + 1) * UI_W - PANEL_H;
+            xs[i] = fx / (2 * PANEL_H);
+            weights[i] = (fx % (2 * PANEL_H) * 4 + PANEL_H) / (2 * PANEL_H);
+#else
             xs[i] = (5 * x + 1) / 3;
             weights[i] = (((5 * x + 1) % 3) * 4 + 1) / 3;
+#endif
         }
         for (int y = top; y < bottom; y++)
         {
+#if CONFIG_BOARD_WS349
+            int fy = (2 * y + 1) * UI_H - PANEL_W;
+            int wy = (fy % (2 * PANEL_W) * 4 + PANEL_W) / (2 * PANEL_W);
+            const lv_color_t *src = pixels + (fy / (2 * PANEL_W)) * UI_W;
+#else
             int wy = (y & 1) ? 3 : 1;
             const lv_color_t *src = pixels + (3 * y / 2) * UI_W;
+#endif
             int first = flipped ? (PANEL_H - 1 - row) * PANEL_W + y
                                 : row * PANEL_W + PANEL_W - 1 - y;
             for (int i = 0; i < count; i++)
@@ -202,12 +320,17 @@ void platform_init(i2c_master_bus_handle_t bus, SemaphoreHandle_t mutex, lv_disp
     panel_cache = heap_caps_calloc(PANEL_W * PANEL_H, sizeof(*panel_cache), MALLOC_CAP_SPIRAM);
     ESP_ERROR_CHECK(sent && stripe && pixels && panel_cache ? ESP_OK : ESP_ERR_NO_MEM);
 
-#if CONFIG_BOARD_WS35B
+#if CONFIG_BOARD_WS349
+    reset_ws349_panel();
+#elif CONFIG_BOARD_WS35B
     reset_ws35b_panel(bus);
 #endif
     spi_bus_config_t spi = AXS15231B_PANEL_BUS_QSPI_CONFIG(LCD_CLK, LCD_D0, LCD_D1, LCD_D2, LCD_D3, PANEL_W * ROWS * 2);
     ESP_ERROR_CHECK(spi_bus_initialize(SPI2_HOST, &spi, SPI_DMA_CH_AUTO));
     esp_lcd_panel_io_spi_config_t io_cfg = AXS15231B_PANEL_IO_QSPI_CONFIG(LCD_CS, transfer_done, NULL);
+#if CONFIG_BOARD_WS349
+    io_cfg.spi_mode = 3;
+#endif
     esp_lcd_panel_io_handle_t io;
     ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi(SPI2_HOST, &io_cfg, &io));
     static const axs15231b_vendor_config_t vendor = {
@@ -221,12 +344,16 @@ void platform_init(i2c_master_bus_handle_t bus, SemaphoreHandle_t mutex, lv_disp
     };
     esp_lcd_panel_handle_t panel;
     ESP_ERROR_CHECK(esp_lcd_new_panel_axs15231b(io, &panel_cfg, &panel));
+#if !CONFIG_BOARD_WS349
     ESP_ERROR_CHECK(esp_lcd_panel_reset(panel));
+#endif
     ESP_ERROR_CHECK(esp_lcd_panel_init(panel));
     // AXS15231B 2.1.1 implements this argument as "off".
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(panel, false));
+#if !CONFIG_BOARD_WS349
     ESP_ERROR_CHECK(gpio_set_direction(LCD_BACKLIGHT, GPIO_MODE_OUTPUT));
     ESP_ERROR_CHECK(gpio_set_level(LCD_BACKLIGHT, 1));
+#endif
 
     lv_init();
     display_knob_zoom_use_numeric();
@@ -243,7 +370,12 @@ void platform_init(i2c_master_bus_handle_t bus, SemaphoreHandle_t mutex, lv_disp
     esp_lcd_panel_io_i2c_config_t touch_io = ESP_LCD_TOUCH_IO_I2C_AXS15231B_CONFIG();
     touch_io.scl_speed_hz = 400000;
     esp_lcd_touch_config_t cfg = {
-        .x_max = PANEL_W, .y_max = PANEL_H, .rst_gpio_num = -1, .int_gpio_num = -1,
+#if CONFIG_BOARD_WS349
+        .x_max = PANEL_H, .y_max = PANEL_W,
+#else
+        .x_max = PANEL_W, .y_max = PANEL_H,
+#endif
+        .rst_gpio_num = -1, .int_gpio_num = -1,
     };
     esp_lcd_touch_handle_t touch;
     esp_lcd_panel_io_handle_t ti;

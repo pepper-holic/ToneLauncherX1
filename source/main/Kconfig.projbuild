@@ -11,11 +11,14 @@ config BOARD_JC3248W535
 config BOARD_WS35B
     bool "Waveshare ESP32-S3-Touch-LCD-3.5B"
 
+config BOARD_WS349
+    bool "Waveshare ESP32-S3-Touch-LCD-3.49"
+
 endchoice
 
 config BOARD_AXS15231B
     bool
-    default y if BOARD_JC3248W535 || BOARD_WS35B
+    default y if BOARD_JC3248W535 || BOARD_WS35B || BOARD_WS349
 
 # Modified in 2026 for an unofficial version, see NOTICE
 menu "Tone Launcher X1"

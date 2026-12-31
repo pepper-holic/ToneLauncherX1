@@ -1,6 +1,9 @@
 #pragma once
 
 #include "lvgl.h"
+#include "skin_order.h"
+
+extern const char* const SkinTabNames[SKIN_SECTIONS];
 
 #define SKIN_TABS_HEIGHT    48
 

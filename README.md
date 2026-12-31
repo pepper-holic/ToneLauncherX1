@@ -24,15 +24,16 @@ It can't add tone models (use ToneX Editor), and it doesn't process sound.
 
 ## Supported boards
 
-Select a model for photos and connector locations. Resolutions are in landscape orientation.
+Resolutions are in landscape orientation.
 
 | Board | Screen | Installation and checks |
 |---|---|---|
 | [Waveshare ESP32-S3-Touch-LCD-4.3B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3B) | 800×480 | Default · web installer · tested on hardware |
 | [Guition JC3248W535](https://done.land/components/microcontroller/families/esp/esp32/developmentboards/esp32-s3/guitionjc3248w535/) | 480×320 | Experimental · build locally · display and touch tested on hardware |
 | [Waveshare ESP32-S3-Touch-LCD-3.5B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5B) | 480×320 | Experimental · build and simulator checked · hardware pending |
+| [Waveshare ESP32-S3-Touch-LCD-3.49](docs/WS349.md) | 640×172 | Experimental · local build · V1 display and touch checked · V2 hardware pending |
 
-For **3.5-inch boards**, follow the [Linux board guide](docs/Linux.md). The wiring diagram, web installer and release ZIP below are for **4.3B**. Keep the 4.3B 9 V wiring away from the compact boards.
+For **3.5-inch and 3.49-inch boards**, follow the [Linux board guide](docs/Linux.md). The wiring diagram, web installer and release ZIP below are for **4.3B**. Keep the 4.3B 9 V wiring away from the compact boards.
 
 ## What you need (4.3B)
 
@@ -69,6 +70,8 @@ You need a computer with Chrome or Edge, and no other program.
 Later, **Update** on the same page keeps your settings and scenes. To update by WiFi instead, unpack the [zip file](https://pepper-holic.github.io/ToneLauncherX1/ToneLauncherX1.zip) and choose `update.bin` in **Firmware and about** on the web page of the controller.
 
 ## First steps
+
+**3.49-inch owners** can start with the [WS349 controls](docs/WS349.md). The examples below show the 4.3B.
 
 | To do this | Do that |
 |---|---|
@@ -169,6 +172,10 @@ To flash, disconnect the pedal and 9 V supply. Hold **BOOT** while connecting US
 ```
 
 This rebuilds and writes the bootloader, partition table, initial OTA data, app and skins without a full erase. Back up first if the previous firmware used a different partition layout.
+
+#### Experimental 3.49-inch build
+
+Run `./build.sh --board WS349` to create `first_install.bin` and the app-only `TonexController.bin` in `source/build_ws349/`. The [WS349 guide](docs/WS349.md) covers backup, USB flashing, the simulator and controls.
 
 #### Experimental 3.5-inch builds
 

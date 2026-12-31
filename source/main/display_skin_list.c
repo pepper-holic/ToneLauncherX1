@@ -11,6 +11,8 @@
 #include "display_skin_tabs.h"
 #include "display_tool.h"
 #include "display_widgets.h"
+#include "display_ws349.h"
+#include "ui_language.h"
 #include "skin_choice.h"
 #include "skin_image.h"
 #include "skin_merge.h"
@@ -49,12 +51,88 @@ static bool tracking_grid, cancel_selection;
 #define MAX_TAP_MOVE    20          // sideways. Up and down it scrolls
 static lv_coord_t press_x;
 
+#ifdef HAS_WS349_UI
+// Only the current preview and its immediate neighbours live in PSRAM.
+static lv_obj_t* strip_tabs[SKIN_SECTIONS];
+static lv_obj_t *counter, *previous_key, *next_key, *apply_key;
+static int preview, load_index;
+static lv_point_t grid_origin, grid_last;
+static int swipe_step;
+
+// Require actual idle samples before rearming the same arrow. A long frame
+// while loading a skin must not count as continuous finger-up time.
+#define ARROW_IDLE_MS 60
+#define ARROW_IDLE_SAMPLES 3
+#define ARROW_STEP_MS 260
+static lv_obj_t* latched_arrow;
+static uint32_t idle_since, last_step;
+static unsigned idle_samples;
+
+static void strip_arrow_sample(const lv_indev_data_t* data)
+{
+    if (!latched_arrow) return;
+    if (data->state == LV_INDEV_STATE_RELEASED)
+    {
+        if (idle_samples++ == 0) idle_since = lv_tick_get();
+    }
+    // Measure the repeat interval from the accepted step. A rejected echo
+    // must not restart that interval or lock out a string of normal taps.
+    if (idle_samples >= ARROW_IDLE_SAMPLES && lv_tick_elaps(idle_since) >= ARROW_IDLE_MS &&
+        lv_tick_elaps(last_step) >= ARROW_STEP_MS)
+        latched_arrow = NULL;
+    if (data->state == LV_INDEV_STATE_PRESSED) idle_samples = 0;
+}
+
+static void strip_touch(lv_indev_data_t* data)
+{
+    static uint32_t gap_start;
+    static bool gap;
+    if (data->state == LV_INDEV_STATE_PRESSED)
+    {
+        if (!tracking_grid)
+        {
+            if (!lv_obj_hit_test(grid, &data->point)) return;
+            tracking_grid = true;
+            grid_origin = data->point;
+            swipe_step = 0;
+        }
+        gap = false;
+        grid_last = data->point;
+        int dx = grid_last.x - grid_origin.x;
+        int dy = grid_last.y - grid_origin.y;
+        if (!swipe_step && abs(dx) >= strip_x(34) && abs(dx) * 640 / 800 > abs(dy) * 172 / 480)
+            swipe_step = dx < 0 ? 1 : -1;
+    }
+    else if (tracking_grid)
+    {
+        // Bridge brief losses of contact even mid-swipe: one finger, one page.
+        if (!gap) gap_start = lv_tick_get();
+        gap = true;
+        if (lv_tick_elaps(gap_start) < 100)
+        {
+            data->point = grid_last;
+            data->state = LV_INDEV_STATE_PRESSED;
+        }
+        else
+            tracking_grid = false;
+    }
+}
+#endif
+
 void display_skin_list_filter_touch(lv_indev_data_t *data)
 {
     static lv_point_t start, last;
     static uint32_t last_contact;
     if (!grid)
         return;
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        strip_arrow_sample(data);
+        strip_touch(data);
+        return;
+    }
+#endif
 
     if (data->state == LV_INDEV_STATE_PRESSED)
     {
@@ -624,6 +702,187 @@ static uint8_t get_position(uint8_t skin)
     return 0;
 }
 
+#ifdef HAS_WS349_UI
+static void strip_load(lv_timer_t* timer)
+{
+    int start = skin_section_start(section);
+    int end = skin_section_start(section + 1);
+    while (load_index < 3)
+    {
+        // Load current, next, then previous page.
+        static const int offsets[] = {0, 1, -1};
+        int position = preview + offsets[load_index++];
+        if (position < start || position >= end) continue;
+        uint8_t skin = SkinOrder[position];
+        lv_img_dsc_t* image = &images[skin];
+        bool cached = image->data != NULL;
+        if (!cached)
+        {
+            lv_img_header_t header;
+            const uint8_t* pixels = skin_image_open(&thumbnail, skin, &header);
+            if (!pixels) pixels = skin_image_open(&thumbnail, skin_get_older(skin), &header);
+            if (pixels)
+            {
+                // The shared 800x480 framebuffer is compressed differently on each axis.
+                int h = 101;
+                image->header.cf = LV_IMG_CF_TRUE_COLOR;
+                image->header.w = strip_x(h * header.w / header.h);
+                image->header.h = strip_y(h);
+                image->data_size = image->header.w * image->header.h * sizeof(lv_color_t);
+                image->data = (const uint8_t*)shrink(pixels, &header, &image->header);
+            }
+        }
+        if (position == preview)
+        {
+            lv_obj_t* tile = grid;
+            if (image->data)
+            {
+                lv_obj_clear_state(apply_key, LV_STATE_DISABLED);
+                lv_obj_t* picture = lv_img_create(tile);
+                lv_img_set_src(picture, image);
+                lv_obj_center(picture);
+            }
+            else
+                lv_obj_center(display_create_label(tile, "?", COLOR_MUTED));
+            if (position == selected)
+            {
+                lv_obj_t* check = display_create_label(tile, LV_SYMBOL_OK, COLOR_ACCENT);
+                lv_obj_set_style_text_font(check, &strip_small, 0);
+                lv_obj_align(check, LV_ALIGN_TOP_RIGHT, -6, 0);
+            }
+        }
+        if (!cached) return; // decompress at most one new image per tick
+    }
+    lv_timer_del(timer);
+    loader = NULL;
+    skin_image_close(&thumbnail);
+}
+
+static void strip_page(int position)
+{
+    int start = skin_section_start(section);
+    int end = skin_section_start(section + 1);
+    if (position < start || position >= end) return;
+    preview = position;
+    if (loader) lv_timer_del(loader);
+    lv_obj_clean(grid);
+    lv_obj_set_style_border_width(grid, position == selected ? 3 : 0, 0);
+    lv_obj_add_state(apply_key, LV_STATE_DISABLED);
+    lv_label_set_text_fmt(counter, "%d / %d", position - start + 1, end - start);
+    if (position == start) lv_obj_add_state(previous_key, LV_STATE_DISABLED);
+    else lv_obj_clear_state(previous_key, LV_STATE_DISABLED);
+    if (position == end - 1) lv_obj_add_state(next_key, LV_STATE_DISABLED);
+    else lv_obj_clear_state(next_key, LV_STATE_DISABLED);
+
+    for (int pos = 0; pos < (int)SkinOrderCount; pos++)
+    {
+        lv_img_dsc_t* image = &images[SkinOrder[pos]];
+        if (!image->data || (pos >= start && pos < end && abs(pos - preview) <= 1)) continue;
+        lv_img_cache_invalidate_src(image);
+        heap_caps_free((void*)image->data);
+        image->data = NULL;
+    }
+    load_index = 0;
+    loader = lv_timer_create(strip_load, LOAD_PERIOD_MS, NULL);
+    lv_timer_ready(loader);
+}
+
+static void strip_released(lv_event_t* e)
+{
+    if (swipe_step) strip_page(preview + swipe_step);
+}
+
+// Move on the first down edge only. Releases, clicks and autorepeat never step.
+static void strip_step(lv_event_t* e)
+{
+    lv_obj_t* arrow = lv_event_get_target(e);
+    if (latched_arrow == arrow) return;
+    latched_arrow = arrow;
+    last_step = lv_tick_get();
+    idle_samples = 0;
+    strip_page(preview + (arrow == next_key ? 1 : -1));
+}
+
+static lv_obj_t* strip_arrow(int x, const char* symbol)
+{
+    lv_obj_t* arrow = ws349_key(overlay, x, 55, 50, 111, symbol, strip_step);
+    lv_obj_remove_event_cb(arrow, strip_step);
+    lv_obj_add_event_cb(arrow, strip_step, LV_EVENT_PRESSED, NULL);
+    lv_obj_add_flag(arrow, LV_OBJ_FLAG_PRESS_LOCK);
+    return arrow;
+}
+
+static void strip_apply(lv_event_t* e)
+{
+    if (images[SkinOrder[preview]].data) choose_skin(SkinOrder[preview]);
+}
+
+static void strip_show(uint8_t tab)
+{
+    section = tab;
+    for (int i = 0; i < SKIN_SECTIONS; i++)
+    {
+        lv_obj_t* button = strip_tabs[i];
+        lv_obj_set_style_bg_color(button, lv_color_hex(i == tab ? 0x153C30 : 0x272D31), 0);
+        lv_obj_set_style_border_width(button, i == tab ? 2 : 0, 0);
+        lv_obj_set_style_text_color(lv_obj_get_child(button, 0), lv_color_hex(i == tab ? COLOR_ACCENT : COLOR_TEXT), 0);
+    }
+    int start = skin_section_start(tab);
+    strip_page(skin_section_of(selected) == tab ? selected : start);
+}
+
+static void strip_tab_clicked(lv_event_t* e)
+{
+    strip_show((uintptr_t)lv_obj_get_user_data(lv_event_get_target(e)));
+}
+
+static void strip_auto(lv_event_t* e)
+{
+    choose_skin(SKIN_AUTOMATIC);
+}
+
+static void strip_open(void)
+{
+    static const int widths[SKIN_SECTIONS] = {68, 78, 104, 113, 75};
+    lv_obj_set_style_pad_all(overlay, 0, 0);
+    lv_obj_set_style_bg_color(overlay, lv_color_hex(0x0D1012), 0);
+    int x = 6;
+    for (int i = 0; i < SKIN_SECTIONS; i++)
+    {
+        lv_obj_t* button = ws349_key(overlay, x, 6, widths[i], 44, "", strip_tab_clicked);
+        lv_label_set_text_static(lv_obj_get_child(button, 0), SkinTabNames[i]);
+        lv_obj_set_user_data(button, (void*)(uintptr_t)i);
+        lv_obj_set_style_border_color(button, lv_color_hex(COLOR_ACCENT), 0);
+        strip_tabs[i] = button;
+        x += widths[i] + 5;
+    }
+    counter = display_create_label(overlay, "", COLOR_SOFT);
+    lv_obj_set_style_text_font(counter, &strip_small, 0);
+    lv_obj_set_width(counter, strip_x(90));
+    lv_obj_set_style_text_align(counter, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_pos(counter, strip_x(x), strip_y(17));
+    ws349_key(overlay, x + 95, 6, 70, 44, "Close", close_clicked);
+
+    latched_arrow = NULL;
+    previous_key = strip_arrow(6, LV_SYMBOL_LEFT);
+    next_key = strip_arrow(454, LV_SYMBOL_RIGHT);
+    apply_key = ws349_key(overlay, 509, 55, 125, 53, ui_language_is_english() ? "Apply" : "적용", strip_apply);
+    lv_obj_set_style_bg_color(apply_key, lv_color_hex(0x65E9A1), 0);
+    lv_obj_set_style_text_color(lv_obj_get_child(apply_key, 0), lv_color_hex(COLOR_ON_LIGHT), 0);
+    ws349_key(overlay, 509, 113, 125, 53, "By name", strip_auto);
+
+    grid = display_create_box(overlay, strip_x(61), strip_y(55), strip_x(388), strip_y(111));
+    lv_obj_add_flag(grid, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_PRESS_LOCK);
+    lv_obj_clear_flag(grid, LV_OBJ_FLAG_GESTURE_BUBBLE);
+    lv_obj_add_event_cb(grid, strip_released, LV_EVENT_CLICKED, NULL);
+    lv_obj_set_style_bg_color(grid, lv_color_hex(COLOR_PANEL), 0);
+    lv_obj_set_style_bg_opa(grid, LV_OPA_COVER, 0);
+    lv_obj_set_style_radius(grid, 9, 0);
+    lv_obj_set_style_border_color(grid, lv_color_hex(COLOR_ACCENT), 0);
+    strip_show(skin_section_of(selected));
+}
+#endif
+
 void display_skin_list_open(void)
 {
     if (warmup)
@@ -641,8 +900,11 @@ void display_skin_list_open(void)
     waiting_for_frame = true;
     // LVGL always repaints the active screen behind lv_layer_top(). Place
     // an opaque list on that screen so covered controls are skipped.
-    bool cached = prepare_cache();
-    overlay = display_create_overlay(cached ? lv_scr_act() : lv_layer_top());
+    bool on_screen = false;
+#ifdef HAS_WS349_UI
+    on_screen = ws349_active();  // The single preview uses individual skins instead of ROW1.
+#endif
+    overlay = display_create_overlay((on_screen || prepare_cache()) ? lv_scr_act() : lv_layer_top());
     lv_obj_set_style_bg_opa(overlay, LV_OPA_COVER, LV_PART_MAIN);
     lv_obj_add_flag(overlay, LV_OBJ_FLAG_FLOATING);
     lv_obj_set_pos(overlay, 0, 0);
@@ -650,13 +912,21 @@ void display_skin_list_open(void)
     lv_obj_get_disp(overlay)->driver->monitor_cb = frame_ready;
     lv_obj_add_event_cb(overlay, show_stats, LV_EVENT_LONG_PRESSED, NULL);
     lv_obj_add_event_cb(overlay, list_deleted, LV_EVENT_DELETE, NULL);
+    selected = get_position(skin_get_merged(control_get_current_skin()));
+    opened_preset = control_get_current_preset_index();
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        strip_open();
+        return;
+    }
+#endif
     display_create_header(overlay, "Picture", close_clicked);
 
     lv_obj_t* automatic = display_create_header_button(overlay, "", "By name", HEADER_CLOSE_WIDTH, AUTOMATIC_WIDTH, skin_clicked);
     lv_obj_remove_event_cb(automatic, skin_clicked);
     lv_obj_add_event_cb(automatic, skin_clicked, LV_EVENT_CLICKED, (void*)(uintptr_t)SKIN_AUTOMATIC);
 
-    selected = get_position(skin_get_merged(control_get_current_skin()));
     display_skin_tabs_create(overlay, HEADER_HEIGHT, skin_section_of(selected), show_section);
 
     const lv_coord_t top = HEADER_HEIGHT + SKIN_TABS_HEIGHT + 1;
@@ -665,7 +935,6 @@ void display_skin_list_open(void)
     lv_obj_add_flag(list, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_scroll_dir(list, LV_DIR_VER);
 
-    opened_preset = control_get_current_preset_index();
     row_reads = 0;
     show_section(skin_section_of(selected));
     lv_obj_add_event_cb(list, track_scroll, LV_EVENT_SCROLL_BEGIN, NULL);

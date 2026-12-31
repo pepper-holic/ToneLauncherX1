@@ -38,6 +38,15 @@
       }
     },
     {
+      "name": "WS349",
+      "binaryDir": "build_ws349",
+      "cacheVariables": {
+        "SDKCONFIG_DEFAULTS": "sdkconfig.defaults;sdkconfig.ws349",
+        "SDKCONFIG": "build_ws349/sdkconfig",
+        "IDF_TARGET": "esp32s3"
+      }
+    },
+    {
       "name": "WS35B",
       "binaryDir": "build_ws35b",
       "cacheVariables": {

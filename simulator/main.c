@@ -2,6 +2,7 @@
  Desktop simulator for the 800x480 UI.
    simulator.exe              interactive window
    simulator --board WS35B or --board JC3248W535   Linux 480x320 preview
+   simulator --board WS349    Linux 640x172 preview
    simulator --test-compact DIR   test the numeric knob readout
    simulator.exe --manual DIR pictures for the manual
    simulator.exe --test DIR   clicks through the UI, saves screenshots, exit code 0 on success
@@ -36,6 +37,7 @@ bool sim_is_pressed;
 uint32_t sim_test_time;
 static bool is_test;
 bool sim_compact;
+bool sim_ws349;
 #ifdef _WIN32
 static HWND window;
 tBitmapInfo565 sim_bitmap_info = {
@@ -116,6 +118,8 @@ static void init_ui(void)
     input.type = LV_INDEV_TYPE_POINTER;
     input.read_cb = read_pointer;
     lv_indev_drv_register(&input);
+    // Match the panel polling interval when testing brief gaps in contact.
+    if (sim_ws349) lv_timer_set_period(input.read_timer, 10);
 
     ui_init();
     display_menu_init();
@@ -190,24 +194,48 @@ static int run_window(void)
 }
 
 #else
-static int run_window(bool compact, bool ws35b)
+typedef struct
+{
+    const char* name;
+    const char* title;
+    int width, height;
+} Preview;
+
+static const Preview previews[] = {
+    {"WS43B", "Tonex Controller 4.3B Simulator", WIDTH, HEIGHT},
+    {"JC3248W535", "Tone Launcher X1 - JC3248W535 (480x320)", 480, 320},
+    {"WS35B", "Tone Launcher X1 - Waveshare 3.5B (480x320)", 480, 320},
+    {"WS349", "Tone Launcher X1 - Waveshare 3.49 (640x172)", 640, 172},
+};
+
+static const Preview* find_preview(const char* name)
+{
+    if (strcmp(name, "JC3248W") == 0)
+        name = "JC3248W535";
+    for (size_t i = 0; i < sizeof(previews) / sizeof(previews[0]); i++)
+    {
+        if (strcmp(name, previews[i].name) == 0)
+            return &previews[i];
+    }
+    return NULL;
+}
+
+static int run_window(const Preview* preview)
 {
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
     {
         fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
     }
-    const int width = compact ? 480 : WIDTH;
-    const int height = compact ? 320 : HEIGHT;
-    const char* title = ws35b ? "Tone Launcher X1 - Waveshare 3.5B (480x320)" :
-                        compact ? "Tone Launcher X1 - JC3248W535 (480x320)" : "Tonex Controller 4.3B Simulator";
-    SDL_Window* window = SDL_CreateWindow(title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+    const int width = preview->width;
+    const int height = preview->height;
+    SDL_Window* window = SDL_CreateWindow(preview->title, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
         width, height, 0);
     SDL_Renderer* renderer = window ? SDL_CreateRenderer(window, -1, 0) : NULL;
     SDL_Texture* frame = renderer ? SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGB565,
         SDL_TEXTUREACCESS_STREAMING, WIDTH, HEIGHT) : NULL;
     int result = 1;
-    if (compact && frame)
+    if (sim_compact && frame)
     {
         SDL_SetTextureScaleMode(frame, SDL_ScaleModeLinear);
     }
@@ -261,24 +289,27 @@ done:
 int main(int argc, char** argv)
 {
     bool compact_test = argc >= 3 && strcmp(argv[1], "--test-compact") == 0;
-    sim_compact = compact_test;
+    bool strip_test = argc >= 3 && strcmp(argv[1], "--test-ws349") == 0;
+    sim_ws349 = strip_test;
+    sim_compact = compact_test || strip_test;
 #ifndef _WIN32
-    bool ws35b = false;
+    const Preview* preview = &previews[0];
     if (argc > 1 && strcmp(argv[1], "--board") == 0)
     {
-        ws35b = argc == 3 && strcmp(argv[2], "WS35B") == 0;
-        sim_compact = argc == 3 && (ws35b || strcmp(argv[2], "JC3248W535") == 0 || strcmp(argv[2], "JC3248W") == 0);
-        if (!sim_compact && (argc != 3 || strcmp(argv[2], "WS43B") != 0))
+        preview = argc == 3 ? find_preview(argv[2]) : NULL;
+        if (preview == NULL)
         {
-            fprintf(stderr, "Usage: %s --board WS43B|WS35B|JC3248W535\n", argv[0]);
+            fprintf(stderr, "Usage: %s --board WS43B|WS35B|JC3248W535|WS349\n", argv[0]);
             return 2;
         }
+        sim_ws349 = strcmp(preview->name, "WS349") == 0;
+        sim_compact = preview->width != WIDTH || preview->height != HEIGHT;
     }
 #endif
     bool is_english = (argc == 4) && (strcmp(argv[3], "--english") == 0);
     bool is_manual = (argc >= 3) && (strcmp(argv[1], "--manual") == 0);
     bool is_personas = (argc >= 3) && (strcmp(argv[1], "--personas") == 0);
-    is_test = compact_test || is_personas || is_manual || ((argc >= 3) && (strcmp(argv[1], "--test") == 0));
+    is_test = strip_test || compact_test || is_personas || is_manual || ((argc >= 3) && (strcmp(argv[1], "--test") == 0));
     setvbuf(stdout, NULL, _IONBF, 0);
     if (is_test)
     {
@@ -290,6 +321,7 @@ int main(int argc, char** argv)
     if (sim_compact)
         display_knob_zoom_use_numeric();
     init_ui();
+    if (strip_test) return test_ws349(argv[2]) ? 1 : 0;
     if (is_personas)
     {
         return test_personas((uint32_t)atoi(argv[2]), PERSONA_ACTIONS) ? 1 : 0;
@@ -305,6 +337,6 @@ int main(int argc, char** argv)
 #ifdef _WIN32
     return run_window();
 #else
-    return run_window(sim_compact, ws35b);
+    return run_window(preview);
 #endif
 }

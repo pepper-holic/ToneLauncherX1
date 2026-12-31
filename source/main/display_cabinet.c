@@ -2,6 +2,7 @@
 
 
 #include <stdio.h>
+#include <math.h>
 #include "esp_err.h"
 #include "lvgl.h"
 #include "screens.h"
@@ -13,6 +14,7 @@
 #include "display_param.h"
 #include "display_help.h"
 #include "display_widgets.h"
+#include "display_ws349.h"
 #include "fonts/ui_fonts.h"
 
 #define MIC_TYPE_COUNT          3
@@ -160,9 +162,122 @@ static void help_clicked(lv_event_t* e)
     display_help_open(HELP_MICS);
 }
 
+#ifdef HAS_WS349_UI
+typedef struct {
+    uint16_t param;
+    const char* name;
+    lv_obj_t *slider, *value;
+} tMicFader;
+
+static tMicFader faders[] = {
+    {.param = TONEX_PARAM_VIR_BLEND, .name = "Blend"},
+    {.param = TONEX_PARAM_VIR_MIC_1_X, .name = "X"}, {.param = TONEX_PARAM_VIR_MIC_1_Z, .name = "Z"},
+    {.param = TONEX_PARAM_VIR_MIC_2_X, .name = "X"}, {.param = TONEX_PARAM_VIR_MIC_2_Z, .name = "Z"}
+};
+
+static void show_fader(tMicFader* f, int value)
+{
+    char text[24];
+    if (f->param == TONEX_PARAM_VIR_BLEND)
+        snprintf(text, sizeof(text), "%s %d", f->name, value);
+    else
+        snprintf(text, sizeof(text), "%s %d.%d", f->name, value / 10, value % 10);
+    display_set_text(f->value, text);
+}
+
+static void fader_changed(lv_event_t* e)
+{
+    tMicFader* f = lv_event_get_user_data(e);
+    int value = lv_slider_get_value(f->slider);
+    show_fader(f, value);
+    usb_modify_parameter(f->param, f->param == TONEX_PARAM_VIR_BLEND ? value : value / 10.0f);
+}
+
+static void add_fader(tMicFader* f, int x, int y, int width, uint32_t color)
+{
+    bool blend = f->param == TONEX_PARAM_VIR_BLEND;
+    int offset = blend ? 116 : 80;
+    f->value = ws349_text(overlay, "", x, y - 11, COLOR_TEXT);
+    lv_obj_t* s = f->slider = lv_slider_create(overlay);
+    lv_slider_set_range(s, blend ? -100 : 0, 100);
+    if (blend) lv_slider_set_mode(s, LV_SLIDER_MODE_SYMMETRICAL);
+    lv_obj_set_size(s, strip_x(width - offset - 16), strip_y(8));
+    lv_obj_set_pos(s, strip_x(x + offset), strip_y(y - 4));
+    lv_obj_set_ext_click_area(s, strip_y(16));
+    lv_obj_set_style_bg_color(s, lv_color_hex(0x38454e), 0);
+    lv_obj_set_style_bg_opa(s, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(s, lv_color_hex(color), LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(s, lv_color_hex(color), LV_PART_KNOB);
+    lv_obj_set_style_pad_ver(s, strip_y(10), LV_PART_KNOB);
+    lv_obj_set_style_pad_hor(s, strip_x(2), LV_PART_KNOB);
+    lv_obj_add_event_cb(s, fader_changed, LV_EVENT_VALUE_CHANGED, f);
+}
+
+static void strip_mics(void)
+{
+    lv_obj_set_style_pad_all(overlay, 0, 0);
+    ws349_text(overlay, "VIR Mics", 12, 16, COLOR_TEXT);
+    add_fader(&faders[0], 114, 27, 346, COLOR_CREAM);
+    ws349_guard_button(ws349_key(overlay, 476, 5, 54, 44, "?", help_clicked));
+    ws349_guard_button(ws349_key(overlay, 536, 5, 98, 44, "Close", close_clicked));
+    for (int i = 0; i < MIC_COUNT; ++i)
+    {
+        int y = 82 + 58*i;
+        tMicControls* mic = &Controls[i];
+        lv_obj_t* key = ws349_key(overlay, 6, y - 26, 184, 52, "", type_clicked);
+        lv_obj_remove_event_cb(key, type_clicked);
+        lv_obj_add_event_cb(key, type_clicked, LV_EVENT_CLICKED, mic);
+        ws349_guard_button(key);
+        mic->type_label = lv_obj_get_child(key, 0);
+        lv_obj_set_style_text_color(mic->type_label, lv_color_hex(mic->color), 0);
+        add_fader(&faders[1+2*i], 204, y, 202, mic->color);
+        add_fader(&faders[2+2*i], 426, y, 200, mic->color);
+    }
+    notice = display_create_box(overlay, 0, strip_y(54), LV_HOR_RES, strip_y(118));
+    lv_obj_set_style_bg_opa(notice, LV_OPA_COVER, 0);
+    lv_obj_set_style_bg_color(notice, lv_color_hex(COLOR_PANEL), 0);
+    lv_obj_add_flag(notice, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_t* hint = ws349_text(notice, "Mics only work with the VIR cabinet.", 0, 0, COLOR_TEXT);
+    lv_obj_align(hint, LV_ALIGN_LEFT_MID, strip_x(20), 0);
+    lv_obj_t* key = ws349_key(notice, 416, 26, 210, 66, "Switch to VIR", use_vir_clicked);
+    lv_obj_set_style_bg_color(key, lv_color_hex(0x16613f), 0);
+    ws349_guard_button(key);
+}
+
+static void refresh_strip_mics(void)
+{
+    float value;
+    bool vir = display_param_get(TONEX_PARAM_CABINET_TYPE, &value) && (int)value == TONEX_CABINET_VIR;
+    display_set_hidden(notice, vir);
+    display_set_hidden(faders[0].slider, !vir);
+    display_set_hidden(faders[0].value, !vir);
+    if (!vir) return;
+    for (int i = 0; i < MIC_COUNT; ++i)
+    {
+        if (display_param_get(Controls[i].type_param, &value) && value >= 0 && value < MIC_TYPE_COUNT)
+        {
+            char text[32];
+            snprintf(text, sizeof(text), "Mic %d  %s", i+1, TypeNames[(int)value]);
+            display_set_text(Controls[i].type_label, text);
+        }
+    }
+    for (size_t i = 0; i < sizeof(faders)/sizeof(faders[0]); ++i)
+    {
+        tMicFader* f = &faders[i];
+        if (lv_slider_is_dragged(f->slider) || !display_param_get(f->param, &value)) continue;
+        int v = lroundf(value * (f->param == TONEX_PARAM_VIR_BLEND ? 1 : 10));
+        lv_slider_set_value(f->slider, v, LV_ANIM_OFF);
+        show_fader(f, v);
+    }
+}
+#endif
+
 static void create_overlay(void)
 {
     overlay = display_create_overlay(objects.settings);
+#ifdef HAS_WS349_UI
+    if (ws349_active()) { strip_mics(); return; }
+#endif
     display_create_header(overlay, "Cabinet Mics", close_clicked);
     display_create_help_button(overlay, HELP_BUTTON_RIGHT, help_clicked);
 
@@ -192,15 +307,23 @@ static void show_mic(uint8_t index)
     display_set_text(Controls[index].position_label, text);
 }
 
+bool display_cabinet_is_open(void)
+{
+    return overlay && !lv_obj_has_flag(overlay, LV_OBJ_FLAG_HIDDEN);
+}
+
 void display_cabinet_refresh(void)
 {
     float type;
 
-    if ((overlay == NULL) || lv_obj_has_flag(overlay, LV_OBJ_FLAG_HIDDEN))
+    if (!display_cabinet_is_open())
     {
         return;
     }
 
+#ifdef HAS_WS349_UI
+    if (ws349_active()) { refresh_strip_mics(); return; }
+#endif
     display_mic_field_refresh();
     for (uint8_t index = 0; index < MIC_COUNT; index++)
     {

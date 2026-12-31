@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-**ToneX One** 페달을 4.3인치 터치 화면으로 조종하는 컨트롤러입니다. 프리셋을 이름으로 고르고, 노브와 그래프로 톤을 만지고, 공연 중에 바로 바꿉니다. 페달의 펌웨어는 순정 그대로 씁니다.
+**ToneX One** 페달을 터치 화면으로 조종하는 컨트롤러입니다. 프리셋을 이름으로 고르고, 노브와 그래프로 톤을 만지고, 공연 중에 바로 바꿉니다. 페달의 펌웨어는 순정 그대로 씁니다.
 
 ![메인 화면](manual/images/main.png)
 
@@ -24,15 +24,16 @@ Tone Model은 넣을 수 없고(ToneX Editor를 쓰세요), 소리를 직접 처
 
 ## 지원 보드
 
-보드 이름을 누르면 사진과 단자 배치를 확인할 수 있습니다. 해상도는 가로로 사용할 때 기준입니다.
+해상도는 가로로 사용할 때 기준입니다.
 
 | 보드 | 화면 | 설치와 확인 범위 |
 |---|---|---|
 | [Waveshare ESP32-S3-Touch-LCD-4.3B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3B) | 800×480 | 기본 모델 · 웹 설치 · 실기 확인 |
 | [Guition JC3248W535](https://done.land/components/microcontroller/families/esp/esp32/developmentboards/esp32-s3/guitionjc3248w535/) | 480×320 | 실험용 · 직접 빌드 · 실기 화면과 터치 확인 |
 | [Waveshare ESP32-S3-Touch-LCD-3.5B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5B) | 480×320 | 실험용 · 빌드와 시뮬레이터 확인 · 실기 확인 전 |
+| [Waveshare ESP32-S3-Touch-LCD-3.49](docs/WS349.ko.md) | 640×172 | 실험용 · 직접 빌드 · V1 화면과 터치 확인 · V2 실기 확인 전 |
 
-**3.5인치**는 [보드별 Linux 설치 안내](docs/Linux.ko.md)를 따르세요. 아래 전원 연결도, 웹 설치 페이지와 배포 ZIP은 **4.3B용**입니다. 3.5인치 보드에 4.3B의 9 V 배선을 적용하지 마세요.
+**3.5인치와 3.49인치**는 [보드별 Linux 설치 안내](docs/Linux.ko.md)를 따르세요. 아래 전원 연결도, 웹 설치 페이지와 배포 ZIP은 **4.3B용**입니다. 소형 보드에 4.3B의 9 V 배선을 적용하지 마세요.
 
 ## 준비물 (4.3B)
 
@@ -56,7 +57,7 @@ flowchart LR
 
 ## 설치
 
-**4.3B 전용입니다.** 3.5인치는 [Linux 안내](docs/Linux.ko.md)를 따르세요.
+**4.3B 전용입니다.** 3.5인치와 3.49인치는 [Linux 안내](docs/Linux.ko.md)를 따르세요.
 
 PC의 크롬이나 엣지만 있으면 됩니다. 따로 받을 프로그램은 없습니다.
 
@@ -69,6 +70,8 @@ PC의 크롬이나 엣지만 있으면 됩니다. 따로 받을 프로그램은 
 다음부터는 같은 페이지의 **업데이트**를 누르면 설정과 Scenes가 남습니다. USB 없이 WiFi로 하려면 [zip 파일](https://pepper-holic.github.io/ToneLauncherX1/ToneLauncherX1.zip)을 받아 풀고, 웹 화면의 **펌웨어/정보**에서 `update.bin`을 고르세요.
 
 ## 처음 쓰기
+
+**3.49인치**는 [WS349 사용법](docs/WS349.ko.md)을 먼저 읽어 보세요. 아래 예시는 4.3B 기준입니다.
 
 | 하려는 것 | 방법 |
 |---|---|
@@ -169,6 +172,10 @@ WS43B 펌웨어와 배포 ZIP, 설치 페이지가 각각 `source/build_ws43b/`,
 ```
 
 다시 빌드한 뒤 부트로더, 파티션 표, OTA 초기 데이터, 앱, 스킨을 기록합니다. 전체 삭제는 하지 않습니다. 다른 파티션 구성을 쓰던 보드는 먼저 백업하세요.
+
+#### 3.49인치 보드 실험용 빌드
+
+`./build.sh --board WS349`를 실행하면 `source/build_ws349/`에 설치용 `first_install.bin`과 앱 전용 `TonexController.bin`이 생성됩니다. [WS349 설치와 사용법](docs/WS349.ko.md)에서 백업, USB 기록, 시뮬레이터 실행 방법을 확인하세요.
 
 #### 3.5인치 보드 실험용 빌드
 
