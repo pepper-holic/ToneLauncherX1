@@ -37,6 +37,20 @@ Tone Model 추가(ToneX Editor 사용)와 소리 처리는 지원하지 않습�
 
 **3.5인치와 3.49인치**는 위 표의 웹 설치를 사용하거나 [보드별 Linux 설치 안내](docs/Linux.ko.md)를 따라 직접 빌드합니다. 웹 설치의 버전은 이 저장소보다 늦을 수 있습니다. 아래 전원 연결도, 설치 페이지와 배포 ZIP은 **4.3B용**입니다. 소형 보드에 4.3B의 9 V 배선을 적용하지 마세요.
 
+### 소형 보드 전원
+
+소형 보드의 입력은 **5 V**입니다. 9 V를 바로 연결하면 보드와 페달이 고장 날 수 있습니다.
+
+**3.5인치**: DC 잭의 선을 그림 위치에 연결하고 5 V를 넣습니다. +와 -를 확인하세요. 페달은 보드의 USB-C에서 전원을 받습니다. 9 V 파워를 쓰려면 5 V로 낮추는 변환 보드가 필요합니다.
+
+| [JC3248W535 배선](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_JC3248W535.md#connections) | [Waveshare 3.5B 배선](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare3.5B.md#connections) |
+|---|---|
+| [![JC3248W535 전원 배선](docs/wiring-jc3248w535.png)](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_JC3248W535.md#connections) | [![Waveshare 3.5B 전원 배선](docs/wiring-ws35b.png)](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare3.5B.md#connections) |
+
+**3.49인치**: 보드와 페달 사이에 USB-C OTG 스플리터를 넣고 USB-C 충전기를 연결합니다. [사진과 연결 방법](docs/WS349.ko.md#전원-연결)
+
+배선 그림 출처: [TonexOneController](https://github.com/Builty/TonexOneController)
+
 ## 준비물 (4.3B)
 
 - **IK Multimedia ToneX One**
@@ -54,6 +68,12 @@ flowchart LR
 ```
 
 페달은 보드에서 전원을 받으므로 따로 전원이 필요 없습니다. 소리는 보드를 지나가지 않습니다.
+
+| [전원과 페달 연결](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare4.3B.md#connections) | [풋스위치 연결 (선택)](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare4.3B.md#footswitches) |
+|---|---|
+| [![4.3B 전원과 페달 배선](docs/wiring-43b.png)](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare4.3B.md#connections) | [![4.3B 풋스위치 배선](docs/wiring-43b-footswitch.png)](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare4.3B.md#footswitches) |
+
+전원의 +는 **VIN**, -는 **GND**에 연결합니다. 그림처럼 GND 단자끼리도 이어 주면 화면이 깜박이거나 재시작되는 일을 줄일 수 있습니다.
 
 **사진으로 보는 조립**: 보드 구매부터 전원선, 페달 연결까지는 뮬의 [5분만에 톤엑스원 컨트롤러를 만들어보자!](https://www.mule.co.kr/m/guide/65313101)(Jinpop 님), 단자와 풋스위치 배선도는 원본 프로젝트의 [4.3B 배선 안내](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare4.3B.md)를 참고하세요. 펌웨어는 그 글의 것 대신 아래 [설치](#설치)를 따르세요.
 

@@ -100,6 +100,18 @@
 <p>TONEX and ToneX One are trademarks of IK Multimedia Production Srl. Other names of products and companies are trademarks of their owners, and are only used to describe compatible devices. This project is not related to IK Multimedia or any other manufacturer. The amps and pedals on the screen are newly drawn and don't exist.</p>
 </section>
 
+<section class="page wiring" data-title="Power for the compact boards">
+<h2>Appendix · Power for the compact boards</h2>
+<p class="warn"><b>Caution.</b> The compact boards take <b>5 V</b>. Connecting 9 V directly can damage the board and the pedal.</p>
+<h3>3.5-inch</h3>
+<p>Connect the wires of a DC jack as in the picture and supply 5 V. Check + and -. The pedal gets its power from the USB-C port of the board. A 9 V supply needs a converter board that lowers it to 5 V.</p>
+<div class="two"><figure><img src="../docs/wiring-jc3248w535.png" alt="JC3248W535 power wiring"><figcaption>JC3248W535</figcaption></figure><figure><img src="../docs/wiring-ws35b.png" alt="Waveshare 3.5B power wiring"><figcaption>Waveshare 3.5B</figcaption></figure></div>
+<h3>3.49-inch</h3>
+<p>Plug a <b>USB-C OTG splitter</b> with a power input into the pedal, and connect the board and a USB-C charger to it. A cable between the board and the pedal alone does not power the pedal.</p>
+<figure><img src="../docs/wiring-usb-splitter.png" alt="USB-C splitter connections"><figcaption>The board in the picture is a different one (Lilygo), the connections are the same.</figcaption></figure>
+<p class="source">Pictures from <a href="https://github.com/Builty/TonexOneController">TonexOneController</a> (Apache 2.0)</p>
+</section>
+
 <section class="page compact" data-title="3.5-inch screens">
 <h2>Appendix · 3.5-inch screens</h2>
 <p class="lead">JC3248W535 and Waveshare ESP32-S3-Touch-LCD-3.5B use a 480×320 landscape view. Each needs its own firmware.</p>

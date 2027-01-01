@@ -100,6 +100,18 @@
 <p>TONEX와 ToneX One은 IK Multimedia Production Srl의 상표입니다. 그 밖의 제품과 회사 이름은 각 소유자의 상표이며, 호환되는 기기를 설명하려고만 썼습니다. 이 프로젝트는 IK Multimedia를 비롯한 어떤 제조사와도 관계가 없습니다. 화면의 앰프와 페달 그림은 새로 그린 가상의 제품입니다.</p>
 </section>
 
+<section class="page wiring" data-title="소형 보드 전원">
+<h2>부록 · 소형 보드 전원</h2>
+<p class="warn"><b>주의.</b> 소형 보드의 입력은 <b>5 V</b>입니다. 9 V를 바로 연결하면 보드와 페달이 고장 날 수 있습니다.</p>
+<h3>3.5인치</h3>
+<p>DC 잭의 선을 그림 위치에 연결하고 5 V를 넣습니다. +와 -를 확인하세요. 페달은 보드의 USB-C에서 전원을 받습니다. 9 V 파워를 쓰려면 5 V로 낮추는 변환 보드가 필요합니다.</p>
+<div class="two"><figure><img src="../docs/wiring-jc3248w535.png" alt="JC3248W535 전원 배선"><figcaption>JC3248W535</figcaption></figure><figure><img src="../docs/wiring-ws35b.png" alt="Waveshare 3.5B 전원 배선"><figcaption>Waveshare 3.5B</figcaption></figure></div>
+<h3>3.49인치</h3>
+<p>전원 입력이 있는 <b>USB-C OTG 스플리터</b>를 페달에 꽂고, 보드와 USB-C 충전기를 스플리터에 연결합니다. 보드와 페달을 케이블로 잇기만 하면 페달에 전원이 가지 않습니다.</p>
+<figure><img src="../docs/wiring-usb-splitter.png" alt="USB-C 스플리터 연결"><figcaption>그림 속 보드는 다른 제품(Lilygo)이고, 연결 방법은 같습니다.</figcaption></figure>
+<p class="source">그림 출처: <a href="https://github.com/Builty/TonexOneController">TonexOneController</a> (Apache 2.0)</p>
+</section>
+
 <section class="page compact" data-title="3.5인치 보드 사용">
 <h2>부록 · 3.5인치 보드 사용</h2>
 <p class="lead">JC3248W535와 Waveshare ESP32-S3-Touch-LCD-3.5B는 가로 480×320으로 작동합니다. 보드별로 펌웨어가 다릅니다.</p>

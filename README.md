@@ -37,6 +37,20 @@ Resolutions are in landscape orientation.
 
 For **3.5-inch and 3.49-inch boards**, use the web installers in the table, or build with the [Linux board guide](docs/Linux.md). Those installers may be a version behind this repository. The wiring diagram, install page and release ZIP below are for **4.3B**. Keep the 4.3B 9 V wiring away from the compact boards.
 
+### Power for the compact boards
+
+The compact boards take **5 V**. Connecting 9 V directly can damage the board and the pedal.
+
+**3.5-inch**: connect the wires of a DC jack as in the picture and supply 5 V. Check + and -. The pedal gets its power from the USB-C port of the board. A 9 V supply needs a converter board that lowers it to 5 V.
+
+| [JC3248W535 wiring](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_JC3248W535.md#connections) | [Waveshare 3.5B wiring](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare3.5B.md#connections) |
+|---|---|
+| [![JC3248W535 power wiring](docs/wiring-jc3248w535.png)](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_JC3248W535.md#connections) | [![Waveshare 3.5B power wiring](docs/wiring-ws35b.png)](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare3.5B.md#connections) |
+
+**3.49-inch**: put a USB-C OTG splitter between the board and the pedal, and connect a USB-C charger to it. [Picture and steps](docs/WS349.md#power)
+
+Wiring pictures from [TonexOneController](https://github.com/Builty/TonexOneController)
+
 ## What you need (4.3B)
 
 - **IK Multimedia ToneX One**
@@ -54,6 +68,12 @@ flowchart LR
 ```
 
 The board powers the pedal, so the pedal needs no supply of its own. The sound never passes through the board.
+
+| [Power and pedal](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare4.3B.md#connections) | [Footswitches (optional)](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare4.3B.md#footswitches) |
+|---|---|
+| [![4.3B power and pedal wiring](docs/wiring-43b-en.png)](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare4.3B.md#connections) | [![4.3B footswitch wiring](docs/wiring-43b-footswitch.png)](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare4.3B.md#footswitches) |
+
+Connect + of the supply to **VIN** and - to **GND**. Link the GND terminals as in the picture, which helps against flicker and restarts.
 
 **Photos and wiring**: the [4.3B wiring guide](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare4.3B.md) of the original project shows the board, its terminals and the footswitches. For the firmware, follow [Install](#install) below instead.
 
