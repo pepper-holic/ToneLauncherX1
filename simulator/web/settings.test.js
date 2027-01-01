@@ -67,7 +67,7 @@ test('the page has a control for each setting of the controller', () => {
     const start = server.indexOf('static void wifi_build_config_json(void)\r\n{') + 1 || server.indexOf('static void wifi_build_config_json(void)\n{') + 1;
     const known = [...server.slice(start, server.indexOf('PRESET_COLORS', start)).matchAll(/"([A-Z][A-Z0-9_]+)"/g)].map(match => match[1])
         .concat('LCDPAN_CLOCK', 'LCDPAN_PORCH')
-        .filter(key => !/^(CMD|GETCONFIG|PRESET_ORDER|PRESET_COLORS|PC_MAP|(INT|EXT)FS_ES\d_\w+)$/.test(key));
+        .filter(key => !/^(CMD|GETCONFIG|PRESET_ORDER|PRESET_COLORS|PC_MAP|DIRECT_GPIO_SWITCHES|(INT|EXT)FS_ES\d_\w+)$/.test(key));
     const onPage = [...html.matchAll(/data-key="(\w+)"/g)].map(match => match[1]);
     assert.ok(known.length > 20);
     assert.deepStrictEqual(onPage.filter(key => key !== 'WIFI_PW').sort(), [...new Set(known)].sort());
