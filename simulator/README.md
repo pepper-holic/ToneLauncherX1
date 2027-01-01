@@ -19,7 +19,7 @@ C 파일 수정 후에는 빌드와 CTest 명령을 다시 실행합니다. 자�
 
 ### 디스플레이 없이 테스트하기
 
-CTest는 기본 시험을 창 없이 실행합니다. [펌웨어 빌드](../README.ko.md#직접-빌드) 후 `source/managed_components/`에 JSON 파서, 생성기와 jsmn이 있으면 CMake 설정과 빌드를 다시 실행하세요. 선택 시험인 `control_tests`가 추가됩니다.
+CTest는 기본 시험을 창 없이 실행합니다. [펌웨어 빌드](../README.ko.md#직접-빌드) 후 `source/managed_components/`에 JSON 파서, 생성기와 jsmn이 있으면 CMake 설정과 빌드를 다시 실행하세요. 선택 시험인 `control_tests`와 두 기종의 `gpio_tests_*`가 추가됩니다.
 
 | 시험 이름 | 확인하는 내용 |
 |---|---|
@@ -31,6 +31,7 @@ CTest는 기본 시험을 창 없이 실행합니다. [펌웨어 빌드](../READ
 | `connection_tests` | 페달을 뽑았다 꽂기, 와이파이가 꺼지는 때 |
 | `flush_tests` | LCD 갱신 영역과 프레임 전송 |
 | `control_tests` (선택) | 설정, 프리셋 이동, 세트리스트, 웹 백업 복원, 풋스위치, MIDI |
+| `gpio_tests_JC3248W535`, `gpio_tests_WS35B` (Linux, 선택) | 직접 연결 핀, 부팅 시 눌린 입력, 이전·다음, 뱅크 조합, 이펙트 우선순위 |
 | `ui` | 순서대로 화면 조작, 글자 표시, `simulator/build/pictures/`에 화면 저장 |
 | `ui_stale_skin_rows` | 이전 그림 데이터의 행 수가 달라도 3.5인치 목록 캐시를 구성하는지 확인 |
 | `ui_compact` | 3.5인치 노브 숫자 표시, 그래프 조작, 화면 전환 중 터치 끊김 |

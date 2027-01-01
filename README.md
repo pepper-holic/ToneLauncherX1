@@ -31,7 +31,7 @@ Resolutions are in landscape orientation.
 | Board | Screen | Installation and checks |
 |---|---|---|
 | [Waveshare ESP32-S3-Touch-LCD-4.3B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-4.3B) | 800×480 | Default · web installer · tested on hardware |
-| [Guition JC3248W535](https://done.land/components/microcontroller/families/esp/esp32/developmentboards/esp32-s3/guitionjc3248w535/) | 480×320 | Experimental · [web installer](https://youlsa.github.io/ToneLauncherX1/jc3248w535/) by youlsa · display and touch tested on hardware |
+| [Guition JC3248W535](https://done.land/components/microcontroller/families/esp/esp32/developmentboards/esp32-s3/guitionjc3248w535/) | 480×320 | Experimental · [web installer](https://youlsa.github.io/ToneLauncherX1/jc3248w535/) by youlsa · display, touch and GPIO footswitches tested on hardware |
 | [Waveshare ESP32-S3-Touch-LCD-3.5B](https://docs.waveshare.com/ESP32-S3-Touch-LCD-3.5B) | 480×320 | Experimental · [web installer](https://youlsa.github.io/ToneLauncherX1/ws35b/) by youlsa · build and simulator checked · hardware pending |
 | [Waveshare ESP32-S3-Touch-LCD-3.49](docs/WS349.md) | 640×172 | Experimental · [web installer](https://youlsa.github.io/ToneLauncherX1/) by youlsa · V1 display and touch checked · V2 hardware pending |
 
@@ -106,13 +106,28 @@ MIDI, Bluetooth, footswitches and WiFi are set on a web page.
 
 ### Footswitches and MIDI
 
-Two momentary footswitches need no other parts:
+**Waveshare 4.3B** accepts two normally open momentary footswitches.
 
 | Switch | Terminal | What it does |
 |---|---|---|
 | 1 | DI0 | Previous preset. **Holding it for more than 8 seconds resets the controller settings** |
 | 2 | DI1 | Next preset |
 | Common wire | GND | |
+
+**3.5-inch boards** accept up to four normally open momentary switches. Power off before wiring. Connect each switch between its GPIO and common GND. Do not apply external voltage. The board links open the TonexOneController wiring diagrams.
+
+| Board | Switch 1 | Switch 2 | Switch 3 | Switch 4 |
+|---|---|---|---|---|
+| [JC3248W535](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_JC3248W535.md#footswitches) | GPIO5 | GPIO6 | GPIO7 | GPIO15 |
+| [Waveshare 3.5B](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare3.5B.md#footswitches) | GPIO38 | GPIO39 | GPIO40 | GPIO41 |
+
+On the device web page, choose a preset layout under **Footswitches**, then save and restart. **External footswitches** configures the separate SX1509 expander.
+
+- **1x2** (default) uses 1 for previous and 2 for next. Assign 3 and 4 to effects.
+- **1x3** and **1x4** select a slot in the current bank when you release a switch. Press 1+2 together for the previous bank or the last two switches (2+3 or 3+4) for the next bank.
+- Disable the preset layout to use all four for effects. Preset assignments take priority over effects.
+
+Release any switch held at startup before pressing it again. Holding switch 1 on these boards does not reset settings. Direct GPIO footswitches have been tested on JC3248W535 hardware and in simulation for Waveshare 3.5B.
 
 Bluetooth MIDI footswitches such as the M-Vave Chocolate connect by themselves. Set a Chocolate to **Program change A** in the CubeSuite app, "Step by step 7" in the manual shows how. For up to 16 switches and for wired MIDI, see the [manual](manual/ToneLauncherX1_Manual.pdf).
 
