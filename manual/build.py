@@ -24,8 +24,8 @@ class Manual:
 
 
 MANUALS = (
-    Manual("ko", "톤발사대X1", "사용 설명서", "2026년 12월", "스위치", "korean", "images", "톤발사대X1_사용설명서.pdf"),
-    Manual("en", "Tone Launcher X1", "User Manual", "December 2026", "switch", "english", "images_english", "ToneLauncherX1_Manual.pdf"),
+    Manual("ko", "톤발사대X1", "사용 설명서", "2027년 1월", "스위치", "korean", "images", "톤발사대X1_사용설명서.pdf"),
+    Manual("en", "Tone Launcher X1", "User Manual", "January 2027", "switch", "english", "images_english", "ToneLauncherX1_Manual.pdf"),
 )
 
 

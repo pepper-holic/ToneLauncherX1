@@ -76,11 +76,12 @@ test('tones that the controller could not store are not called restored', async 
     assert.strictEqual(problem, '컨트롤러 저장 실패');
 });
 
-test('titles, scenes and tempos are sent for the chosen setlist', async () => {
+test('titles, scenes, boosts and tempos are sent for the chosen setlist', async () => {
     const page = await open('setlist');
     const second = page.locator('.song').nth(1);
     await second.locator('input[type=text]').fill(' 앙코르 ');
-    await second.locator('select').selectOption('2');
+    await second.getByLabel('Scene').selectOption('2');
+    await second.getByLabel('Boost').selectOption('1');
     await second.locator('input[type=number]').fill('20');
     await page.click('#setlist .main');
     assert.strictEqual((await getSent(page, 'SETSETLIST')).length, 0);
@@ -89,7 +90,7 @@ test('titles, scenes and tempos are sent for the chosen setlist', async () => {
     await page.waitForFunction(() => document.getElementById('toast').textContent === '세트리스트 저장 완료');
     const [message] = await getSent(page, 'SETSETLIST');
     assert.strictEqual(message.LIST, 0);
-    assert.deepStrictEqual(message.SONGS[1], { PRESET: 0, SCENE: 2, BPM: 77, TITLE: '앙코르' });
+    assert.deepStrictEqual(message.SONGS[1], { PRESET: 0, SCENE: 2, BPM: 77, BOOST: 1, TITLE: '앙코르' });
     assert.strictEqual(message.SONGS.length, 3);
 });
 
@@ -103,7 +104,7 @@ test('songs that were added on the LCD meanwhile are not lost without asking', a
     });
     await page.evaluate(() => {
         const [first, ...others] = window.simSetlists;
-        window.simSetlists = [{ ...first, SONGS: [...first.SONGS, { PRESET: 6, SCENE: 0, BPM: 0, TITLE: '' }] }, ...others];
+        window.simSetlists = [{ ...first, SONGS: [...first.SONGS, { PRESET: 6, SCENE: 0, BPM: 0, BOOST: 0, TITLE: '' }] }, ...others];
     });
     await page.locator('.song input[type=text]').first().fill('Typed');
     await page.click('#setlist .main');

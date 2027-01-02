@@ -91,7 +91,7 @@ function checkMessage(message) {
     } else if (message.CMD === 'SETPCMAP') {
         assert.ok(isIndexes(message.MAP.map(value => (value >= 200 && value < 214 ? 0 : value)), 128, 20));
     } else if (message.CMD === 'SETSETLIST') {
-        assert.ok(message.LIST >= 0 && message.LIST < 4 && bytes(message.NAME) <= 42 && message.SONGS.length <= 30);
+        assert.ok(message.LIST >= 0 && message.LIST < 4 && bytes(message.NAME) <= 42 && message.SONGS.length <= 60);
         message.SONGS.forEach(({ PRESET, SCENE, BPM, TITLE }) =>
             assert.ok(PRESET < 20 && SCENE >= 0 && SCENE <= 3 && (BPM === 0 || (BPM >= 40 && BPM <= 240)) && bytes(TITLE) <= 42));
     }

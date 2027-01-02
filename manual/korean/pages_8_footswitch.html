@@ -22,7 +22,7 @@
 <h2>풋스위치 설정</h2>
 <div class="side"><figure><img src="images/web_external.png" alt="외부 풋스위치"></figure><div>
 <h3 style="margin-top:2mm">두 가지 풋스위치</h3>
-<p><b>풋스위치</b>: 보드의 DI0, DI1에 연결한 두 개입니다. 이 보드에서는 "1x2 다음/이전"만 됩니다. 이펙트에 쓰려면 "사용 안 함"으로 변경하고 FX를 지정하세요.</p>
+<p><b>풋스위치</b>: 보드의 DI0, DI1에 연결한 두 개입니다. 이 보드에서는 "1x2 다음/이전"만 됩니다. 이펙트나 Scene에 쓰려면 "사용 안 함"으로 변경하고 FX를 지정하세요. PRESET UP과 SCENE을 하나씩 지정하면 두 개로 프리셋과 Scene을 모두 바꿀 수 있습니다.</p>
 <p><b>외부 풋스위치</b>: SX1509 보드에 연결한 최대 16개입니다. CC 105를 보내는 MIDI 풋스위치도 이 배치를 따릅니다.</p></div></div>
 <h3>프리셋 스위치 배치</h3>
 <table class="tight"><tr><th>배치</th><th>스위치 수</th><th>뱅크당 프리셋</th><th>뱅크 내리기</th><th>뱅크 올리기</th></tr>
@@ -41,10 +41,12 @@
 <h3>이펙트 스위치 (FX)</h3>
 <p>스위치 하나에 기능 하나를 맡깁니다. 누를 때마다 값 1과 값 2를 번갈아 보냅니다. 프리셋 배치에 쓰지 않는 번호를 선택하세요.</p>
 <table class="tight"><tr><th>기능</th><th>기능</th><th>값 1</th><th>값 2</th></tr>
+<tr><td>Scene 하나 불러오기</td><td>SCENE (CC 97)</td><td>1</td><td>1</td></tr>
+<tr><td>Scene 두 개 번갈아</td><td>SCENE (CC 97)</td><td>1</td><td>2</td></tr>
+<tr><td>Boost 켜기/끄기</td><td>BOOST (CC 96)</td><td colspan="2">켜기 / 끄기</td></tr>
 <tr><td>Delay 켜기/끄기</td><td>DELAY POWER (CC 2)</td><td colspan="2">켜기 / 끄기</td></tr>
 <tr><td>Reverb 켜기/끄기</td><td>REVERB POWER (CC 75)</td><td colspan="2">켜기 / 끄기</td></tr>
-<tr><td>앰프 음량 두 단계</td><td>VOLUME (CC 103)</td><td>64 (5.0)</td><td>89 (7.0)</td></tr>
-<tr><td>Gain 두 단계</td><td>GAIN (CC 102)</td><td>38 (3.0)</td><td>89 (7.0)</td></tr></table>
+<tr><td>앰프 음량 두 단계</td><td>VOLUME (CC 103)</td><td>64 (5.0)</td><td>89 (7.0)</td></tr></table>
 </section>
 
 <section class="page compact" data-title="블루투스와 MIDI 설정">

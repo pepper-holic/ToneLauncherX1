@@ -44,6 +44,8 @@ limitations under the License.
 #include "usb_tonex_one.h"
 #include "SX1509.h"
 #include "midi_helper.h"
+#include "solo_boost.h"
+#include "tone_scenes.h"
 #include "tonex_params.h"
 
 #define FOOTSWITCH_TASK_STACK_SIZE          (3 * 1024)
@@ -258,11 +260,39 @@ static void footswitch_change_bank(tFootswitchHandler* handler, const tFootswitc
 * RETURN:
 * NOTES:
 *****************************************************************************/
+static void footswitch_toggle_scene(const tExternalFootswitchEffectConfig* config, midi_feedback_source_t source)
+{
+    bool is_changed;
+    int current = tone_scenes_get_current((uint16_t)control_get_current_preset_index(), &is_changed);
+
+    midi_helper_adjust_param_via_midi(MIDI_SCENE_CC, (current == config->Value_1) ? config->Value_2 : config->Value_1, source);
+}
+
+static void footswitch_toggle_boost(midi_feedback_source_t source)
+{
+    if (midi_helper_adjust_param_via_midi(MIDI_SOLO_CC, solo_boost_is_on() ? 0 : MIDI_SOLO_ON, source) != ESP_OK)
+    {
+        UI_ShowToast((char*)ui_text("Volume is already at its maximum"));
+    }
+}
+
 static void footswitch_toggle_effect(tExternalFootswitchEffectConfig* config, uint8_t index, midi_feedback_source_t source)
 {
     uint16_t param;
     float new_value;
     tModellerParameter* param_ptr;
+
+    // these two aren't parameters of the pedal
+    if (config->CC == MIDI_SCENE_CC)
+    {
+        footswitch_toggle_scene(config, source);
+        return;
+    }
+    if (config->CC == MIDI_SOLO_CC)
+    {
+        footswitch_toggle_boost(source);
+        return;
+    }
 
     param = midi_helper_get_param_for_change_num(config->CC, config->Value_1, config->Value_2);
     ESP_LOGI(TAG, "Footswitch FX pressed. Index %d. Param %d", (int)index, (int)param);

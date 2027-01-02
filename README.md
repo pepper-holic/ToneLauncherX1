@@ -6,7 +6,7 @@ A touch screen controller for the **ToneX One** pedal. See your presets by name,
 
 ![Main screen](manual/images_english/main.png)
 
-> **Beta 0.2.1.** It is being tested on a real board and pedal, and may still have problems. Back up your presets with ToneX Editor before you use it.
+> **Beta 0.2.2.** It is being tested on a real board and pedal, and may still have problems. Back up your presets with ToneX Editor before you use it.
 >
 > [Changes](CHANGELOG.md)
 
@@ -17,7 +17,7 @@ A touch screen controller for the **ToneX One** pedal. See your presets by name,
 | | |
 |---|---|
 | ![Amp knobs](manual/images_english/amp.png)<br>**All effects.** Touch a knob and slide up or down. | ![EQ graph](manual/images_english/eq_graph.png)<br>**Graphs.** Drag the points of EQ, Gate, Comp, Delay and Reverb. |
-| ![Scenes](manual/images_english/scenes_boost.png)<br>**Scenes.** Three tones for each preset, and a volume boost (+3, +6 or +9 dB). | ![Performance mode](manual/images_english/performance_setlist.png)<br>**Performance mode.** Large text, screen lock and four setlists with a title, scene and BPM for each song. |
+| ![Scenes](manual/images_english/scenes_boost.png)<br>**Scenes.** Three tones for each preset, and a volume boost (+3, +6 or +9 dB). | ![Performance mode](manual/images_english/performance_setlist.png)<br>**Performance mode.** Large text, screen lock and four setlists with a title, scene, Boost and BPM for each song. |
 | ![Cabinet mics](manual/images_english/mics.png)<br>**Cabinet mics.** Drag them in front of the speaker. | ![List of presets](manual/images_english/list.png)<br>**Presets.** All 20 by name, with favorites. |
 
 Also: undo, comparing before and after (A/B), copying effects, backup of all tones, also as a file, tap tempo, footswitches, Bluetooth and wired MIDI, updates by WiFi, English and Korean.
@@ -111,7 +111,7 @@ Later, **Update** on the same page keeps your settings and scenes. To update by 
 ### Making a setlist
 
 1. Tap **Perform**, then **Setlist** at the top left.
-2. Tap the presets on the right in the order you play them, up to 30. Change the order with the arrows.
+2. Tap the presets on the right in the order you play them, up to 60. Change the order with the arrows. Tap a song on the left to set its title, scene, Boost and BPM.
 3. Tap **Start**. Previous and Next now follow the setlist, also with footswitches and MIDI.
 
 **Lock** at the top right keeps sweat and sleeves from pressing anything. Hold the text at the bottom to unlock.
@@ -141,10 +141,11 @@ MIDI, Bluetooth, footswitches and WiFi are set on a web page.
 | [JC3248W535](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_JC3248W535.md#footswitches) | GPIO5 | GPIO6 | GPIO7 | GPIO15 |
 | [Waveshare 3.5B](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare3.5B.md#footswitches) | GPIO38 | GPIO39 | GPIO40 | GPIO41 |
 
-On the device web page, choose a preset layout under **Footswitches**, then save and restart. **External footswitches** configures the separate SX1509 expander.
+On the device web page, choose a preset layout under **Footswitches**, then save and restart. **External footswitches** configures the separate SX1509 expander. See the [footswitch guide](docs/Footswitch.md) for the wiring and settings for your number of switches.
 
 - **1x2** (default) uses 1 for previous and 2 for next. Assign 3 and 4 to effects.
 - **1x3** and **1x4** select a slot in the current bank when you release a switch. Press 1+2 together for the previous bank or the last two switches (2+3 or 3+4) for the next bank.
+- **Scenes** and **Boost** can be assigned in place of effects.
 - Disable the preset layout to use all four for effects. Preset assignments take priority over effects.
 
 Release any switch held at startup before pressing it again. Holding switch 1 on these boards does not reset settings. Direct GPIO footswitches have been tested on JC3248W535 hardware and in simulation for Waveshare 3.5B.

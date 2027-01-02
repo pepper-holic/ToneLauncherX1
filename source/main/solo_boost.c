@@ -39,6 +39,8 @@ static float normal_before;
 static float boosted_before;
 static float sent_volume;
 static uint32_t change_time;
+static uint32_t requested_preset = NO_PRESET;       // by a song
+static bool is_requested_on;
 
 typedef struct
 {
@@ -133,6 +135,7 @@ void solo_boost_pedal_connected(void)
     is_unverified = is_boosted;
     is_sending = false;
     followed_preset = NO_PRESET;
+    requested_preset = NO_PRESET;
 }
 
 void solo_boost_send_failed(void)
@@ -324,21 +327,34 @@ bool solo_boost_set(bool is_on)
 // Switches it as the new preset had it. The preset is known here before the screen shows it, so this waits for both
 static void follow_preset(uint32_t preset)
 {
-    if (is_unverified || (preset == followed_preset) || (preset != get_preset()))
+    bool is_requested = preset == requested_preset;
+
+    if ((requested_preset != NO_PRESET) && !is_requested)
+    {
+        // another preset was chosen meanwhile
+        requested_preset = NO_PRESET;
+    }
+    if (is_unverified || ((preset == followed_preset) && !is_requested) || (preset != get_preset()))
     {
         return;
     }
+    requested_preset = NO_PRESET;
 
     bool is_first = followed_preset == NO_PRESET;
     followed_preset = preset;
-    if (is_first && !is_boosted)
+    if (is_first && !is_boosted && !is_requested)
     {
-        // nobody expects a louder volume from connecting the pedal
-        remember_switch(preset, false);
+        // nobody expects a louder volume from connecting the pedal. The preset still remembers it for the next time
         return;
     }
     switched_preset = NO_PRESET;
-    switch_boost((settings[preset] & SWITCHED_ON) != 0, preset);
+    switch_boost(is_requested ? is_requested_on : ((settings[preset] & SWITCHED_ON) != 0), preset);
+}
+
+void solo_boost_request(uint32_t preset, bool is_on)
+{
+    requested_preset = preset;
+    is_requested_on = is_on;
 }
 
 void solo_boost_track(uint32_t preset, uint32_t time_ms)

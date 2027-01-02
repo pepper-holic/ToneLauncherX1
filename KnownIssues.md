@@ -72,6 +72,7 @@
 - 노브를 놓고 2초 뒤 톤을 저장할 때 화면이 튀지 않는지
 - 세트리스트를 시작한 뒤 풋스위치의 이전/다음이 순서를 따르는지
 - 상단의 켜진 칸과 꺼진 칸이 LCD에서 잘 구분되는지
+- 보드나 SX1509에 직접 연결한 풋스위치의 Scene, Boost가 맞게 동작하는지 (PC 시험만 함)
 
 ## 알아둘 것
 
@@ -99,6 +100,7 @@
 **Still to be checked on a real board and pedal**
 - Whether a Chocolate connects again after it was out of reach
 - The 3.5-inch boards are experimental, the Waveshare 3.5B was not tried on real hardware
+- Scenes and Boost on footswitches wired to the board or an SX1509 (only tested on a computer)
 - Whether it runs for hours without a problem
 
 **Good to know**

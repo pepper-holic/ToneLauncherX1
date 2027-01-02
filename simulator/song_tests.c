@@ -5,6 +5,8 @@
 #include "esp_err.h"
 #include "control.h"
 #include "effect_clipboard.h"
+#include "setlist.h"
+#include "solo_boost.h"
 #include "tone_scenes.h"
 #include "tone_snapshot.h"
 #include "tonex_params.h"
@@ -80,6 +82,19 @@ static void test_song(void)
     pedal->check((usb_state.param == TONEX_GLOBAL_BPM) && (usb_state.value == 80.0f), "the next song can have the same preset");
 
     usb_state.param = 0;
+    usb_state.shown_preset = 4;
+    add(USB_COMMAND_PLAY_SONG, ((uint32_t)SONG_BOOST_ON << 24) | make_song(4, 0, 0));
+    pedal->run(ENOUGH);
+    pedal->check(solo_boost_is_on() && (usb_state.param == TONEX_GLOBAL_MASTER_VOLUME), "a song switches Boost on");
+    add(USB_COMMAND_PLAY_SONG, make_song(4, 0, 90));
+    pedal->run(ENOUGH);
+    pedal->check(solo_boost_is_on(), "it stays when the next one leaves it");
+    add(USB_COMMAND_PLAY_SONG, ((uint32_t)SONG_BOOST_OFF << 24) | make_song(4, 0, 0));
+    pedal->run(ENOUGH);
+    pedal->check(!solo_boost_is_on(), "and the next one switches it off");
+    usb_state.shown_preset = 0;
+
+    usb_state.param = 0;
     add(USB_COMMAND_SET_PRESET, 5);
     add(USB_COMMAND_PLAY_SONG, make_song(5, 0, 70));
     add(USB_COMMAND_SET_PRESET, 6);
@@ -95,6 +110,33 @@ static void test_song(void)
     pedal->run(20);
     load(5);
     pedal->check(usb_state.param != TONEX_GLOBAL_BPM, "also if the same preset comes back");
+}
+
+// The tone of a preset takes a moment to arrive, and the song must not be loud until then
+static void test_quiet_song(void)
+{
+    usb_state.shown_preset = 5;
+    load(5);
+    solo_boost_set(true);
+    solo_boost_set(false);
+    solo_boost_set(true);
+    usb_state.shown_preset = 4;
+    load(4);
+    pedal->check(!solo_boost_is_on(), "a preset without Boost after one with it");
+
+    usb_state.volume_changes = 0;
+    usb_state.shown_preset = 5;
+    add(USB_COMMAND_SET_PRESET, 5);
+    add(USB_COMMAND_PLAY_SONG, ((uint32_t)SONG_BOOST_OFF << 24) | make_song(5, 0, 0));
+    pedal->run(5);
+    pedal->send_state(5);
+    pedal->run(20);
+    pedal->check(!solo_boost_is_on() && (usb_state.volume_changes == 0), "a song without Boost is not loud at first");
+    load(5);
+    pedal->check(!solo_boost_is_on() && (usb_state.volume_changes == 0), "and not later");
+
+    solo_boost_set(false);
+    usb_state.shown_preset = 0;
 }
 
 static void compare(void)
@@ -179,6 +221,7 @@ void test_songs(const tSongTools* tools)
 {
     pedal = tools;
     test_song();
+    test_quiet_song();
     test_compare();
     test_paste();
 }

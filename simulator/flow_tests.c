@@ -6,6 +6,7 @@
 #include "esp_err.h"
 #include "control.h"
 #include "solo_boost.h"
+#include "setlist.h"
 #include "tone_backup.h"
 #include "tone_memory.h"
 #include "tone_scenes.h"
@@ -327,6 +328,60 @@ static void test_boost_of_each_preset(void)
     fake_preset = 0;
 }
 
+// presets 1 and 2 have 6 and 9 dB, both are switched off
+static void test_boost_of_songs(void)
+{
+    float* volume = &params[TONEX_GLOBAL_MASTER_VOLUME].Value;
+
+    for (fake_preset = 1; fake_preset <= 2; fake_preset++)
+    {
+        solo_boost_track(fake_preset, now);
+        solo_boost_set(false);
+        solo_boost_volume_received(*volume);
+    }
+    *volume = -20;
+    fake_preset = 1;
+    solo_boost_track(1, now);
+    solo_boost_volume_received(-20);
+
+    solo_boost_request(1, true);
+    solo_boost_track(1, now);
+    check(solo_boost_is_on() && (*volume == -14), "a song with the same preset can switch Boost on");
+    solo_boost_volume_received(-14);
+    solo_boost_track(1, now);
+    check(solo_boost_is_on(), "it stays on for the next song without its own setting");
+    solo_boost_request(1, false);
+    solo_boost_track(1, now);
+    check(!solo_boost_is_on() && (*volume == -20), "and another song switches it off");
+    solo_boost_volume_received(-20);
+
+    solo_boost_request(1, true);
+    solo_boost_track(1, now);
+    solo_boost_volume_received(-14);
+    fake_preset = 2;
+    solo_boost_track(2, now);
+    check(!solo_boost_is_on() && (*volume == -20), "the next preset is as quiet as it was");
+    solo_boost_volume_received(-20);
+    fake_preset = 1;
+    solo_boost_track(1, now);
+    check(!solo_boost_is_on() && (*volume == -20), "the preset itself doesn't remember the boost of a song");
+
+    solo_boost_request(2, true);
+    solo_boost_track(1, now);
+    fake_preset = 2;
+    solo_boost_track(2, now);
+    check(!solo_boost_is_on(), "a song that was skipped changes nothing");
+
+    solo_boost_request(2, true);
+    solo_boost_pedal_connected();
+    solo_boost_volume_received(-20);
+    solo_boost_track(2, now);
+    check(!solo_boost_is_on() && (*volume == -20), "connecting the pedal again doesn't make it louder");
+    fake_preset = 0;
+}
+
+#include "boost_power_tests.h"
+
 int test_flows(void)
 {
     failures = 0;
@@ -341,5 +396,8 @@ int test_flows(void)
     test_boost_and_volume();
     test_boost_amount();
     test_boost_of_each_preset();
+    test_boost_of_songs();
+    test_boost_after_a_song_and_power_off();
+    test_boost_after_a_show();
     return failures;
 }

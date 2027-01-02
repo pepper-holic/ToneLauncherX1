@@ -42,7 +42,7 @@
     };
 
     window.simSetlists = [
-        { NAME: 'Saturday', SONGS: [{ PRESET: 4, SCENE: 1, BPM: 128, TITLE: 'Opener' }, { PRESET: 0, SCENE: 0, BPM: 0, TITLE: '' }, { PRESET: 2, SCENE: 3, BPM: 92, TITLE: 'Slow Blues' }] },
+        { NAME: 'Saturday', SONGS: [{ PRESET: 4, SCENE: 1, BPM: 128, BOOST: 2, TITLE: 'Opener' }, { PRESET: 0, SCENE: 0, BPM: 0, BOOST: 0, TITLE: '' }, { PRESET: 2, SCENE: 3, BPM: 92, BOOST: 0, TITLE: 'Slow Blues' }] },
         ...range(3, () => ({ NAME: '', SONGS: [] }))];
     window.simSent = [];
     window.WebSocket = class {

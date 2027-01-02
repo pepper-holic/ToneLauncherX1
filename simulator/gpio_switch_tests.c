@@ -4,6 +4,7 @@
 #include <string.h>
 #include "control_stubs.h"
 #include "../source/main/footswitches.c"
+#include "scene_switch_tests.h"
 
 #if CONFIG_BOARD_WS35B
 static const int expected[] = {38, 39, 40, 41};
@@ -43,6 +44,13 @@ static void sample(unsigned switches, int count)
     for (int i = 0; i < count; i++)
         poll_onboard_switches();
     control_drain();
+}
+
+static void press_pin(uint8_t number)
+{
+    sample(0, 1);
+    sample(1U << number, 3);
+    sample(0, 2);
 }
 
 void test_inputs(void)
@@ -134,4 +142,7 @@ void test_inputs(void)
     }
     check(fake_system.param_changes == changes + 4 && fake_system.preset_requests == requests,
         "four effect-only switches survive save and restart");
+
+    for (uint8_t count = 2; count <= 4; count += 2)
+        test_scene_switches("3.5-inch", CONFIG_ITEM_INT_FOOTSW_EFFECT1_SW, CONFIG_ITEM_FOOTSWITCH_MODE, count, press_pin);
 }

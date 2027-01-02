@@ -387,7 +387,7 @@ static void request_ordered_preset(uint32_t order_index)
     request_preset(ControlData.ConfigData.PresetOrderMappingConfig.PresetOrder[order_index]);
 }
 
-// the scene and the tempo of the song that the setlist is at
+// the scene, the tempo and the boost of the song that the setlist is at
 static void play_song(void)
 {
     tSetlistSong song;
@@ -403,9 +403,9 @@ static void play_song(void)
         UI_ShowToast((char*)ui_text("The scene of this song is empty"));
         scene = 0;
     }
-    if ((scene != 0) || (song.bpm != 0))
+    if ((scene != 0) || (song.bpm != 0) || (song.boost != SONG_BOOST_KEEP))
     {
-        usb_request_song(song.preset, scene, song.bpm);
+        usb_request_song(song.preset, scene, song.bpm, song.boost);
     }
 }
 

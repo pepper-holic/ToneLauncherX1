@@ -14,7 +14,7 @@
 #include "web_tones.h"
 #include "control_stubs.h"
 
-#define MESSAGE_SIZE    (20 * 1024)         // as in wifi_config.c
+#define MESSAGE_SIZE    (40 * 1024)         // as in wifi_config.c
 #define DAMAGED_ROUNDS  2000
 
 typedef bool (*tApply)(jparse_ctx_t* json);
@@ -142,7 +142,7 @@ static void test_lists(void)
     start_fresh();
     for (int index = 0; index < SETLIST_MAX; index++)
     {
-        songs[index] = (tSetlistSong){.preset = 19, .scene = 3, .bpm = 240};
+        songs[index] = (tSetlistSong){.preset = 19, .scene = 3, .bpm = 240, .boost = SONG_BOOST_ON};
         memset(songs[index].title, '"', SETLIST_TEXT_LENGTH - 1);
     }
     for (uint8_t list = 0; list < SETLIST_COUNT; list++)
@@ -155,8 +155,22 @@ static void test_lists(void)
     printf("full setlists: %d bytes\n", (int)strlen(message));
     check((strlen(message) < sizeof(message) - 1) && (message[strlen(message) - 1] == '}'), "the longest setlists fit into a message");
 
+    // the page sends one of them back
+    char* first_list = strstr(message, "{\"NAME\"");
+    char* second_list = strstr(first_list + 1, "{\"NAME\"");
+    static char full[MESSAGE_SIZE];
+    snprintf(full, sizeof(full), "{\"LIST\":1,%.*s", (int)(second_list - first_list) - 2, first_list + 1);
+    setlist_replace_list(1, "", NULL, 0);
+    check(apply(web_setlists_apply, full) && (setlist_get_count_of(1) == SETLIST_MAX) && setlist_get_song_of(1, SETLIST_MAX - 1, &song)
+        && (memcmp(&song, &songs[SETLIST_MAX - 1], sizeof(song)) == 0), "a full setlist of the page");
+
     check(apply(web_setlists_apply, "{\"LIST\":2,\"NAME\":\"Show\",\"SONGS\":[{\"PRESET\":4,\"SCENE\":1,\"BPM\":120,\"TITLE\":\"One\"}]}")
         && (setlist_get_count_of(2) == 1) && setlist_get_song_of(2, 0, &song) && (song.bpm == 120) && (strcmp(song.title, "One") == 0), "a setlist of the page");
+    check((song.boost == SONG_BOOST_KEEP)
+        && apply(web_setlists_apply, "{\"LIST\":2,\"NAME\":\"Show\",\"SONGS\":[{\"PRESET\":4,\"SCENE\":1,\"BPM\":120,\"BOOST\":2,\"TITLE\":\"One\"}]}")
+        && setlist_get_song_of(2, 0, &song) && (song.boost == SONG_BOOST_ON), "with or without a boost");
+    check(!apply(web_setlists_apply, "{\"LIST\":2,\"NAME\":\"\",\"SONGS\":[{\"PRESET\":1,\"SCENE\":1,\"BPM\":120,\"BOOST\":3,\"TITLE\":\"\"}]}")
+        && setlist_get_song_of(2, 0, &song) && (song.boost == SONG_BOOST_ON), "but not with a wrong one");
     check(!apply(web_setlists_apply, "{\"LIST\":2,\"NAME\":\"\",\"SONGS\":[{\"PRESET\":20,\"SCENE\":1,\"BPM\":120,\"TITLE\":\"\"}]}")
         && !apply(web_setlists_apply, "{\"LIST\":2,\"NAME\":\"\",\"SONGS\":[{\"PRESET\":1,\"SCENE\":1,\"BPM\":30,\"TITLE\":\"\"}]}")
         && !apply(web_setlists_apply, "{\"LIST\":4,\"NAME\":\"\",\"SONGS\":[]}") && !apply(web_setlists_apply, "{\"LIST\":2,\"NAME\":\"\"}")

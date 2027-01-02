@@ -194,7 +194,7 @@ static void shoot_setlist(void)
     click(600, 88);
     shoot("setlist");
 
-    tSetlistSong song = {.preset = 2, .scene = 2, .bpm = 120};
+    tSetlistSong song = {.preset = 2, .scene = 2, .bpm = 120, .boost = SONG_BOOST_OFF};
     snprintf(song.title, sizeof(song.title), "%s", ui_language_is_english() ? "Opening song" : "첫 곡");
     setlist_set_song(0, &song);
     click(150, 88);

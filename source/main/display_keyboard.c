@@ -4,6 +4,7 @@
 #include <string.h>
 #include "lvgl.h"
 #include "display_keyboard.h"
+#include "display_widgets.h"
 #include "fonts/ui_fonts.h"
 #include "hangul_input.h"
 #include "ui_language.h"
@@ -214,6 +215,15 @@ static void key_pressed(lv_event_t* e)
     }
 }
 
+// the key under the finger
+static void style_pressed(lv_style_selector_t state)
+{
+    lv_obj_set_style_bg_color(keys, lv_color_hex(COLOR_ACCENT), LV_PART_ITEMS | state);
+    lv_obj_set_style_bg_opa(keys, LV_OPA_COVER, LV_PART_ITEMS | state);
+    lv_obj_set_style_text_color(keys, lv_color_hex(COLOR_ON_LIGHT), LV_PART_ITEMS | state);
+    lv_obj_set_style_color_filter_opa(keys, LV_OPA_TRANSP, LV_PART_ITEMS | state);
+}
+
 void display_keyboard_reset(lv_obj_t* keyboard)
 {
     lv_keyboard_mode_t mode = ui_language_is_english() ? MODE_ENGLISH : MODE_KOREAN;
@@ -239,6 +249,9 @@ void display_keyboard_init(lv_obj_t* keyboard, size_t max_bytes)
     lv_keyboard_set_map(keys, MODE_KOREAN_SHIFT, KoreanShiftMap, LetterControls);
     lv_keyboard_set_map(keys, LV_KEYBOARD_MODE_SPECIAL, SignMap, SignControls);
     lv_obj_set_style_text_font(keys, &ui_font_korean_20, LV_PART_ITEMS);
+
+    style_pressed(LV_STATE_PRESSED);
+    style_pressed(LV_STATE_PRESSED | LV_STATE_CHECKED);
 
     lv_obj_remove_event_cb(keys, lv_keyboard_def_event_cb);
     lv_obj_add_event_cb(keys, key_pressed, LV_EVENT_VALUE_CHANGED, NULL);

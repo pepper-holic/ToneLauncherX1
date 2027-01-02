@@ -6,7 +6,7 @@
 
 ![메인 화면](manual/images/main.png)
 
-> **베타 0.2.1입니다.** 실제 보드와 페달로 시험하는 중이라 문제가 남아 있을 수 있습니다. 쓰기 전에 ToneX Editor로 프리셋을 백업하세요.
+> **베타 0.2.2입니다.** 실제 보드와 페달로 시험하는 중이라 문제가 남아 있을 수 있습니다. 쓰기 전에 ToneX Editor로 프리셋을 백업하세요.
 >
 > [바뀐 점](CHANGELOG.md)
 
@@ -17,7 +17,7 @@
 | | |
 |---|---|
 | ![Amp 노브](manual/images/amp.png)<br>**모든 이펙트.** 노브를 누르고 상하로 밉니다. | ![EQ 그래프](manual/images/eq_graph.png)<br>**그래프.** EQ, Gate, Comp, Delay, Reverb의 점을 끕니다. |
-| ![Scenes](manual/images/scenes_boost.png)<br>**Scenes.** 프리셋마다 톤 3개와 볼륨 Boost(+3, +6, +9 dB). | ![공연 모드](manual/images/performance_setlist.png)<br>**공연 모드.** 큰 글씨, 화면 잠금, 세트리스트 4개(곡마다 제목, Scene, BPM). |
+| ![Scenes](manual/images/scenes_boost.png)<br>**Scenes.** 프리셋마다 톤 3개와 볼륨 Boost(+3, +6, +9 dB). | ![공연 모드](manual/images/performance_setlist.png)<br>**공연 모드.** 큰 글씨, 화면 잠금, 세트리스트 4개(곡마다 제목, Scene, Boost, BPM). |
 | ![마이크](manual/images/mics.png)<br>**Cabinet Mics.** 스피커 앞 마이크를 끌어서 옮깁니다. | ![프리셋 목록](manual/images/list.png)<br>**프리셋.** 20개를 이름으로 보고 즐겨찾기도 합니다. |
 
 그 밖에 톤 되돌리기, 변경 전후 비교(A/B), 이펙트 복사, 전체 톤 백업과 파일 저장, Tap tempo, 풋스위치, Bluetooth와 유선 MIDI, WiFi 업데이트, 한국어와 영어가 있습니다.
@@ -111,7 +111,7 @@ PC의 크롬이나 엣지만 있으면 됩니다. 별도 프로그램은 필요 
 ### 세트리스트 작성
 
 1. **공연 모드**를 열고 왼쪽 위의 **세트리스트**를 누릅니다.
-2. 오른쪽의 프리셋을 연주할 순서대로 누릅니다. 30개까지 넣을 수 있고, 화살표로 순서를 변경합니다.
+2. 오른쪽의 프리셋을 연주할 순서대로 누릅니다. 60개까지 넣을 수 있고, 화살표로 순서를 변경합니다. 왼쪽의 곡 이름을 누르면 제목, Scene, Boost, BPM을 정합니다.
 3. **시작**을 누르면 이전과 다음이 이 순서대로 작동합니다. 풋스위치와 MIDI도 같습니다.
 
 오른쪽 위의 **화면 잠금**을 누르면 땀이나 옷에 스쳐도 작동하지 않습니다. 아래의 문구를 길게 누르면 해제됩니다.
@@ -141,10 +141,11 @@ MIDI, 블루투스, 풋스위치, WiFi는 웹 화면에서 설정합니다.
 | [JC3248W535](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_JC3248W535.md#footswitches) | GPIO5 | GPIO6 | GPIO7 | GPIO15 |
 | [Waveshare 3.5B](https://github.com/Builty/TonexOneController/blob/main/HardwarePlatform_Waveshare3.5B.md#footswitches) | GPIO38 | GPIO39 | GPIO40 | GPIO41 |
 
-기기 웹 화면에서 **풋스위치 → 프리셋 스위치 배치**를 고르고 **저장 후 재시작**을 누르세요. SX1509 확장 보드는 별도의 **외부 풋스위치** 메뉴를 사용합니다.
+기기 웹 화면에서 **풋스위치 → 프리셋 스위치 배치**를 고르고 **저장 후 재시작**을 누르세요. SX1509 확장 보드는 별도의 **외부 풋스위치** 메뉴를 사용합니다. 스위치 수에 맞는 배선과 설정은 [풋스위치 설정 안내](docs/Footswitch.ko.md)에 있습니다.
 
 - 기본 **1x2**는 1번 이전, 2번 다음입니다. 3번과 4번에는 이펙트를 지정할 수 있습니다.
 - **1x3**과 **1x4**는 밟았다 뗀 번호로 현재 뱅크 안의 프리셋을 선택합니다. 1+2번을 함께 밟으면 이전 뱅크, 마지막 두 개(2+3 또는 3+4)를 함께 밟으면 다음 뱅크입니다.
+- 이펙트 대신 **Scene**이나 **Boost**도 지정할 수 있습니다.
 - **사용 안 함**을 선택하면 4개 모두 이펙트에 쓸 수 있습니다. 같은 번호에 프리셋과 이펙트를 지정하면 프리셋이 우선합니다.
 
 부팅할 때 밟고 있던 스위치는 뗐다 다시 밟아야 합니다. 3.5인치에서는 1번을 길게 밟아도 설정이 초기화되지 않습니다. GPIO 풋스위치는 JC3248W535에서 실기 동작을 확인했습니다. Waveshare 3.5B는 실기 검증 전입니다.

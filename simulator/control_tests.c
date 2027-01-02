@@ -292,6 +292,13 @@ static void test_setlist(void)
     control_request_preset_up();
     control_drain();
     check((fake_system.songs == 2) && (fake_system.song_scene == 2), "and its scene when there is one");
+
+    song = (tSetlistSong){.preset = 5, .boost = SONG_BOOST_OFF};
+    setlist_set_song(0, &song);
+    control_request_preset_down();
+    control_drain();
+    check((fake_system.songs == 3) && (fake_system.song_scene == 0) && (fake_system.song_bpm == 0) && (fake_system.song_boost == SONG_BOOST_OFF),
+        "a song can have only a boost");
 }
 
 static void test_notes(void)

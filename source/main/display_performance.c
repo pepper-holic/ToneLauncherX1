@@ -14,8 +14,10 @@
 #include "display_korean.h"
 #include "display_lock.h"
 #include "display_ws349.h"
+#include "display_details.h"
 #include "display_param.h"
 #include "display_setlist.h"
+#include "display_song.h"
 #include "display_tool.h"
 #include "display_widgets.h"
 #include "display_performance.h"
@@ -29,7 +31,12 @@
 #define BUTTON_HEIGHT           120
 #define CORNER_WIDTH            160
 #define SCENES_TOP              228
-#define SONG_TOP                68
+#define NAME_TOP                162
+#define NAME_TOP_WITH_NOTE      150
+#define NOTE_TOP                203
+#define SONG_TOP                64
+#define NEXT_WIDTH              280         // "Rhythm, Boost Off, 120 BPM" in one line
+#define NEXT_LINES              4           // two of them for a long title
 #define SONG_WIDTH              250         // left and right of the number
 #define BPM_WIDTH               95          // between the position and the number
 #define NO_POSITION             -2
@@ -42,6 +49,8 @@ static lv_obj_t* position_label;
 static lv_obj_t* title_label;       // NULL on the 3.49-inch strip, there is no room
 static lv_obj_t* bpm_label;         // NULL there too
 static lv_obj_t* next_label;
+static lv_obj_t* note_label;        // NULL there too
+static char shown_note[MAX_PRESET_USER_TEXT_LENGTH];    // the label has dots instead of the end of a long one
 static lv_timer_t* refresh_timer;
 static uint32_t shown_index;
 static char shown_name[MAX_PRESET_NAME_LENGTH];
@@ -54,6 +63,37 @@ static void show_title(const char* title)
     {
         lv_label_set_text(title_label, title);
     }
+}
+
+// The note of the preset arrives a little later than its name
+static void refresh_note(void)
+{
+    const char* note = display_details_get_text();
+
+    if ((note_label != NULL) && (strncmp(shown_note, note, sizeof(shown_note) - 1) != 0))
+    {
+        lv_snprintf(shown_note, sizeof(shown_note), "%s", note);
+        lv_label_set_text(note_label, note);
+        lv_obj_set_y(name_label, (note[0] != 0) ? NAME_TOP_WITH_NOTE : NAME_TOP);
+    }
+}
+
+static void show_next(const tSetlistSong* song)
+{
+    char name[MAX_PRESET_NAME_LENGTH];
+    char values[48];
+
+    control_get_preset_name(song->preset, name);
+    const char* title = (song->title[0] != 0) ? song->title : name;
+#ifdef HAS_WS349_UI
+    if (ws349_active())
+    {
+        lv_label_set_text_fmt(next_label, "%s  %s", ui_text("Next"), title);
+        return;
+    }
+#endif
+    display_song_describe(song, values, sizeof(values));
+    lv_label_set_text_fmt(next_label, "%s\n%s%s%s", ui_text("Next"), title, (values[0] != 0) ? "\n" : "", values);
 }
 
 // of the pedal, so it also shows that the tempo of the song has arrived
@@ -100,14 +140,7 @@ static void refresh_setlist(void)
     show_title(setlist_get_song((uint8_t)position, &song) ? song.title : "");
     if (setlist_peek_next_song(control_get_config_item_int(CONFIG_ITEM_LOOP_AROUND), &song))
     {
-        char name[MAX_PRESET_NAME_LENGTH];
-
-        control_get_preset_name(song.preset, name);
-#ifdef HAS_WS349_UI
-        if (ws349_active()) lv_label_set_text_fmt(next_label, "%s  %s", ui_text("Next"), (song.title[0] != 0) ? song.title : name);
-        else
-#endif
-            lv_label_set_text_fmt(next_label, "%s\n%s", ui_text("Next"), (song.title[0] != 0) ? song.title : name);
+        show_next(&song);
     }
     else
     {
@@ -123,6 +156,7 @@ static void refresh(lv_timer_t* timer)
 #endif
     refresh_setlist();
     refresh_bpm();
+    refresh_note();
 
     char name[MAX_PRESET_NAME_LENGTH];
     uint32_t index = control_get_current_preset_order_index();
@@ -233,8 +267,8 @@ static void create_corners(void)
     // titles can have any letter, and only this size has them all
     lv_obj_set_style_text_font(next_label, &ui_font_korean_20, LV_PART_MAIN);
     lv_label_set_long_mode(next_label, LV_LABEL_LONG_DOT);
-    lv_obj_set_size(next_label, SONG_WIDTH, 3 * ui_font_korean_24.line_height);
-    lv_obj_set_pos(next_label, right - SONG_WIDTH, SONG_TOP);
+    lv_obj_set_size(next_label, NEXT_WIDTH, NEXT_LINES * ui_font_korean_20.line_height);
+    lv_obj_set_pos(next_label, right - NEXT_WIDTH, SONG_TOP);
     lv_obj_set_style_text_align(next_label, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN);
 }
 
@@ -259,6 +293,7 @@ static void create_strip(void)
 {
     title_label = NULL;
     bpm_label = NULL;
+    note_label = NULL;
     lv_obj_set_style_pad_all(overlay, 0, 0);
     lv_obj_set_style_bg_color(overlay, lv_color_hex(0x0b1013), 0);
     strip_side(6, "Previous", LV_SYMBOL_LEFT, previous_clicked);
@@ -303,7 +338,15 @@ static void create_standard(void)
     lv_obj_set_style_text_align(name_label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
     lv_obj_set_style_text_font(name_label, &ui_font_48, LV_PART_MAIN);
     lv_obj_set_style_text_color(name_label, lv_color_hex(COLOR_TEXT), LV_PART_MAIN);
-    lv_obj_align(name_label, LV_ALIGN_TOP_MID, 0, 162);
+    lv_obj_set_pos(name_label, 0, NAME_TOP);
+
+    shown_note[0] = 0;
+    note_label = display_create_label(overlay, "", COLOR_SOFT);
+    lv_label_set_long_mode(note_label, LV_LABEL_LONG_DOT);
+    lv_obj_set_style_text_font(note_label, &ui_font_korean_20, LV_PART_MAIN);
+    lv_obj_set_style_text_align(note_label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+    lv_obj_set_size(note_label, lv_pct(100), ui_font_korean_20.line_height);
+    lv_obj_set_pos(note_label, 0, NOTE_TOP);
 
     create_corners();
     display_scene_row_create(overlay, &(lv_area_t){0, SCENES_TOP, LV_HOR_RES - 2 * SCREEN_MARGIN - 1, SCENES_TOP + SCENE_ROW_HEIGHT - 1},

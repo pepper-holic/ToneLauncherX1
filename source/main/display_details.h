@@ -11,6 +11,9 @@ void display_details_refresh(void);
 // of the lines that it takes from the name. 0 if there is no note
 lv_coord_t display_details_get_height(void);
 
+// of the current preset. Empty if there is none
+const char* display_details_get_text(void);
+
 // The keyboard is open for this preset. Then the text must not be replaced
 bool display_details_is_writing(void);
 

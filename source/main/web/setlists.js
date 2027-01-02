@@ -1,7 +1,8 @@
-// The titles, scenes and tempos of the songs. The songs themselves are chosen on the LCD
-const SETLIST_MAX = 30;
+// The titles, scenes, tempos and boosts of the songs. The songs themselves are chosen on the LCD
+const SETLIST_MAX = 60;
 const SETLIST_TEXT_MAX_BYTES = 42;
 const SCENE_NAMES = ['Scene 유지', 'Scene 1 (Rhythm)', 'Scene 2 (Lead)', 'Scene 3 (Solo)'];
+const BOOST_NAMES = ['Boost 유지', 'Boost Off', 'Boost On'];
 const BPM_MIN = 40;
 const BPM_MAX = 240;
 const SETLIST_REPLY_MS = 5000;
@@ -11,13 +12,15 @@ const setlists = { lists: [], loaded: [], shown: 0, isChanged: false };
 let setlistRequest = null;
 
 const isBpm = bpm => bpm === 0 || (Number.isInteger(bpm) && bpm >= BPM_MIN && bpm <= BPM_MAX);
+// files of version 0.2.1 don't have it
+const isSongBoost = (boost = 0) => Number.isInteger(boost) && boost >= 0 && boost < BOOST_NAMES.length;
 const isSetlistText = text => typeof text === 'string' && new TextEncoder().encode(text).length <= SETLIST_TEXT_MAX_BYTES;
 
 function isSongValid(song, presetCount) {
     return song !== null && typeof song === 'object'
         && Number.isInteger(song.PRESET) && song.PRESET >= 0 && song.PRESET < presetCount
         && Number.isInteger(song.SCENE) && song.SCENE >= 0 && song.SCENE < SCENE_NAMES.length
-        && isBpm(song.BPM) && isSetlistText(song.TITLE);
+        && isBpm(song.BPM) && isSongBoost(song.BOOST) && isSetlistText(song.TITLE);
 }
 
 function areSetlistsValid(lists, count, presetCount) {
@@ -27,7 +30,7 @@ function areSetlistsValid(lists, count, presetCount) {
 }
 
 function createSetlistMessage(list, index) {
-    const songs = list.SONGS.map(({ PRESET, SCENE, BPM, TITLE }) => ({ PRESET, SCENE, BPM, TITLE: TITLE.trim() }));
+    const songs = list.SONGS.map(({ PRESET, SCENE, BPM, BOOST = 0, TITLE }) => ({ PRESET, SCENE, BPM, BOOST, TITLE: TITLE.trim() }));
     return { CMD: 'SETSETLIST', LIST: index, NAME: list.NAME.trim(), SONGS: songs };
 }
 
@@ -97,6 +100,7 @@ function createSongRow(song, index) {
     const name = document.createElement('span');
     const title = document.createElement('input');
     const scene = document.createElement('select');
+    const boost = document.createElement('select');
     const bpm = document.createElement('input');
     row.className = 'song';
     name.textContent = `${index + 1}. ${getPresetName(song.PRESET)}`;
@@ -105,9 +109,12 @@ function createSongRow(song, index) {
     scene.ariaLabel = 'Scene';
     scene.append(...SCENE_NAMES.map((text, value) => new Option(translate(text), value, false, value === song.SCENE)));
     scene.onchange = () => changeSong(index, { SCENE: Number(scene.value) });
+    boost.ariaLabel = 'Boost';
+    boost.append(...BOOST_NAMES.map((text, value) => new Option(translate(text), value, false, value === song.BOOST)));
+    boost.onchange = () => changeSong(index, { BOOST: Number(boost.value) });
     Object.assign(bpm, { type: 'number', min: BPM_MIN, max: BPM_MAX, value: song.BPM || '', placeholder: 'BPM', ariaLabel: 'BPM' });
     bpm.oninput = () => changeSong(index, { BPM: Number(bpm.value) });
-    row.append(name, title, scene, bpm);
+    row.append(name, title, scene, boost, bpm);
     return row;
 }
 

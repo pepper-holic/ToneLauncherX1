@@ -15,8 +15,8 @@ static void check(bool passed, const char* name)
 
 static void test_songs(void)
 {
-    const tSetlistSong opener = {.preset = 3, .scene = 2, .bpm = 128, .title = "Opener"};
-    const tSetlistSong bad[] = {{.preset = 200}, {.scene = 4}, {.bpm = 39}, {.bpm = 241}};
+    const tSetlistSong opener = {.preset = 3, .scene = 2, .bpm = 128, .boost = SONG_BOOST_ON, .title = "Opener"};
+    const tSetlistSong bad[] = {{.preset = 200}, {.scene = 4}, {.bpm = 39}, {.bpm = 241}, {.boost = SONG_BOOST_LAST}};
     tSetlistSong song;
     char name[SETLIST_TEXT_LENGTH];
     bool is_refused = true;
@@ -56,7 +56,7 @@ static void test_songs(void)
     setlist_load();
     setlist_get_name(1, name);
     check((setlist_get_selected() == 1) && (strcmp(name, "Saturday") == 0) && (setlist_get_count_of(0) == 2) && setlist_get_song(0, &song)
-        && (song.bpm == 128), "all of it is there after a restart");
+        && (song.bpm == 128) && (song.boost == SONG_BOOST_ON), "all of it is there after a restart");
     setlist_select(SETLIST_COUNT);
     check((setlist_get_selected() == 1) && !setlist_replace_list(SETLIST_COUNT, "", NULL, 0), "there are only four lists");
     setlist_clear();
@@ -68,7 +68,7 @@ static void test_old_setlist(void)
     struct
     {
         uint8_t count;
-        uint8_t presets[SETLIST_MAX];
+        uint8_t presets[30];
     } old = {.count = 3, .presets = {5, 1, 5}};
     nvs_handle_t handle;
 
@@ -87,9 +87,64 @@ static void test_old_setlist(void)
     check(setlist_get_count() == 0, "and it doesn't come back");
 }
 
+// as version 0.2.1 has stored it: 30 songs, and none of them with a boost
+static void test_first_setlists(void)
+{
+    static struct
+    {
+        uint8_t version;
+        uint8_t count;
+        char name[43];
+        struct
+        {
+            uint8_t preset;
+            uint8_t scene;
+            uint8_t bpm;
+            char title[43];
+        } songs[30];
+    } old = {.version = 1, .count = 30, .name = "Friday"};
+    char name[SETLIST_TEXT_LENGTH];
+    tSetlistSong song;
+    nvs_handle_t handle;
+    bool is_same = true;
+
+    for (uint8_t index = 0; index < 30; index++)
+    {
+        old.songs[index].preset = index % 20;
+        old.songs[index].scene = index % 4;
+        old.songs[index].bpm = 100 + index;
+        snprintf(old.songs[index].title, sizeof(old.songs[index].title), "Song %d", index);
+    }
+    nvs_open_from_partition("scenes", "setlists", NVS_READWRITE, &handle);
+    nvs_set_blob(handle, "list2", &old, sizeof(old));
+    for (int round = 0; round < 2; round++)
+    {
+        setlist_load();
+        setlist_get_name(2, name);
+        is_same &= (setlist_get_count_of(2) == 30) && (strcmp(name, "Friday") == 0);
+        for (uint8_t index = 0; index < 30; index++)
+        {
+            is_same &= setlist_get_song_of(2, index, &song) && (song.preset == index % 20) && (song.scene == index % 4) && (song.bpm == 100 + index)
+                && (song.boost == SONG_BOOST_KEEP) && (strcmp(song.title, old.songs[index].title) == 0);
+        }
+        setlist_select(2);
+        setlist_add(1);
+        setlist_remove(30);
+        setlist_save();
+    }
+    check(is_same, "the setlists of version 0.2.1 stay, also after saving them again");
+
+    old.count = 200;
+    nvs_set_blob(handle, "list2", &old, sizeof(old));
+    setlist_load();
+    check(setlist_get_count_of(2) == 0, "a damaged one is left out");
+    setlist_clear();
+}
+
 int test_show(void)
 {
     test_songs();
     test_old_setlist();
+    test_first_setlists();
     return failures;
 }

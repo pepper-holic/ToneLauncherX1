@@ -19,6 +19,7 @@
 #define SCENE_WIDTH         ((ROW_WIDTH - (SCENE_KEYS - 1) * ROW_GAP) / SCENE_KEYS)
 #define STEP_WIDTH          64
 #define BPM_WIDTH           (2 * SCENE_WIDTH - 2 * STEP_WIDTH - ROW_GAP)       // with its two keys as wide as two scenes
+#define BOOST_KEY_WIDTH     ((ROW_WIDTH - (SONG_BOOST_LAST - 1) * ROW_GAP) / SONG_BOOST_LAST)
 #define LARGE_STEP          5                           // while a key is held
 #define TEXT_LENGTH         32
 #define TITLE_PADDING       20
@@ -29,24 +30,36 @@ static uint32_t opened_version;
 static bool is_changed;
 static void (*changed_callback)(void);
 static lv_obj_t* scene_keys[SCENE_KEYS];
+static lv_obj_t* boost_keys[SONG_BOOST_LAST];
 static lv_obj_t* off_key;
 static lv_obj_t* bpm_label;
 static lv_obj_t* title_label;
 static lv_obj_t* popup;
 
+static const char* const BoostTexts[SONG_BOOST_LAST] = {"Keep Boost", "Boost Off", "Boost On"};
+
+static void add_value(char* text, size_t size, const char* value)
+{
+    size_t length = strlen(text);
+
+    if (value[0] != 0)
+    {
+        lv_snprintf(&text[length], size - length, "%s%s", (length > 0) ? " \xC2\xB7 " : "", value);
+    }
+}
+
 void display_song_describe(const tSetlistSong* described, char* text, size_t size)
 {
-    const char* scene = (described->scene > 0) ? display_scene_get_name(described->scene - 1) : "";
+    char bpm[12] = "";
 
     text[0] = 0;
     if (described->bpm > 0)
     {
-        lv_snprintf(text, size, "%s%s%d BPM", scene, (described->scene > 0) ? "  \xC2\xB7  " : "", described->bpm);
+        lv_snprintf(bpm, sizeof(bpm), "%d BPM", described->bpm);
     }
-    else
-    {
-        lv_snprintf(text, size, "%s", scene);
-    }
+    add_value(text, size, (described->scene > 0) ? display_scene_get_name(described->scene - 1) : "");
+    add_value(text, size, bpm);
+    add_value(text, size, (described->boost == SONG_BOOST_ON) ? "Boost" : (described->boost == SONG_BOOST_OFF) ? BoostTexts[SONG_BOOST_OFF] : "");
 }
 
 static void show_values(void)
@@ -55,6 +68,10 @@ static void show_values(void)
     for (uint8_t key = 0; key < SCENE_KEYS; key++)
     {
         display_style_lit(scene_keys[key], key == song.scene);
+    }
+    for (uint8_t key = 0; key < SONG_BOOST_LAST; key++)
+    {
+        display_style_lit(boost_keys[key], key == song.boost);
     }
     display_style_lit(off_key, song.bpm == 0);
     if (song.bpm > 0)
@@ -78,6 +95,13 @@ static void change(uint8_t scene, uint8_t bpm)
 static void scene_clicked(lv_event_t* e)
 {
     change((uint8_t)(uintptr_t)lv_obj_get_user_data(lv_event_get_target(e)), song.bpm);
+}
+
+static void boost_clicked(lv_event_t* e)
+{
+    song.boost = (uint8_t)(uintptr_t)lv_obj_get_user_data(lv_event_get_target(e));
+    is_changed = true;
+    show_values();
 }
 
 static uint8_t get_current_bpm(void)
@@ -234,6 +258,12 @@ void display_song_open(uint8_t index, void (*on_changed)(void))
         scene_keys[key] = create_key(row, (key == 0) ? "Keep scene" : display_scene_get_name(key - 1), key * (SCENE_WIDTH + ROW_GAP), SCENE_WIDTH,
             scene_clicked);
         lv_obj_set_user_data(scene_keys[key], (void*)(uintptr_t)key);
+    }
+    row = create_row(card);
+    for (uint8_t key = 0; key < SONG_BOOST_LAST; key++)
+    {
+        boost_keys[key] = create_key(row, BoostTexts[key], key * (BOOST_KEY_WIDTH + ROW_GAP), BOOST_KEY_WIDTH, boost_clicked);
+        lv_obj_set_user_data(boost_keys[key], (void*)(uintptr_t)key);
     }
     create_bpm_row(create_row(card));
     display_dialog_style_quiet(display_create_button(card, "Done", DIALOG_WIDTH, DIALOG_BUTTON_HEIGHT, done_clicked));

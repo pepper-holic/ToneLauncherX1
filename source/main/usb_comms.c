@@ -621,9 +621,10 @@ void usb_answer_tone_sync(uint16_t preset, uint8_t answer)
     }
 }
 
-void usb_request_song(uint16_t preset, uint8_t scene, uint8_t bpm)
+void usb_request_song(uint16_t preset, uint8_t scene, uint8_t bpm, uint8_t boost)
 {
-    tUSBMessage message = {.Command = USB_COMMAND_PLAY_SONG, .Payload = ((uint32_t)preset << 16) | ((uint32_t)scene << 8) | bpm};
+    tUSBMessage message = {.Command = USB_COMMAND_PLAY_SONG, 
+        .Payload = ((uint32_t)boost << 24) | ((uint32_t)(preset & 0xFF) << 16) | ((uint32_t)scene << 8) | bpm};
 
     if (!usb_commands_add(&message))
     {

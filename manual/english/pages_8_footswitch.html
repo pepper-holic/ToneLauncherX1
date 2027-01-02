@@ -22,7 +22,7 @@
 <h2>Footswitch settings</h2>
 <div class="side"><figure><img src="images/web_external.png" alt="External footswitches"></figure><div>
 <h3 style="margin-top:2mm">Two kinds of footswitches</h3>
-<p><b>Footswitches</b>: the two connected to DI0 and DI1 of the board. This board only supports "1x2 next/previous" for them. To use them for effects, choose "Off" and set the FX.</p>
+<p><b>Footswitches</b>: the two connected to DI0 and DI1 of the board. This board only supports "1x2 next/previous" for them. To use them for effects or scenes, choose "Off" and set the FX. With PRESET UP on one and SCENE on the other, two switches change both presets and scenes.</p>
 <p><b>External footswitches</b>: up to 16 on an SX1509 board. MIDI footswitches that send CC 105 follow this layout too.</p></div></div>
 <h3>Layout of the preset switches</h3>
 <table class="tight"><tr><th>Layout</th><th>Switches</th><th>Presets per bank</th><th>Bank down</th><th>Bank up</th></tr>
@@ -41,10 +41,12 @@
 <h3>Effect switches (FX)</h3>
 <p>Each switch gets one function. It sends value 1 and value 2 in turn. Choose switches that the layout above doesn't use.</p>
 <table class="tight"><tr><th>To do this</th><th>Function</th><th>Value 1</th><th>Value 2</th></tr>
+<tr><td>Load one scene</td><td>SCENE (CC 97)</td><td>1</td><td>1</td></tr>
+<tr><td>Two scenes in turn</td><td>SCENE (CC 97)</td><td>1</td><td>2</td></tr>
+<tr><td>Boost on and off</td><td>BOOST (CC 96)</td><td colspan="2">On / off</td></tr>
 <tr><td>Delay on and off</td><td>DELAY POWER (CC 2)</td><td colspan="2">On / off</td></tr>
 <tr><td>Reverb on and off</td><td>REVERB POWER (CC 75)</td><td colspan="2">On / off</td></tr>
-<tr><td>Two levels of the amp</td><td>VOLUME (CC 103)</td><td>64 (5.0)</td><td>89 (7.0)</td></tr>
-<tr><td>Two amounts of Gain</td><td>GAIN (CC 102)</td><td>38 (3.0)</td><td>89 (7.0)</td></tr></table>
+<tr><td>Two levels of the amp</td><td>VOLUME (CC 103)</td><td>64 (5.0)</td><td>89 (7.0)</td></tr></table>
 </section>
 
 <section class="page compact" data-title="Bluetooth and MIDI settings">

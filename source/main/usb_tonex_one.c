@@ -71,6 +71,7 @@ limitations under the License.
 #include "tone_snapshot.h"
 #include "tone_memory.h"
 #include "tone_sync.h"
+#include "setlist.h"
 #include "solo_boost.h"
 #include "display_korean.h"
 
@@ -202,13 +203,14 @@ typedef struct
 */
 static tPresetChange preset_change;
 
-// scene and tempo of a song, until its preset is loaded
+// scene, tempo and boost of a song, until its preset is loaded
 static struct
 {
     bool is_waiting;
     uint16_t preset;
     uint8_t scene;              // from 1
     uint8_t bpm;
+    uint8_t boost;              // tSongBoost
 } next_song;
 static cdc_acm_dev_hdl_t cdc_dev;
 static tTonexData* TonexData;
@@ -1816,6 +1818,12 @@ static void next_song_check(void)
         next_song.is_waiting = false;
         return;
     }
+    if ((next_song.boost != SONG_BOOST_KEEP) && (active_preset == next_song.preset))
+    {
+        // before the tone is there, or a preset with the boost on would be loud for a moment
+        solo_boost_request(next_song.preset, next_song.boost == SONG_BOOST_ON);
+        next_song.boost = SONG_BOOST_KEEP;
+    }
     if (preset_change.is_waiting || !tone_snapshot_is_loaded(active_preset))
     {
         return;
@@ -2074,7 +2082,8 @@ void usb_tonex_one_handle(class_driver_t* driver_obj)
                     case USB_COMMAND_PLAY_SONG:
                     {
                         next_song.is_waiting = true;
-                        next_song.preset = message.Payload >> 16;
+                        next_song.boost = (message.Payload >> 24) & 0xFF;
+                        next_song.preset = (message.Payload >> 16) & 0xFF;
                         next_song.scene = (message.Payload >> 8) & 0xFF;
                         next_song.bpm = message.Payload & 0xFF;
                     } break;

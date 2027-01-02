@@ -8,17 +8,26 @@
 // The songs of a show in the order they are played, the same preset can be in it several times.
 // There are several lists, and one of them is in use. While it is started, next and previous go through it. Thread safe
 #define SETLIST_COUNT           4
-#define SETLIST_MAX             30          // songs in each
+#define SETLIST_MAX             60          // songs in each. A song can take several, one for each part of it
 #define SETLIST_TEXT_LENGTH     43          // 14 Korean letters, with the 0 at the end
 #define SETLIST_SCENES          3
 #define SETLIST_BPM_MIN         40
 #define SETLIST_BPM_MAX         240
+
+typedef enum
+{
+    SONG_BOOST_KEEP,                        // leaves it. Another preset comes with its own
+    SONG_BOOST_OFF,
+    SONG_BOOST_ON,
+    SONG_BOOST_LAST
+} tSongBoost;
 
 typedef struct
 {
     uint8_t preset;
     uint8_t scene;                          // from 1, 0 leaves the tone of the preset
     uint8_t bpm;                            // 0 leaves the tempo
+    uint8_t boost;                          // tSongBoost
     char title[SETLIST_TEXT_LENGTH];
 } tSetlistSong;
 

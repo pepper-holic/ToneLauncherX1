@@ -76,7 +76,8 @@ limitations under the License.
 #define WIFI_STA_LATER_RETRY_MS 30000   // the router can start later than the board, or restart
 #define WIFI_CONNECTED_BIT      BIT0
 #define WIFI_FAIL_BIT           BIT1
-#define MAX_TEMP_BUFFER         (20 * 1024)
+#define MAX_WEB_FILE_NAME       32
+#define MAX_TEMP_BUFFER         (40 * 1024)         // four full setlists
 #define MAX_TEXT_LENGTH         128
 #define MAX_CONSECUTIVE_ERRORS  5
 #define MAX_LOCATER_PACKET      200
@@ -1269,14 +1270,12 @@ static esp_err_t send_compressed_file(httpd_req_t *req, const char* start, uint3
 ****************************************************************************/
 static esp_err_t embedded_files_handler(httpd_req_t *req)
 {
-    // req->uri always contains the full requested path, e.g. "/script.js"
-    const char *requested = req->uri;
+    // req->uri always contains the full requested path, e.g. "/script.js?2"
+    const char* path = (req->uri[0] == '/') ? &req->uri[1] : req->uri;
+    char requested[MAX_WEB_FILE_NAME];
 
-    // Remove leading '/' so we can compare with the embedded symbol names
-    if (requested[0] == '/')
-    {
-        requested++;
-    }
+    // without what is behind the '?', to compare it with the embedded symbol names
+    snprintf(requested, sizeof(requested), "%.*s", (int)strcspn(path, "?"), path);
 
     // check the file requested
     if (strcmp(requested, "index.html") == 0 || strcmp(requested, "") == 0) 
@@ -1302,7 +1301,7 @@ static esp_err_t embedded_files_handler(httpd_req_t *req)
         extern const unsigned char web_footswitch_js_start[] asm("_binary_footswitch_js_start");
         extern const unsigned char web_footswitch_js_end[]   asm("_binary_footswitch_js_end");
         httpd_resp_set_type(req, "application/javascript");
-        httpd_resp_set_hdr(req, "Cache-Control", "public, max-age=604800");
+        httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
         return send_compressed_file(req, (const char*)web_footswitch_js_start, web_footswitch_js_end - web_footswitch_js_start);
     }
     else if (strcmp(requested, "language.js") == 0)
@@ -1310,7 +1309,7 @@ static esp_err_t embedded_files_handler(httpd_req_t *req)
         extern const unsigned char web_language_js_start[] asm("_binary_language_js_start");
         extern const unsigned char web_language_js_end[]   asm("_binary_language_js_end");
         httpd_resp_set_type(req, "application/javascript");
-        httpd_resp_set_hdr(req, "Cache-Control", "public, max-age=604800");
+        httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
         return send_compressed_file(req, (const char*)web_language_js_start, web_language_js_end - web_language_js_start);
     }
     else if (strcmp(requested, "setlists.js") == 0) 
@@ -1318,7 +1317,7 @@ static esp_err_t embedded_files_handler(httpd_req_t *req)
         extern const unsigned char web_setlists_js_start[] asm("_binary_setlists_js_start");
         extern const unsigned char web_setlists_js_end[]   asm("_binary_setlists_js_end");
         httpd_resp_set_type(req, "application/javascript");
-        httpd_resp_set_hdr(req, "Cache-Control", "public, max-age=604800");
+        httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
         return send_compressed_file(req, (const char*)web_setlists_js_start, web_setlists_js_end - web_setlists_js_start);
     }
     else if (strcmp(requested, "tones.js") == 0) 
@@ -1326,7 +1325,7 @@ static esp_err_t embedded_files_handler(httpd_req_t *req)
         extern const unsigned char web_tones_js_start[] asm("_binary_tones_js_start");
         extern const unsigned char web_tones_js_end[]   asm("_binary_tones_js_end");
         httpd_resp_set_type(req, "application/javascript");
-        httpd_resp_set_hdr(req, "Cache-Control", "public, max-age=604800");
+        httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
         return send_compressed_file(req, (const char*)web_tones_js_start, web_tones_js_end - web_tones_js_start);
     }
     else if (strcmp(requested, "presets.js") == 0) 
@@ -1334,7 +1333,7 @@ static esp_err_t embedded_files_handler(httpd_req_t *req)
         extern const unsigned char web_presets_js_start[] asm("_binary_presets_js_start");
         extern const unsigned char web_presets_js_end[]   asm("_binary_presets_js_end");
         httpd_resp_set_type(req, "application/javascript");
-        httpd_resp_set_hdr(req, "Cache-Control", "public, max-age=604800");
+        httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
         return send_compressed_file(req, (const char*)web_presets_js_start, web_presets_js_end - web_presets_js_start);
     }
     else if (strcmp(requested, "events.js") == 0) 
@@ -1342,7 +1341,7 @@ static esp_err_t embedded_files_handler(httpd_req_t *req)
         extern const unsigned char web_events_js_start[] asm("_binary_events_js_start");
         extern const unsigned char web_events_js_end[]   asm("_binary_events_js_end");
         httpd_resp_set_type(req, "application/javascript");
-        httpd_resp_set_hdr(req, "Cache-Control", "public, max-age=604800");
+        httpd_resp_set_hdr(req, "Cache-Control", "no-cache");
         return send_compressed_file(req, (const char*)web_events_js_start, web_events_js_end - web_events_js_start);
     }
     else if (strcmp(requested, "index.css") == 0) 

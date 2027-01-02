@@ -94,11 +94,12 @@ void usb_set_ab_slots(uint32_t a, uint32_t b) { fake_system.ab_slots = (uint16_t
 void usb_load_preset_to_slot_a(uint32_t preset) {}
 void usb_load_preset_to_slot_b(uint32_t preset) {}
 void usb_save_preset(void) {}
-void usb_request_song(uint16_t preset, uint8_t scene, uint8_t bpm)
+void usb_request_song(uint16_t preset, uint8_t scene, uint8_t bpm, uint8_t boost)
 {
     fake_system.song_preset = preset;
     fake_system.song_scene = scene;
     fake_system.song_bpm = bpm;
+    fake_system.song_boost = boost;
     fake_system.songs++;
 }
 void usb_request_scene(uint16_t preset, uint8_t scene) { fake_system.scene = scene; }

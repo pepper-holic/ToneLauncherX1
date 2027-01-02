@@ -10,7 +10,9 @@
 #define NVS_KEY_SELECTED    "selected"
 #define OLD_NAMESPACE       "storage"       // one list with only the presets, up to version 0.2
 #define OLD_KEY             "setlist"
-#define FORMAT_VERSION      1
+#define OLD_SONGS           30              // in a list, up to version 0.2.1
+#define FORMAT_VERSION      2
+#define FIRST_VERSION       1               // 0.2.1: fewer songs, and without the boost
 #define KEY_LENGTH          8
 
 typedef struct
@@ -23,17 +25,55 @@ typedef struct
 
 typedef struct
 {
+    uint8_t version;
     uint8_t count;
-    uint8_t presets[SETLIST_MAX];
+    char name[SETLIST_TEXT_LENGTH];
+    struct
+    {
+        uint8_t preset;
+        uint8_t scene;
+        uint8_t bpm;
+        char title[SETLIST_TEXT_LENGTH];
+    } songs[OLD_SONGS];
+} tFirstList;
+
+typedef struct
+{
+    uint8_t count;
+    uint8_t presets[OLD_SONGS];
 } tOldList;
 
 static const char* TAG = "app_setlist";
 
 static tStoredList Stored;                  // too large for the stack. Only the control task loads and saves
+static tFirstList First;
 
 static void make_key(uint8_t list, char* key)
 {
     snprintf(key, KEY_LENGTH, "list%u", (unsigned)(list % SETLIST_COUNT));
+}
+
+// what was read is a list of version 0.2.1
+static void convert_first_list(void)
+{
+    memcpy((void*)&First, (void*)&Stored, sizeof(First));
+    memset((void*)&Stored, 0, sizeof(Stored));
+    if (First.count > OLD_SONGS)
+    {
+        return;
+    }
+    Stored.version = FORMAT_VERSION;
+    Stored.count = First.count;
+    memcpy((void*)Stored.name, (void*)First.name, sizeof(Stored.name));
+    for (uint8_t index = 0; index < First.count; index++)
+    {
+        tSetlistSong* song = &Stored.songs[index];
+
+        song->preset = First.songs[index].preset;
+        song->scene = First.songs[index].scene;
+        song->bpm = First.songs[index].bpm;
+        memcpy((void*)song->title, (void*)First.songs[index].title, sizeof(song->title));
+    }
 }
 
 static bool load_list(nvs_handle_t handle, uint8_t list)
@@ -47,6 +87,11 @@ static bool load_list(nvs_handle_t handle, uint8_t list)
     if (err == ESP_ERR_NVS_NOT_FOUND)
     {
         return false;
+    }
+    if ((err == ESP_OK) && (length == sizeof(First)) && (Stored.version == FIRST_VERSION))
+    {
+        convert_first_list();
+        length = sizeof(Stored);
     }
     if ((err != ESP_OK) || (length != sizeof(Stored)) || (Stored.version != FORMAT_VERSION)
         || !setlist_replace_list(list, Stored.name, Stored.songs, Stored.count))

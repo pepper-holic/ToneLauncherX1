@@ -7,14 +7,15 @@
     <title>톤발사대X1</title>
     <link rel="icon" href="favicon.ico">
     <link rel="stylesheet" href="index.css">
-    <script src="language.js" defer></script>
+    <!-- browsers kept the ones with a number for a week, up to version 0.2.1 -->
+    <script src="language.js?2" defer></script>
     <script src="midi_functions.js" defer></script>
-    <script src="presets.js" defer></script>
-    <script src="setlists.js" defer></script>
-    <script src="events.js" defer></script>
-    <script src="footswitch.js" defer></script>
+    <script src="presets.js?2" defer></script>
+    <script src="setlists.js?2" defer></script>
+    <script src="events.js?2" defer></script>
+    <script src="footswitch.js?2" defer></script>
     <script src="backup.js" defer></script>
-    <script src="tones.js" defer></script>
+    <script src="tones.js?2" defer></script>
     <script src="update.js" defer></script>
     <script src="script.js" defer></script>
 </head>
@@ -72,6 +73,7 @@
         <p>보드 단자에 직접 연결한 스위치입니다.</p>
         <label class="row"><span>프리셋 스위치 배치</span><select data-key="FOOTSW_MODE"><option value="255">사용 안 함</option><option value="0">1x2 다음/이전</option><option value="1">1x3</option><option value="2">1x4</option><option value="3">1x5A</option><option value="4">1x5B</option><option value="5">1x6A</option><option value="6">1x6B</option><option value="7">1x7A</option><option value="8">1x7B</option><option value="9">2x3</option><option value="10">2x4</option><option value="15">1x4 이진</option></select></label>
         <h3>이펙트 스위치</h3>
+        <p>SCENE은 밟을 때마다 값 1과 값 2의 Scene을 번갈아 불러옵니다. Scene 하나만 쓰려면 두 값을 같게 두세요.</p>
         <p id="gpio_help" hidden>1x2는 1번 이전, 2번 다음입니다. 프리셋에 쓰지 않는 번호에만 이펙트를 지정하세요. 4개 모두 이펙트로 쓰려면 프리셋 배치를 사용 안 함으로 설정하세요.</p>
         <div id="direct_effects"></div>
         <footer><button type="button" class="main" onclick="saveSettings()">저장 후 재시작</button></footer>
@@ -85,6 +87,7 @@
         </div>
         <label class="row"><span>프리셋 스위치 배치</span><select data-key="EXTFS_PS_LAYOUT"><option value="255">사용 안 함</option><option value="0">1x2 다음/이전</option><option value="1">1x3</option><option value="2">1x4</option><option value="3">1x5A</option><option value="4">1x5B</option><option value="5">1x6A</option><option value="6">1x6B</option><option value="7">1x7A</option><option value="8">1x7B</option><option value="9">2x3</option><option value="10">2x4</option><option value="11">2x5A</option><option value="12">2x5B</option><option value="13">2x6A</option><option value="14">2x6B</option><option value="15">1x4 이진</option></select></label>
         <h3>이펙트 스위치</h3>
+        <p>SCENE은 밟을 때마다 값 1과 값 2의 Scene을 번갈아 불러옵니다. Scene 하나만 쓰려면 두 값을 같게 두세요.</p>
         <div id="external_effects"></div>
         <footer><button type="button" class="main" onclick="saveSettings()">저장 후 재시작</button></footer>
     </section>

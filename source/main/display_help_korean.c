@@ -18,7 +18,7 @@ const tHelpPage HelpPagesKorean[HELP_COUNT] =
         {"즐겨찾기", "즐겨찾기만 표시"}}},
     [HELP_SETLIST] = {"세트리스트", {
         {"오른쪽", "누르면 마지막에 추가"},
-        {"곡", "제목, Scene, BPM 설정"},
+        {"곡", "제목, Scene, Boost, BPM 설정"},
         {"위쪽 이름", "세트리스트 선택"},
         {"화살표", "순서 변경"},
         {"X", "곡 삭제"},

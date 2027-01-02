@@ -26,6 +26,18 @@ static lv_obj_t* note_label;
 static lv_area_t note_area;
 static lv_coord_t note_height = 0;
 
+static bool is_note(const char* text)
+{
+    return (text[0] != 0) && (strcmp(text, DEFAULT_TEXT) != 0);
+}
+
+const char* display_details_get_text(void)
+{
+    const char* text = lv_textarea_get_text(objects.ui_preset_details_text_area);
+
+    return is_note(text) ? text : "";
+}
+
 static void end_editing(void)
 {
     lv_obj_add_flag(objects.ui_entry_keyboard, LV_OBJ_FLAG_HIDDEN);
@@ -142,7 +154,7 @@ void display_details_refresh(void)
     }
     shown_preset = preset;
 
-    bool has_note = (text[0] != 0) && (strcmp(text, DEFAULT_TEXT) != 0);
+    bool has_note = is_note(text);
     display_set_hidden(editor, !is_editing);
     display_set_hidden(note_label, is_editing || !has_note);
 

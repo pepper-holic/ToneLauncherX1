@@ -64,7 +64,7 @@
 <tr><td>Presets</td><td>20</td></tr>
 <tr><td>Scenes</td><td>3 for each preset, 60 in all. Stored in the controller</td></tr>
 <tr><td>Boost</td><td>+3, +6, +9 dB, for each preset</td></tr>
-<tr><td>Setlist</td><td>4, with up to 30 songs each. Title, scene and BPM for each song</td></tr>
+<tr><td>Setlist</td><td>4, with up to 60 songs each. Title, scene, Boost and BPM for each song</td></tr>
 <tr><td>Languages</td><td>Korean, English</td></tr>
 <tr><td>Tap tempo</td><td>40 to 240 BPM, average of up to 8 beats</td></tr>
 <tr><td>External footswitches</td><td>Up to 16 (SX1509 board), up to 8 of them for effects</td></tr>
@@ -119,6 +119,11 @@
 <tr><td>JC3248W535</td><td>./build.sh --board JC3248W535</td><td>Display and touch on hardware</td></tr>
 <tr><td>Waveshare 3.5B</td><td>./build.sh --board WS35B</td><td>PC only</td></tr></table>
 <p class="warn">Experimental. The plain 3.5 model is unsupported. Skip the 4.3B installer, ZIP, power and expansion wiring shown earlier. The README of the repository links the web installers by youlsa, docs/Linux.md shows how to build it yourself.</p>
+<h3>Up to 4 footswitches</h3>
+<table><tr><th>Board</th><th>Switch 1</th><th>Switch 2</th><th>Switch 3</th><th>Switch 4</th></tr>
+<tr><td>JC3248W535</td><td>GPIO5</td><td>GPIO6</td><td>GPIO7</td><td>GPIO15</td></tr>
+<tr><td>Waveshare 3.5B</td><td>GPIO38</td><td>GPIO39</td><td>GPIO40</td><td>GPIO41</td></tr></table>
+<p>Switch off the power. Connect one side of each momentary switch to its pin above and the other side to GND. Never connect an outside voltage. By default, switch 1 is previous and 2 is next. Choose the 1x3 or 1x4 layout or effects under "Footswitches" on the web page. The Waveshare 3.5B is not tested on hardware yet.</p>
 <h3>Knobs and graphs</h3>
 <div class="two"><figure><img src="images/knob-wide.png" alt="Large knob"><figcaption>4.3B · enlarged knob</figcaption></figure><figure><img src="images/knob-compact.png" alt="Value"><figcaption>3.5-inch · numeric feedback</figcaption></figure></div>
 <p>These simulator views show the same knob. Drag up or down to adjust it. To enter a number, lift your finger and tap the value separately. In EQ and Reverb, drag a point and lift your finger before switching screens.</p>

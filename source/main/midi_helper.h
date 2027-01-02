@@ -25,6 +25,11 @@ limitations under the License.
 #define MIDI_BOOL_TOGGLE    64          // custom for this controller, not natively supported by Tonex
 #define MIDI_BOOL_ENABLE    127         // matches Tonex
 
+// for the scenes and the solo boost, see MidiCommands.md
+#define MIDI_SOLO_CC            96
+#define MIDI_SCENE_CC           97          // 105 belongs to the MIDI footswitch
+#define MIDI_SOLO_ON            64
+
 esp_err_t midi_helper_adjust_param_via_midi(uint8_t change_num, uint8_t midi_value, midi_feedback_source_t source);
 uint16_t midi_helper_get_param_for_change_num(uint8_t change_num, uint8_t midi_value_1, uint8_t midi_value_2);
 float midi_helper_scale_midi_to_float(uint16_t param_index, uint8_t midi_value);

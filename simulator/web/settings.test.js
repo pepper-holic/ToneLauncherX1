@@ -61,6 +61,8 @@ test('footswitch functions have values that MIDI can send', () => {
     assert.strictEqual(values(14), 'toggle');
     assert.strictEqual(values(102), undefined);
     assert.strictEqual(values(13)[127], 'POST AMP');
+    assert.deepStrictEqual(Object.keys(values(97)), ['0', '1', '2']);
+    assert.strictEqual(values(96), 'toggle');
 });
 
 test('the page has a control for each setting of the controller', () => {
@@ -74,7 +76,7 @@ test('the page has a control for each setting of the controller', () => {
 });
 
 test('all files of the page are in the firmware, and all links have a page', () => {
-    const files = [...html.matchAll(/(?:src|href)="([\w.]+)"/g)].map(match => match[1]);
+    const files = [...html.matchAll(/(?:src|href)="([\w.]+)(?:\?\d+)?"/g)].map(match => match[1]);
     assert.ok(files.length >= 8);
     files.forEach(name => assert.ok(read('CMakeLists.txt').includes(` ${name}`) && server.includes(`"${name}"`), name));
     [...html.matchAll(/href="#(\w+)"/g)].forEach(match => assert.ok(html.includes(`<section id="${match[1]}"`), match[1]));

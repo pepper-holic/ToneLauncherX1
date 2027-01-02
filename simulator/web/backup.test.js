@@ -57,11 +57,19 @@ test('a file of version 0.2 has only one setlist', () => {
     assert.deepStrictEqual(sent.map(m => m.CMD), ['SETPRESETORDER', 'SETEXTRAS', 'SETCONFIG']);
 });
 
+test('the setlists of version 0.2.1 have no boost', () => {
+    const { context, sent } = load();
+    const current = context.createBackup({ config, extras, setlists });
+    assert.strictEqual(context.findBackupProblem(current, current), null);
+    context.sendBackup(current, current);
+    assert.strictEqual(sent[2].SONGS[0].BOOST, 0);
+});
+
 test('damaged setlists are rejected', () => {
     const { context } = load();
     const current = context.createBackup({ config, extras, setlists });
     const others = setlists.LISTS.slice(1);
-    [null, [], others, [null, ...others], ...[{ PRESET: 20 }, { SCENE: 4 }, { BPM: 39 }, { BPM: 100.5 }, { TITLE: 1 }, { TITLE: '가'.repeat(15) }]
+    [null, [], others, [null, ...others], ...[{ PRESET: 20 }, { SCENE: 4 }, { BPM: 39 }, { BPM: 100.5 }, { BOOST: 3 }, { BOOST: '1' }, { TITLE: 1 }, { TITLE: '가'.repeat(15) }]
         .map(bad => [{ NAME: '', SONGS: [{ ...song, ...bad }] }, ...others])]
         .forEach((bad, i) => assert.notStrictEqual(context.findBackupProblem(change(current, { setlists: bad }), current), null, `case ${i}`));
 });
@@ -81,7 +89,7 @@ test('bad files are rejected', () => {
         null, {}, [], change(current, { version: 2 }), change(current, { presetOrder: range(20, () => 0) }),
         change(current, { presetOrder: range(5, i => i) }), change(current, { pcMap: range(128, () => 128) }), change(current, { pcMap: range(128, () => 214) }),
         change(current, { skins: 'x' }), change(current, { texts: range(20, () => 1) }), change(current, { favorites: range(20, () => 2) }),
-        change(current, { setlist: undefined }), change(current, { setlist: [20] }), change(current, { setlist: range(31, () => 0) }),
+        change(current, { setlist: undefined }), change(current, { setlist: [20] }), change(current, { setlist: range(61, () => 0) }),
         change(current, { settings: {} }), change(current, { settings: { ...current.settings, BT_MODE: '1' } }),
         change(current, { settings: { ...current.settings, BT_MODE: -1 } })
     ];

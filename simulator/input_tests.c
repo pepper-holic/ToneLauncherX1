@@ -10,6 +10,7 @@
 #include "solo_boost.h"
 #include "tone_scenes.h"
 #include "control_stubs.h"
+#include "scene_switch_tests.h"
 
 #define PRESETS         20
 #define CHANNEL         0
@@ -101,6 +102,8 @@ static void test_previous_and_next(void)
 // each function that the settings page offers for a footswitch
 static void test_offered_functions(void)
 {
+    tone_scenes_capture((uint16_t)control_get_current_preset_index(), 1);
+    tone_scenes_capture((uint16_t)control_get_current_preset_index(), 2);
     FILE* file = fopen(WEB_FOLDER "/midi_functions.js", "r");
     char line[300];
     int count = 0;
@@ -116,6 +119,7 @@ static void test_offered_functions(void)
             continue;
         }
         tExternalFootswitchEffectConfig config = {.Switch = 0, .CC = (uint8_t)number, .Value_1 = 1, .Value_2 = 2};
+        fake_system.scene = -1;
         uint32_t before = fake_system.param_changes + fake_system.preset_requests;
         for (int press = 0; press < 2; press++)
         {
@@ -123,7 +127,7 @@ static void test_offered_functions(void)
             footswitch_toggle_effect(&config, 0, MIDI_FEEDBACK_SOURCE_LOCAL);
             control_drain();
         }
-        if (fake_system.param_changes + fake_system.preset_requests == before)
+        if ((fake_system.param_changes + fake_system.preset_requests == before) && (fake_system.scene < 0))
         {
             printf("CC %d does nothing: %s", number, line);
             is_working = false;
@@ -324,6 +328,46 @@ static void test_values_in_use(void)
     check(refused > 0, "what depends on them is refused instead");
 }
 
+static void press_direct(uint8_t number)
+{
+    fake_system.onboard = 1 << ((number == 0) ? FOOTSWITCH_1 : FOOTSWITCH_2);
+    poll_onboard_switches();
+    fake_system.onboard = 0;
+    poll_onboard_switches();
+    poll_onboard_switches();
+}
+
+// as footswitch_task() does it
+static void poll_expander(void)
+{
+    if (FootswitchControl.external_switch_mode == FOOTSWITCH_LAYOUT_1X2)
+    {
+        footswitch_handle_dual_mode(&FootswitchControl.Handlers[FOOTSWITCH_HANDLER_EXTERNAL_PRESETS]);
+    }
+    footswitch_handle_effects(&FootswitchControl.Handlers[FOOTSWITCH_HANDLER_EXTERNAL_EFFECTS],
+        FootswitchControl.ExternalFootswitchEffectHandler, MAX_EXTERNAL_EFFECT_FOOTSWITCHES);
+}
+
+static void press_expander(uint8_t number)
+{
+    fake_system.switches = (uint16_t)(1 << number);
+    poll_expander();
+    fake_system.switches = 0;
+    for (int sample = 0; sample <= FOOTSWITCH_SAMPLE_COUNT; sample++)
+    {
+        poll_expander();
+    }
+}
+
+static void test_wired_scenes(void)
+{
+    test_scene_switches("4.3B", CONFIG_ITEM_INT_FOOTSW_EFFECT1_SW, CONFIG_ITEM_FOOTSWITCH_MODE, 2, press_direct);
+    for (uint8_t count = 4; count <= 16; count += 4)
+    {
+        test_scene_switches("SX1509", CONFIG_ITEM_EXT_FOOTSW_EFFECT1_SW, CONFIG_ITEM_EXT_FOOTSW_PRESET_LAYOUT, count, press_expander);
+    }
+}
+
 void test_inputs(void)
 {
     control_set_usb_status(1);
@@ -337,4 +381,5 @@ void test_inputs(void)
     test_binary_mode();
     test_reset_by_foot();
     test_values_in_use();
+    test_wired_scenes();
 }

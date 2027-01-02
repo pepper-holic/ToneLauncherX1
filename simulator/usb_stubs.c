@@ -8,6 +8,7 @@
 #include "usb_comms.h"
 #include "control.h"
 #include "display.h"
+#include "tonex_params.h"
 #include "usb_stubs.h"
 
 tUsbState usb_state;
@@ -81,13 +82,14 @@ void control_request_save_tone_backup(void) { usb_state.backups++; }
 void control_request_save_tone_origin(bool is_by_user) { usb_state.origins++; usb_state.is_kept_by_user = is_by_user; }
 void control_request_save_tone_memory(uint16_t preset) { usb_state.memory_saves++; }
 void control_request_save_scenes(uint16_t preset) {}
-uint32_t control_get_current_preset_index(void) { return 0; }
+uint32_t control_get_current_preset_index(void) { return usb_state.shown_preset; }
 void control_request_save_boost(void) {}
 void control_request_save_event_log(void) {}
 void usb_modify_parameter(uint16_t index, float value)
 {
     usb_state.param = index;
     usb_state.value = value;
+    usb_state.volume_changes += (index == TONEX_GLOBAL_MASTER_VOLUME) ? 1 : 0;
 }
 void control_get_preset_name(uint8_t index, char* name) { name[0] = 0; }
 void midi_feedback_parameter_changed(uint16_t param, float value) { usb_state.feedbacks++; }

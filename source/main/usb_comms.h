@@ -94,7 +94,7 @@ void usb_request_keep_tone(void);                       // a reset brings the cu
 void usb_answer_tone_sync(uint16_t preset, uint8_t answer);     // see tone_sync.h
 void usb_request_scene(uint16_t preset, uint8_t scene);        // Tonex One only, see tone_scenes.h
 // As soon as the tone of the preset is here, which has to be selected before. The scene counts from 1, 0 leaves it or the tempo
-void usb_request_song(uint16_t preset, uint8_t scene, uint8_t bpm);
+void usb_request_song(uint16_t preset, uint8_t scene, uint8_t bpm, uint8_t boost);
 void usb_request_compare(void);                                 // see tone_snapshot.h
 void usb_request_paste(uint8_t effect);                         // see effect_clipboard.h
 

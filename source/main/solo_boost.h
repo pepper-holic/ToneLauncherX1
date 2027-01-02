@@ -19,6 +19,9 @@ void solo_boost_pedal_connected(void);
 void solo_boost_volume_received(float volume);      // from the pedal
 void solo_boost_send_failed(void);                  // the volume didn't reach the pedal
 
+// For a song of the setlist, as soon as its preset is there. The preset doesn't remember it
+void solo_boost_request(uint32_t preset, bool is_on);
+
 void solo_boost_track(uint32_t preset, uint32_t time_ms);   // call it regularly while the pedal is connected
 int solo_boost_get_amount(void);            // db. Of the boost that is on, or else the one of the current preset
 void solo_boost_next_amount(void);          // of the current preset, only while it is off

@@ -21,6 +21,7 @@ typedef struct
     uint16_t song_preset;
     uint8_t song_scene;
     uint8_t song_bpm;
+    uint8_t song_boost;
     uint16_t param;                 // the last one that was changed
     float value;
     uint32_t param_changes;

@@ -62,6 +62,7 @@ static const tTranslation Translations[] =
     {"%d songs", "%d곡"},
     {"Keep scene", "Scene 유지"},
     {"Keep BPM", "BPM 유지"},
+    {"Keep Boost", "Boost 유지"},
     {"Get BPM", "현재 BPM"},
     {"Done", "완료"},
     {"Write a song title", "곡 제목 입력"},

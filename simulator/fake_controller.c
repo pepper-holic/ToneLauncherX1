@@ -152,6 +152,10 @@ static void play_song(void)
     {
         usb_modify_parameter(TONEX_GLOBAL_BPM, song.bpm);
     }
+    if (song.boost != SONG_BOOST_KEEP)
+    {
+        solo_boost_set(song.boost == SONG_BOOST_ON);
+    }
 }
 
 static void step_preset(bool is_forward)

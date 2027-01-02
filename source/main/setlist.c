@@ -23,7 +23,7 @@ static bool IsStarted = false;
 
 static bool is_song_valid(const tSetlistSong* song)
 {
-    return (song->preset < MAX_SUPPORTED_PRESETS) && (song->scene <= SETLIST_SCENES)
+    return (song->preset < MAX_SUPPORTED_PRESETS) && (song->scene <= SETLIST_SCENES) && (song->boost < SONG_BOOST_LAST)
         && ((song->bpm == 0) || ((song->bpm >= SETLIST_BPM_MIN) && (song->bpm <= SETLIST_BPM_MAX)));
 }
 

@@ -30,9 +30,11 @@ typedef struct
     uint32_t tone_sync;
     uint32_t toggle_bypass;
     bool is_synced;
+    uint32_t shown_preset;      // on the screen
     char toast[80];
     uint16_t param;                 // the last one that was asked for
     float value;
+    uint32_t volume_changes;
 } tUsbState;
 
 extern tUsbState usb_state;

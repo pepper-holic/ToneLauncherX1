@@ -64,7 +64,7 @@
 <tr><td>프리셋</td><td>20개</td></tr>
 <tr><td>Scene</td><td>프리셋마다 3개, 모두 60개. 컨트롤러에 저장</td></tr>
 <tr><td>Boost</td><td>+3, +6, +9 dB. 프리셋마다 저장</td></tr>
-<tr><td>세트리스트</td><td>4개, 목록마다 최대 30곡. 곡마다 제목, Scene, BPM 지정</td></tr>
+<tr><td>세트리스트</td><td>4개, 목록마다 최대 60곡. 곡마다 제목, Scene, Boost, BPM 지정</td></tr>
 <tr><td>언어</td><td>한국어, 영어</td></tr>
 <tr><td>Tap tempo</td><td>40~240 BPM. 최대 8박을 평균</td></tr>
 <tr><td>외부 풋스위치</td><td>최대 16개(SX1509 보드), 이펙트용 최대 8개</td></tr>
@@ -119,6 +119,11 @@
 <tr><td>JC3248W535</td><td>./build.sh --board JC3248W535</td><td>실기 화면과 터치</td></tr>
 <tr><td>Waveshare 3.5B</td><td>./build.sh --board WS35B</td><td>PC 시험만</td></tr></table>
 <p class="warn">실험용입니다. 일반 3.5 모델은 지원하지 않습니다. 앞의 4.3B용 웹 설치, ZIP, 전원과 확장 배선은 적용하지 마세요. 보드별 웹 설치(youlsa님 제공) 주소는 저장소의 README에, 직접 빌드하는 방법은 docs/Linux.ko.md에 있습니다.</p>
+<h3>풋스위치 최대 4개</h3>
+<table><tr><th>보드</th><th>1번</th><th>2번</th><th>3번</th><th>4번</th></tr>
+<tr><td>JC3248W535</td><td>GPIO5</td><td>GPIO6</td><td>GPIO7</td><td>GPIO15</td></tr>
+<tr><td>Waveshare 3.5B</td><td>GPIO38</td><td>GPIO39</td><td>GPIO40</td><td>GPIO41</td></tr></table>
+<p>전원을 끄고 모멘터리 스위치의 한쪽을 위 핀에, 반대쪽을 GND에 연결합니다. 외부 전압은 넣지 마세요. 기본은 1번 이전, 2번 다음이고, 웹의 "풋스위치"에서 1x3, 1x4 배치나 이펙트를 지정합니다. Waveshare 3.5B는 실기 확인 전입니다.</p>
 <h3>노브와 그래프</h3>
 <div class="two"><figure><img src="images/knob-wide.png" alt="4.3B 확대"><figcaption>4.3B · 노브 확대</figcaption></figure><figure><img src="images/knob-compact.png" alt="3.5인치 숫자"><figcaption>3.5인치 · 숫자 표시</figcaption></figure></div>
 <p>시뮬레이터에서 같은 노브를 움직인 모습입니다. 노브를 잡고 상하로 밀어 값을 변경합니다. 숫자를 직접 입력하려면 손을 뗀 다음 숫자 부분을 따로 누릅니다. EQ와 Reverb에서는 점을 잡아 끌고 손을 뗀 뒤 화면을 이동하세요.</p>

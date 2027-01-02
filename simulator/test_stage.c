@@ -14,6 +14,13 @@
 #include "test_tools.h"
 #include "tests.h"
 
+static int frames;
+
+static void count_frame(lv_disp_drv_t* driver, uint32_t time_ms, uint32_t pixels)
+{
+    frames++;
+}
+
 static int test_lock(const char* directory)
 {
     int failures = 0;
@@ -78,6 +85,13 @@ static int test_song_title(const char* directory, int y)
     run_for(1000);
     tap_keys(keyboard, (const char* const[]){"ㄱ", "ㅗ", "ㄱ", " "}, 4);
     save_screenshot(directory, "song_title");
+    const lv_area_t* key = &((lv_btnmatrix_t*)keyboard)->button_areas[2];
+    press(keyboard->coords.x1 + (key->x1 + key->x2) / 2, keyboard->coords.y1 + (key->y1 + key->y2) / 2);
+    run_for(60);
+    save_screenshot(directory, "song_title_pressed");
+    release();
+    run_for(60);
+    tap_keys(keyboard, (const char* const[]){LV_SYMBOL_BACKSPACE}, 1);
     tap_keys(keyboard, (const char* const[]){LV_SYMBOL_OK}, 1);
     failures += check(find_keyboard() == NULL, "OK closes the keyboard");
     save_screenshot(directory, "song_titled");
@@ -93,11 +107,26 @@ static int test_song_title(const char* directory, int y)
     return failures;
 }
 
-static uint32_t count_rows(void)
+static lv_obj_t* get_songs(void)
 {
-    lv_obj_t* overlay = lv_obj_get_child(objects.screen1, -1);
+    lv_obj_t* overlay = lv_obj_get_child(lv_scr_act(), -1);
 
-    return lv_obj_get_child_cnt(lv_obj_get_child(overlay, -1));
+    return lv_obj_get_child(overlay, -1);
+}
+
+// only the visible songs have a row
+static int count_rows(void)
+{
+    lv_obj_t* songs = get_songs();
+    int rows = 0;
+
+    for (uint32_t index = 0; index < lv_obj_get_child_cnt(songs); index++)
+    {
+        lv_obj_t* row = lv_obj_get_child(songs, index);
+
+        rows += (lv_obj_get_child_cnt(row) > 3) && !lv_obj_has_flag(row, LV_OBJ_FLAG_HIDDEN);
+    }
+    return rows;
 }
 
 // the web page saves the setlist while it is open here
@@ -115,7 +144,7 @@ static int test_change_meanwhile(void)
     }
     click(150, 60 + 28);
     get_popup(&box);
-    click(box.x1 + 24 + 200, box.y2 - 60 - 8 - 36 - 72);
+    click(box.x1 + 24 + 200, box.y2 - 60 - 8 - 36 - 2 * 72);
     setlist_replace_list(0, "", &song, 1);
     click(400, box.y2 - 30);
     setlist_get_song(0, &song);
@@ -138,19 +167,22 @@ static int test_songs(const char* directory)
     click(150, 60 + 56 + 28);
     failures += check(get_popup(&box), "tapping a song opens its settings");
     save_screenshot(directory, "song");
-    failures += test_song_title(directory, box.y2 - 60 - 2 * 72 - 36);
-    // from below: Done, tempo, scenes
+    failures += test_song_title(directory, box.y2 - 60 - 3 * 72 - 36);
+    // from below: Done, tempo, boost, scenes
     int tempo = box.y2 - 60 - 8 - 36;
-    int scenes = tempo - 72;
+    int boost = tempo - 72;
+    int scenes = boost - 72;
     click(box.x1 + 24 + 200, scenes);
     click(box.x2 - 80, tempo);
+    click(box.x2 - 80, boost);
     for (int count = 0; count < 3; count++)
     {
         click(box.x1 + 24 + 115 + 8 + 32, tempo);
     }
     save_screenshot(directory, "song_changed");
     click(400, box.y2 - 30);
-    failures += check((lv_obj_get_child_cnt(lv_layer_top()) == 0) && setlist_get_song(1, &song) && (song.scene == 1) && (song.bpm != 0), "with its scene and tempo");
+    failures += check((lv_obj_get_child_cnt(lv_layer_top()) == 0) && setlist_get_song(1, &song) && (song.scene == 1) && (song.bpm != 0) && (song.boost == SONG_BOOST_ON),
+        "with its scene, boost and tempo");
     failures += check(strcmp(song.title, "첫곡") == 0, "and its title, without the spaces around it");
     printf("song: scene %d, %d BPM\n", song.scene, song.bpm);
     strcpy(song.title, "\xEC\xB2\xAB \xEA\xB3\xA1 Opener");
@@ -201,6 +233,25 @@ static int test_setlist(const char* directory)
     click(625, 30);
     run_for(300);
     save_screenshot(directory, "performance_setlist");
+    lv_textarea_set_text(objects.ui_preset_details_text_area, "펜더 트윈 솔로용 톤 볼륨 낮추고 리버브");
+    run_for(300);
+    save_screenshot(directory, "performance_note");
+    lv_textarea_set_text(objects.ui_preset_details_text_area, "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW");
+    run_for(600);
+    lv_disp_get_default()->driver->monitor_cb = count_frame;
+    frames = 0;
+    run_for(1000);
+    lv_disp_get_default()->driver->monitor_cb = NULL;
+    failures += check(frames == 0, "a note that is too long isn't drawn again and again");
+    tSetlistSong next;
+    setlist_get_song(1, &next);
+    tSetlistSong wide = {.preset = next.preset, .scene = 1, .bpm = 120, .boost = SONG_BOOST_OFF, .title = "가나다라마바사아자차카타파하"};
+    setlist_set_song(1, &wide);
+    run_for(300);
+    save_screenshot(directory, "performance_wide");
+    setlist_set_song(1, &next);
+    lv_textarea_set_text(objects.ui_preset_details_text_area, "");
+    run_for(300);
     failures += check(setlist_is_started() && (control_get_current_preset_index() == 2), "Start selects the first one");
     click(650, 410);
     failures += check(control_get_current_preset_index() == 4, "Next follows the setlist");
@@ -218,6 +269,52 @@ static int test_setlist(const char* directory)
     return failures;
 }
 
+// 60 songs, scrolled to the last one
+static int test_long_list(const char* directory)
+{
+    int failures = 0;
+    tSetlistSong song;
+    lv_obj_t* songs = get_songs();
+    lv_area_t box;
+
+    failures += check((count_rows() <= 9) && (lv_obj_get_scroll_y(songs) == SETLIST_MAX * 56 - (480 - 60)), "only the visible songs are drawn, and the last one is at the bottom");
+    for (uint8_t index = 0; index < SETLIST_MAX; index++)
+    {
+        song = (tSetlistSong){.preset = index % 20, .bpm = 100 + index};
+        setlist_set_song(index, &song);
+    }
+    run_for(1000);
+    drag(100, 120, 440);
+    drag(100, 120, 440);
+    run_for(2000);
+    failures += check(is_screen_complete(), "scrolling leaves nothing behind");
+    lv_obj_scroll_to_y(songs, 29 * 56, LV_ANIM_OFF);
+    run_for(200);
+    save_screenshot(directory, "setlist_middle");
+    click(440 - 78, 60 + 28);
+    failures += check(setlist_get_song(30, &song) && (song.bpm == 129) && setlist_get_song(29, &song) && (song.bpm == 130), "down moves song 30");
+    click(440 - 130, 60 + 56 + 28);
+    failures += check(setlist_get_song(29, &song) && (song.bpm == 129), "and up moves it back");
+    click(440 - 26, 60 + 28);
+    failures += check((setlist_get_count() == SETLIST_MAX - 1) && setlist_get_song(29, &song) && (song.bpm == 130), "X removes it");
+    failures += check(lv_obj_get_scroll_y(songs) == 29 * 56, "and the list stays where it was");
+    click(150, 60 + 28);
+    failures += check(lv_obj_get_child_cnt(lv_layer_top()) == 1, "a song in the middle opens its settings");
+    get_popup(&box);
+    click(400, box.y2 - 30);
+    run_for(300);
+    failures += check(lv_obj_get_child_cnt(lv_layer_top()) == 0, "and they close");
+    lv_obj_scroll_to_y(songs, LV_COORD_MAX, LV_ANIM_OFF);
+    run_for(200);
+    click(440 - 26, 480 - 28);
+    failures += check((setlist_get_count() == SETLIST_MAX - 2) && setlist_get_song(SETLIST_MAX - 3, &song) && (song.bpm == 158), "the last one can be removed");
+    failures += check(is_screen_complete() && (count_rows() >= 7), "and the songs before it move down");
+    click(600, 60 + 28);
+    click(600, 60 + 28);
+    failures += check(setlist_get_count() == SETLIST_MAX, "and two others added");
+    return failures;
+}
+
 static int test_full_setlist(const char* directory)
 {
     int failures = 0;
@@ -231,6 +328,7 @@ static int test_full_setlist(const char* directory)
     }
     failures += check(setlist_get_count() == SETLIST_MAX, "stops at the maximum");
     save_screenshot(directory, "setlist_full");
+    failures += test_long_list(directory);
     click(495, 30);
     save_screenshot(directory, "setlist_clear");
     lv_area_t box;

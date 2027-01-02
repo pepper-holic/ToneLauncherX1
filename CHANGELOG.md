@@ -10,11 +10,36 @@
 
 맨 앞이 0이면 베타입니다.
 
-## 다음 버전
+## 0.2.2 (2027-01-02)
+
+공연
+- 세트리스트에서 곡마다 **Boost** 켜기/끄기 지정 (Boost 유지, Off, On). 프리셋에 저장된 Boost는 그대로
+- 세트리스트를 목록마다 60곡까지 (이전 30곡). 저장해 둔 세트리스트는 그대로 유지
+- 공연 모드의 "다음"에 다음 곡의 Scene, BPM, Boost 표시
+- 공연 모드에 프리셋 메모 표시
+- 세트리스트에 곡이 많아도 추가, 이동, 삭제가 느려지지 않게 개선
+
+화면
+- 글자판에서 누른 키를 초록색으로 표시
+- 업데이트 뒤에도 브라우저가 예전 웹 화면 파일을 계속 쓰던 문제 수정
+
+풋스위치
+- 직접 연결한 풋스위치와 SX1509 풋스위치에도 **Scene**과 **Boost** 지정 (이전에는 MIDI 풋스위치만 가능). 스위치 하나로 Scene 두 개를 번갈아 불러오기도 가능
 
 3.5인치와 3.49인치 보드 (youlsa님, 4.3B는 변경 없음)
 - 터치가 잠깐 끊길 때 두 번 눌리거나 길게 누르기가 풀리던 문제 수정
 - 3.5인치 보드에 풋스위치를 4개까지 직접 연결 (핀 번호는 README)
+
+In English:
+
+- Setlists: **Boost** on or off for each song. The Boost that the preset remembers stays as it is
+- Up to 60 songs in each setlist instead of 30. Saved setlists stay
+- The performance mode shows scene, BPM and Boost of the next song, and the note of the preset
+- Adding, moving and removing songs stays fast in a long setlist
+- The key under the finger lights up on the keyboard
+- The browser no longer goes on with the web page of the old version after an update
+- Footswitches wired to the board or to an SX1509 can load **scenes** and switch **Boost** too, not only MIDI footswitches. One switch can go back and forth between two scenes
+- 3.5" and 3.49" boards (by youlsa): no double taps or lost holds when the touch drops out for a moment. Up to 4 footswitches wired directly to the 3.5" boards
 
 ## 0.2.1 (2026-12-31)
 

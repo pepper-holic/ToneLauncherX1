@@ -15,6 +15,7 @@ static void add_song(json_gen_str_t* json, const tSetlistSong* song)
     json_gen_obj_set_int(json, "PRESET", song->preset);
     json_gen_obj_set_int(json, "SCENE", song->scene);
     json_gen_obj_set_int(json, "BPM", song->bpm);
+    json_gen_obj_set_int(json, "BOOST", song->boost);
     json_gen_obj_set_string(json, "TITLE", song->title);
     json_gen_end_object(json);
 }
@@ -72,6 +73,15 @@ static bool read_number(jparse_ctx_t* json, const char* key, int limit, uint8_t*
     return true;
 }
 
+// a page or a backup of version 0.2.1 doesn't have it
+static bool read_boost(jparse_ctx_t* json, uint8_t* boost)
+{
+    int value;
+
+    *boost = SONG_BOOST_KEEP;
+    return (json_obj_get_int(json, "BOOST", &value) != OS_SUCCESS) || read_number(json, "BOOST", SONG_BOOST_LAST, boost);
+}
+
 // setlist_replace_list() checks the rest
 static bool read_song(jparse_ctx_t* json, int index, tSetlistSong* song)
 {
@@ -82,6 +92,7 @@ static bool read_song(jparse_ctx_t* json, int index, tSetlistSong* song)
     bool is_valid = read_number(json, "PRESET", usb_get_max_presets_for_connected_modeller(), &song->preset)
         && read_number(json, "SCENE", SETLIST_SCENES + 1, &song->scene)
         && read_number(json, "BPM", SETLIST_BPM_MAX + 1, &song->bpm)
+        && read_boost(json, &song->boost)
         && read_text(json, "TITLE", song->title);
     json_arr_leave_object(json);
     return is_valid;

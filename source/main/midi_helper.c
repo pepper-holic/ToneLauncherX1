@@ -50,11 +50,6 @@ limitations under the License.
 #include "solo_boost.h"
 #include "midi_actions.h"
 
-// for the scenes and the solo boost, see MidiCommands.md
-#define MIDI_SOLO_CC            96
-#define MIDI_SCENE_CC           97          // 105 belongs to the MIDI footswitch
-#define MIDI_SOLO_ON            64
-
 static const char *TAG = "app_midi_helper";
 #define MIDI_FOOTSWITCH_CC 105
 

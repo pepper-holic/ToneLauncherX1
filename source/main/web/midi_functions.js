@@ -2,6 +2,10 @@
 const TOGGLE = 'toggle';
 
 const TONEX_FUNCTIONS = {
+    'SCENE / BOOST': [
+        [97, 'SCENE', { 0: '1', 1: '2', 2: '3' }],
+        [96, 'BOOST', TOGGLE]
+    ],
     'MAIN': [
         [102, 'GAIN'],
         [103, 'VOLUME'],
