@@ -1,5 +1,5 @@
 {
- "version": "0.2.1",
+ "version": "0.2.2",
  "parts": [
   {
    "path": "bootloader.bin",
@@ -22,8 +22,8 @@
   {
    "path": "TonexController.bin",
    "offset": 65536,
-   "md5": "ed98f4588b64dfa4ac33962656081f1b",
-   "sha256": "89ff26e5059e590154414c49d41ea2dfb9713fbee70f4ddfd7b111fccf15dab3"
+   "md5": "65105de959e1db7cd38e6d37d44416a3",
+   "sha256": "8e83bfdb692bf9c43106f517de8ed3120601ea1511b013b1b6859f3537f4bd13"
   },
   {
    "path": "skins.bin",
